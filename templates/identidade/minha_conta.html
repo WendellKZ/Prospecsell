@@ -1,0 +1,47 @@
+{% extends "app.html" %}
+{% block titulo %}Minha conta · Prospecsell{% endblock %}
+{% block cabeca %}Minha conta{% endblock %}
+{% block sub %}<p>{{ request.user.email }}</p>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="dados-titulo">
+      <h2 id="dados-titulo">Meus dados</h2>
+      <form class="ps-form" method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="dados">
+        {% include "_erros.html" with form=dados %}
+        {% include "_campo.html" with campo=dados.nome %}
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
+      </form>
+    </section>
+
+    <section class="ps-cartao lilas" aria-labelledby="contas-titulo">
+      <h2 id="contas-titulo">Minhas contas</h2>
+      {% if vinculos %}
+      <ul class="ps-lista">
+        {% for v in vinculos %}
+        <li><strong>{{ v.conta.nome }}</strong><span>{{ v.get_perfil_display }}{% if not v.conta.ativa %} · suspensa{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      <a class="ps-botao secundario" href="{% url 'identidade:contas' %}">Trocar de conta</a>
+      {% else %}
+      <p>Seu e-mail não está em nenhuma conta.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="ps-cartao" aria-labelledby="senha-titulo">
+    <h2 id="senha-titulo">Trocar a senha</h2>
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="senha">
+      {% include "_erros.html" with form=senha %}
+      {% include "_campo.html" with campo=senha.old_password %}
+      {% include "_campo.html" with campo=senha.new_password1 %}
+      {% include "_campo.html" with campo=senha.new_password2 %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Trocar a senha</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

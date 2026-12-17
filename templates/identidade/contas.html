@@ -1,0 +1,36 @@
+{% extends "vitrine.html" %}
+{% block titulo %}Escolher a conta · Prospecsell{% endblock %}
+{% block caixa %}
+<h1>Em qual conta?</h1>
+{% if vinculos %}
+<p>Você pode trocar de conta quando quiser, pela barra lateral.</p>
+<div class="ps-escolha">
+  {% for v in vinculos %}
+    {% if v.conta.ativa %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="conta" value="{{ v.conta_id }}">
+      <button type="submit">
+        <span><strong>{{ v.conta.nome }}</strong><span>{{ v.get_perfil_display }}</span></span>
+        {% if request.conta.pk == v.conta_id %}<span class="ps-selo girassol">em uso</span>{% endif %}
+      </button>
+    </form>
+    {% else %}
+    <div class="suspensa">
+      <span><strong>{{ v.conta.nome }}</strong><span>{{ v.get_perfil_display }}</span></span>
+      <span class="ps-selo alerta">suspensa</span>
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% else %}
+<p>Seu e-mail ainda não faz parte de nenhuma conta. Peça um convite ao administrador da sua empresa.</p>
+{% endif %}
+{% if request.user.is_staff %}
+<a class="ps-botao secundario" href="{% url 'bastidores:contas' %}">Abrir o painel da plataforma</a>
+{% endif %}
+<form method="post" action="{% url 'identidade:sair' %}">
+  {% csrf_token %}
+  <button class="ps-botao secundario pequeno" type="submit">Sair de {{ request.user.email }}</button>
+</form>
+{% endblock %}

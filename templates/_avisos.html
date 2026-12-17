@@ -1,0 +1,5 @@
+{% if messages %}
+<div class="ps-avisos" role="status">
+  {% for m in messages %}<p class="ps-aviso {{ m.tags }}">{{ m }}</p>{% endfor %}
+</div>
+{% endif %}

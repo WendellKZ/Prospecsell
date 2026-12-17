@@ -1,0 +1,48 @@
+{% extends "app.html" %}
+{% load humanize %}
+{% block titulo %}Configurações · Prospecsell{% endblock %}
+{% block cabeca %}Configurações{% endblock %}
+{% block sub %}<p>Dados da conta {{ request.conta.nome }}</p>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="dados-titulo">
+      <h2 id="dados-titulo">Dados da conta</h2>
+      <form class="ps-form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "_erros.html" %}
+        {% include "_campo.html" with campo=form.nome %}
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
+      </form>
+      <dl class="ps-dados">
+        <div><dt>Identificador</dt><dd>{{ request.conta.identificador }}</dd></div>
+        <div><dt>Criada em</dt><dd>{{ request.conta.criada_em|date:"d/m/Y" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="ps-cartao lilas" aria-labelledby="exportar-titulo">
+      <h2 id="exportar-titulo">Exportar os dados</h2>
+      <p>Baixa um arquivo com tudo o que a conta tem hoje: pessoas, convites e registro. Os dados são seus.</p>
+      <form method="post" action="{% url 'identidade:exportar' %}">
+        {% csrf_token %}
+        <button class="ps-botao escuro" type="submit">Baixar o arquivo</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="ps-cartao" aria-labelledby="plano-titulo">
+    <h2 id="plano-titulo">Plano</h2>
+    <dl class="ps-dados">
+      <div><dt>Plano</dt><dd>{{ request.conta.get_plano_display }}</dd></div>
+      <div><dt>Usuários</dt><dd>até {{ request.conta.limite_usuarios }}</dd></div>
+      <div><dt>Contatos</dt><dd>até {{ request.conta.limite_contatos|intcomma }}</dd></div>
+    </dl>
+    <div class="ps-uso">
+      <label for="uso-usuarios" class="ps-so-leitor">Lugares usados</label>
+      <progress id="uso-usuarios" max="{{ lugares.limite }}" value="{{ lugares.ativos }}"></progress>
+      <span>{{ lugares.ativos }} de {{ lugares.limite }} lugares usados{% if lugares.pendentes %}, {{ lugares.pendentes }} em convite{% endif %}</span>
+    </div>
+    <p>O plano e os limites são ajustados pela equipe do Prospecsell.</p>
+  </section>
+</div>
+{% endblock %}

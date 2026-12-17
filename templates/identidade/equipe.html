@@ -1,0 +1,133 @@
+{% extends "app.html" %}
+{% block titulo %}Equipe · Prospecsell{% endblock %}
+{% block cabeca %}Equipe{% endblock %}
+{% block sub %}<p>{{ lugares.ativos }} de {{ lugares.limite }} lugares usados{% if lugares.pendentes %}, {{ lugares.pendentes }} em convite{% endif %}</p>{% endblock %}
+{% block conteudo %}
+{% include "_link_novo.html" %}
+
+<div class="ps-colunas">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="pessoas-titulo">
+      <h2 id="pessoas-titulo">Pessoas</h2>
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead>
+            <tr><th>Pessoa</th><th>Perfil</th><th>Situação</th>{% if eh_admin %}<th class="fim">Ações</th>{% endif %}</tr>
+          </thead>
+          <tbody>
+            {% for v in vinculos %}
+            <tr{% if not v.ativo %} class="apagada"{% endif %}>
+              <td><span class="nome">{{ v.usuario.nome }}{% if v.usuario_id == request.user.pk %} (você){% endif %}</span><span class="menor">{{ v.usuario.email }}</span></td>
+              <td>
+                {% if eh_admin and v.ativo and v.usuario_id != request.user.pk %}
+                <form method="post" action="{% url 'identidade:equipe_pessoa' v.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="acao" value="perfil">
+                  <div class="ps-linha-acoes comeco">
+                    <label class="ps-so-leitor" for="perfil-{{ v.pk }}">Perfil de {{ v.usuario.nome }}</label>
+                    <select class="ps-selecao pequena" id="perfil-{{ v.pk }}" name="perfil">
+                      {% for valor, rotulo in perfis %}<option value="{{ valor }}"{% if valor == v.perfil %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                    </select>
+                    <button class="ps-botao secundario pequeno" type="submit">Mudar</button>
+                  </div>
+                </form>
+                {% else %}
+                <span class="ps-selo{% if v.perfil == 'admin' %} escuro{% endif %}">{{ v.get_perfil_display }}</span>
+                {% endif %}
+              </td>
+              <td>{% if v.ativo %}<span class="ps-selo certo">Ativa</span>{% else %}<span class="ps-selo">Desativada</span>{% endif %}</td>
+              {% if eh_admin %}
+              <td class="fim">
+                {% if v.usuario_id != request.user.pk %}
+                <div class="ps-linha-acoes">
+                  {% if v.ativo %}
+                  <form method="post" action="{% url 'identidade:equipe_pessoa' v.pk %}" data-confirmar="Desativar {{ v.usuario.nome }}? A pessoa deixa de entrar nesta conta.">
+                    {% csrf_token %}<input type="hidden" name="acao" value="desativar">
+                    <button class="ps-botao secundario pequeno" type="submit">Desativar</button>
+                  </form>
+                  {% else %}
+                  <form method="post" action="{% url 'identidade:equipe_pessoa' v.pk %}">
+                    {% csrf_token %}<input type="hidden" name="acao" value="reativar">
+                    <button class="ps-botao secundario pequeno" type="submit">Reativar</button>
+                  </form>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="convites-titulo">
+      <h2 id="convites-titulo">Convites pendentes</h2>
+      {% if convites %}
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead><tr><th>E-mail</th><th>Perfil</th><th>Vale até</th>{% if eh_admin %}<th class="fim">Ações</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for c in convites %}
+            <tr>
+              <td class="nome">{{ c.email }}</td>
+              <td><span class="ps-selo">{{ c.get_perfil_display }}</span></td>
+              <td>{{ c.expira_em|date:"d/m/Y" }}</td>
+              {% if eh_admin %}
+              <td class="fim">
+                <div class="ps-linha-acoes">
+                  <form method="post" action="{% url 'identidade:equipe_convite' c.pk %}">
+                    {% csrf_token %}<input type="hidden" name="acao" value="reenviar">
+                    <button class="ps-botao secundario pequeno" type="submit">Gerar link novo</button>
+                  </form>
+                  <form method="post" action="{% url 'identidade:equipe_convite' c.pk %}" data-confirmar="Cancelar o convite de {{ c.email }}?">
+                    {% csrf_token %}<input type="hidden" name="acao" value="cancelar">
+                    <button class="ps-botao secundario pequeno" type="submit">Cancelar</button>
+                  </form>
+                </div>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="ps-vazio">Nenhum convite em aberto.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="ps-pilha">
+    {% if eh_admin %}
+    <section class="ps-cartao lilas" aria-labelledby="convidar-titulo">
+      <h2 id="convidar-titulo">Convidar alguém</h2>
+      {% if lugares.livres %}
+      <p>{{ lugares.livres }} {% if lugares.livres == 1 %}lugar livre{% else %}lugares livres{% endif %} no plano.</p>
+      {% else %}
+      <p>O plano não tem lugar livre. Desative alguém ou cancele um convite.</p>
+      {% endif %}
+      <form class="ps-form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "_erros.html" %}
+        {% include "_campo.html" with campo=form.email %}
+        {% include "_campo.html" with campo=form.perfil %}
+        <button class="ps-botao" type="submit">Enviar convite</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="ps-cartao" aria-labelledby="perfis-titulo">
+      <h2 id="perfis-titulo">O que cada perfil faz</h2>
+      <ul class="ps-lista">
+        <li><strong>Administrador</strong><span>Cuida da conta: equipe, convites e configurações.</span></li>
+        <li><strong>Gestor</strong><span>Acompanha a equipe e o registro da conta.</span></li>
+        <li><strong>Vendedor</strong><span>Trabalha os próprios negócios.</span></li>
+        <li><strong>Marketing</strong><span>Cuida de contatos, páginas e campanhas.</span></li>
+        <li><strong>Financeiro</strong><span>Acompanha propostas e cobranças.</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "vitrine.html" %}
+{% block titulo %}Confira o seu e-mail · Prospecsell{% endblock %}
+{% block caixa %}
+<h1>Confira o seu e-mail</h1>
+<p>Se o e-mail estiver cadastrado, o link para criar a senha nova chega em instantes. Ele vale por 1 hora.</p>
+<a class="ps-botao secundario" href="{% url 'identidade:entrar' %}">Voltar ao Entrar</a>
+{% endblock %}

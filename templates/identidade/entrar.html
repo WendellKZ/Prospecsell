@@ -1,0 +1,15 @@
+{% extends "vitrine.html" %}
+{% block titulo %}Entrar · Prospecsell{% endblock %}
+{% block caixa %}
+<h1>Entrar</h1>
+<p>Use o e-mail e a senha da sua conta.</p>
+<form class="ps-form" method="post" novalidate>
+  {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% include "_erros.html" %}
+  {% include "_campo.html" with campo=form.email %}
+  {% include "_campo.html" with campo=form.senha %}
+  <button class="ps-botao largo" type="submit">Entrar</button>
+</form>
+<p><a class="ps-link" href="{% url 'identidade:senha_pedir' %}">Esqueci minha senha</a></p>
+{% endblock %}

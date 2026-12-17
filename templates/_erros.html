@@ -1,0 +1,5 @@
+{% if form.non_field_errors %}
+<div class="ps-erros" role="alert">
+  {% for erro in form.non_field_errors %}<p>{{ erro }}</p>{% endfor %}
+</div>
+{% endif %}

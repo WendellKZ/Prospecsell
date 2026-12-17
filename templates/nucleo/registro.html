@@ -1,0 +1,48 @@
+{% extends "app.html" %}
+{% block titulo %}Registro · Prospecsell{% endblock %}
+{% block cabeca %}Registro{% endblock %}
+{% block sub %}<p>O que foi feito na conta, por quem e quando</p>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form em-linha" method="get">
+    <div class="ps-campo">
+      <label for="filtro-acao">Tipo</label>
+      <select class="ps-selecao" id="filtro-acao" name="acao">
+        <option value="">Todos</option>
+        {% for valor, rotulo in acoes %}<option value="{{ valor }}"{% if valor == acao %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="ps-botao secundario" type="submit">Filtrar</button>
+    {% if acao %}<a class="ps-link" href="{% url 'nucleo:registro' %}">Limpar filtro</a>{% endif %}
+  </form>
+
+  {% if pagina.object_list %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Quando</th><th>Quem</th><th>Tipo</th><th>O que houve</th></tr></thead>
+      <tbody>
+        {% for r in pagina %}
+        <tr>
+          <td>{{ r.quando|date:"d/m/Y H:i" }}</td>
+          <td class="nome">{{ r.quem_nome }}</td>
+          <td><span class="ps-selo">{{ r.get_acao_display }}</span></td>
+          <td>{{ r.descricao }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagina.has_other_pages %}
+  <nav class="ps-paginas" aria-label="Páginas">
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    <div class="ps-acoes">
+      {% if pagina.has_previous %}<a class="ps-botao secundario pequeno" href="?pagina={{ pagina.previous_page_number }}{% if acao %}&amp;acao={{ acao }}{% endif %}">Anterior</a>{% endif %}
+      {% if pagina.has_next %}<a class="ps-botao secundario pequeno" href="?pagina={{ pagina.next_page_number }}{% if acao %}&amp;acao={{ acao }}{% endif %}">Próxima</a>{% endif %}
+    </div>
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="ps-vazio">Nada registrado{% if acao %} com esse filtro{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

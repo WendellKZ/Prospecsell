@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block corpo %}
+<div class="ps-vitrine">
+  <div class="ps-vitrine-lado">
+    <span class="ps-marca">Prospecsell<span>.</span></span>
+    <p class="ps-vitrine-frase">Da primeira busca ao <em>negócio fechado</em>, num lugar só.</p>
+    <div class="ps-vitrine-blocos" aria-hidden="true">
+      <div class="a">Captação</div>
+      <div class="b">Marketing</div>
+      <div class="c">Vendas</div>
+    </div>
+  </div>
+  <main class="ps-vitrine-form">
+    <div class="ps-vitrine-caixa">
+      {% include "_avisos.html" %}
+      {% block caixa %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

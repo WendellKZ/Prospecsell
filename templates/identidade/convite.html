@@ -1,0 +1,37 @@
+{% extends "vitrine.html" %}
+{% block titulo %}Convite · Prospecsell{% endblock %}
+{% block caixa %}
+{% if estado == "invalido" %}
+  <h1>Este convite não vale mais</h1>
+  <p>O link pode ter sido usado, cancelado ou ter passado do prazo. Peça um convite novo a quem convidou você.</p>
+  <a class="ps-botao secundario" href="{% url 'identidade:entrar' %}">Ir para o Entrar</a>
+
+{% elif estado == "outro" %}
+  <h1>O convite é para outro e-mail</h1>
+  <p>Você entrou como {{ request.user.email }}, e este convite foi feito para {{ convite.email }}. Saia e abra o link de novo.</p>
+  <form method="post" action="{% url 'identidade:sair' %}">
+    {% csrf_token %}
+    <button class="ps-botao" type="submit">Sair desta sessão</button>
+  </form>
+
+{% elif estado == "confirmar" %}
+  <h1>Entrar na conta {{ conta.nome }}?</h1>
+  <p>Você foi convidado como {{ convite.get_perfil_display }}.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="ps-botao largo" type="submit">Aceitar o convite</button>
+  </form>
+
+{% else %}
+  <h1>Bem-vindo à conta {{ conta.nome }}</h1>
+  <p>O convite é para {{ convite.email }}, como {{ convite.get_perfil_display }}. Falta só o seu nome e uma senha.</p>
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    {% include "_campo.html" with campo=form.nome %}
+    {% include "_campo.html" with campo=form.senha %}
+    {% include "_campo.html" with campo=form.confirmar %}
+    <button class="ps-botao largo" type="submit">Criar meu acesso</button>
+  </form>
+{% endif %}
+{% endblock %}

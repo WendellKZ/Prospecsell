@@ -1,0 +1,50 @@
+"""Itens da barra lateral, conforme a pessoa e a área em que ela está."""
+
+from django.urls import reverse
+
+# Módulos das próximas fases. Aparecem apagados, para a equipe ver o caminho.
+EM_BREVE = ["Funil", "Empresas", "Atividades", "Marketing", "Páginas"]
+
+
+def _item(rotulo, rota, atual, prefixos=()):
+    ativo = atual == rota or any(atual.startswith(p) for p in prefixos)
+    return {"rotulo": rotulo, "url": reverse(rota), "ativo": ativo}
+
+
+def contexto(request):
+    usuario = getattr(request, "user", None)
+    if usuario is None or not usuario.is_authenticated:
+        return {}
+
+    casamento = getattr(request, "resolver_match", None)
+    atual = casamento.view_name if casamento else ""
+    na_plataforma = atual.startswith("bastidores:")
+    vinculo = getattr(request, "vinculo", None)
+
+    principal, conta, plataforma = [], [], []
+
+    if na_plataforma and usuario.is_staff:
+        plataforma = [
+            _item("Contas", "bastidores:contas", atual, ("bastidores:conta",)),
+            _item("Nova conta", "bastidores:nova", atual),
+        ]
+    elif vinculo is not None:
+        from identidade.models import Vinculo
+
+        principal = [_item("Início", "inicio:inicio", atual)]
+        if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
+            conta.append(_item("Equipe", "identidade:equipe", atual))
+            conta.append(_item("Registro", "nucleo:registro", atual))
+        if vinculo.perfil == Vinculo.Perfil.ADMIN:
+            conta.append(_item("Configurações", "identidade:configuracoes", atual))
+
+    return {
+        "nav": {
+            "principal": principal,
+            "em_breve": EM_BREVE if principal else [],
+            "conta": conta,
+            "plataforma": plataforma,
+            "na_plataforma": na_plataforma,
+            "minha_conta": _item("Minha conta", "identidade:minha_conta", atual),
+        }
+    }

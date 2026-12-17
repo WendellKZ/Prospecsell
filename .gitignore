@@ -1,0 +1,13 @@
+.env
+acessos-demo.txt
+*.pyc
+__pycache__/
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+.venv/
+venv/
+.idea/
+.vscode/
+*.log

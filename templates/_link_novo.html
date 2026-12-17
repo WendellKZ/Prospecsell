@@ -1,0 +1,11 @@
+{% if link_novo %}
+<section class="ps-cartao girassol" aria-labelledby="link-novo-titulo">
+  <h2 id="link-novo-titulo">Link do convite de {{ link_novo.email }}</h2>
+  <p>O convite já foi por e-mail. Se preferir, copie o link e envie você mesmo. Ele só aparece agora, vale por 7 dias e funciona uma vez.</p>
+  <div class="ps-copiar">
+    <label class="ps-so-leitor" for="link-novo">Link do convite</label>
+    <input class="ps-entrada" id="link-novo" type="text" readonly value="{{ link_novo.link }}">
+    <button class="ps-botao escuro" type="button" data-copiar="link-novo">Copiar link</button>
+  </div>
+</section>
+{% endif %}

@@ -1,0 +1,22 @@
+{% extends "app.html" %}
+{% block titulo %}Nova conta · Plataforma Prospecsell{% endblock %}
+{% block cabeca %}Nova conta{% endblock %}
+{% block sub %}<p>A conta nasce vazia. O primeiro administrador recebe o convite e monta a equipe.</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'bastidores:contas' %}">Voltar às contas</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.nome %}
+      {% include "_campo.html" with campo=form.identificador %}
+      {% include "_campo.html" with campo=form.plano %}
+      {% include "_campo.html" with campo=form.email_admin %}
+      {% include "_campo.html" with campo=form.limite_usuarios %}
+      {% include "_campo.html" with campo=form.limite_contatos %}
+    </div>
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">Criar a conta</button></div>
+  </form>
+</section>
+{% endblock %}

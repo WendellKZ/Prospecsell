@@ -1,0 +1,84 @@
+{% extends "app.html" %}
+{% block titulo %}{{ conta.nome }} · Plataforma Prospecsell{% endblock %}
+{% block cabeca %}{{ conta.nome }}{% endblock %}
+{% block sub %}<p>{{ conta.identificador }} · criada em {{ conta.criada_em|date:"d/m/Y" }} · {% if conta.ativa %}<span class="ps-selo certo">Ativa</span>{% else %}<span class="ps-selo alerta">Suspensa</span>{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'bastidores:contas' %}">Voltar às contas</a>{% endblock %}
+{% block conteudo %}
+{% include "_link_novo.html" %}
+
+{% if not conta.ativa %}
+<section class="ps-cartao vermelho" aria-labelledby="suspensa-titulo">
+  <h2 id="suspensa-titulo">Conta suspensa{% if conta.suspensa_em %} em {{ conta.suspensa_em|date:"d/m/Y" }}{% endif %}</h2>
+  <p>Motivo: {{ conta.motivo_suspensao }}</p>
+  <form method="post" action="{% url 'bastidores:conta_situacao' conta.pk %}">
+    {% csrf_token %}<input type="hidden" name="acao" value="reativar">
+    <button class="ps-botao escuro" type="submit">Reativar a conta</button>
+  </form>
+</section>
+{% endif %}
+
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="plano-titulo">
+      <h2 id="plano-titulo">Dados e plano</h2>
+      <form class="ps-form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "_erros.html" %}
+        <div class="ps-grade-2">
+          {% include "_campo.html" with campo=form.nome %}
+          {% include "_campo.html" with campo=form.plano %}
+          {% include "_campo.html" with campo=form.limite_usuarios %}
+          {% include "_campo.html" with campo=form.limite_contatos %}
+        </div>
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
+      </form>
+      <div class="ps-uso">
+        <label for="uso-usuarios" class="ps-so-leitor">Lugares usados</label>
+        <progress id="uso-usuarios" max="{{ lugares.limite }}" value="{{ lugares.ativos }}"></progress>
+        <span>{{ lugares.ativos }} de {{ lugares.limite }} lugares usados{% if lugares.pendentes %}, {{ lugares.pendentes }} em convite{% endif %}</span>
+      </div>
+    </section>
+
+    {% if conta.ativa %}
+    <section class="ps-cartao" aria-labelledby="suspender-titulo">
+      <h2 id="suspender-titulo">Suspender</h2>
+      <p>Ninguém entra na conta enquanto ela está suspensa. Os dados ficam guardados.</p>
+      <form class="ps-form em-linha" method="post" action="{% url 'bastidores:conta_situacao' conta.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="suspender">
+        {% include "_campo.html" with campo=suspender.motivo %}
+        <button class="ps-botao secundario" type="submit">Suspender a conta</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="admins-titulo">
+      <h2 id="admins-titulo">Administradores</h2>
+      {% if admins or convites %}
+      <ul class="ps-lista">
+        {% for v in admins %}<li><strong>{{ v.usuario.nome }}</strong><span>{{ v.usuario.email }}</span></li>{% endfor %}
+        {% for c in convites %}<li><strong>{{ c.email }}</strong><span>convite pendente até {{ c.expira_em|date:"d/m/Y" }}</span></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p>A conta está sem administrador. Convide um.</p>
+      {% endif %}
+      <form class="ps-form em-linha" method="post" action="{% url 'bastidores:conta_convidar' conta.pk %}">
+        {% csrf_token %}
+        {% include "_campo.html" with campo=convidar.email %}
+        <button class="ps-botao escuro" type="submit">Convidar administrador</button>
+      </form>
+    </section>
+
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir a conta</h2>
+      <p>Apaga a conta e tudo o que é dela, sem volta. Quem só tinha acesso a esta conta também sai do sistema.</p>
+      <form class="ps-form em-linha" method="post" action="{% url 'bastidores:conta_excluir' conta.pk %}" data-confirmar="Excluir a conta {{ conta.nome }} com todos os dados? Não há como desfazer.">
+        {% csrf_token %}
+        {% include "_campo.html" with campo=excluir.confirmar %}
+        <button class="ps-botao perigo" type="submit">Excluir de vez</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

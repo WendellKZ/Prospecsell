@@ -1,0 +1,68 @@
+{% extends "app.html" %}
+{% block titulo %}Contas · Plataforma Prospecsell{% endblock %}
+{% block cabeca %}Contas{% endblock %}
+{% block sub %}<p>Painel da plataforma. Só a equipe do Prospecsell vê esta área.</p>{% endblock %}
+{% block acoes %}<a class="ps-botao" href="{% url 'bastidores:nova' %}">Nova conta</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos" aria-label="Resumo da plataforma">
+  <div class="ps-bloco indigo"><span>Contas</span><strong>{{ total }}</strong><small>no total</small></div>
+  <div class="ps-bloco girassol"><span>Ativas</span><strong>{{ ativas }}</strong><small>em uso</small></div>
+  <div class="ps-bloco branco"><span>Suspensas</span><strong>{{ suspensas }}</strong><small>sem acesso</small></div>
+  <div class="ps-bloco coral"><span>Pessoas</span><strong>{{ pessoas }}</strong><small>com acesso ativo</small></div>
+</section>
+
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="lista-titulo">
+    <h2 id="lista-titulo" class="ps-so-leitor">Lista de contas</h2>
+    <form class="ps-form em-linha" method="get">
+      <div class="ps-campo">
+        <label for="busca">Buscar</label>
+        <input class="ps-entrada" id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome ou identificador">
+      </div>
+      <div class="ps-campo">
+        <label for="situacao">Situação</label>
+        <select class="ps-selecao" id="situacao" name="situacao">
+          <option value="">Todas</option>
+          {% for valor, rotulo in situacoes %}<option value="{{ valor }}"{% if valor == situacao %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="ps-botao secundario" type="submit">Filtrar</button>
+      {% if busca or situacao %}<a class="ps-link" href="{% url 'bastidores:contas' %}">Limpar</a>{% endif %}
+    </form>
+
+    {% if contas %}
+    <div class="ps-rolagem">
+      <table class="ps-tabela empilha">
+        <thead><tr><th>Conta</th><th>Plano</th><th>Pessoas</th><th>Situação</th><th>Criada em</th></tr></thead>
+        <tbody>
+          {% for c in contas %}
+          <tr>
+            <td><a class="ps-link nome" href="{% url 'bastidores:conta' c.pk %}">{{ c.nome }}</a><span class="menor">{{ c.identificador }}</span></td>
+            <td><span class="ps-selo">{{ c.get_plano_display }}</span></td>
+            <td>{{ c.pessoas }} de {{ c.limite_usuarios }}</td>
+            <td>{% if c.ativa %}<span class="ps-selo certo">Ativa</span>{% else %}<span class="ps-selo alerta">Suspensa</span>{% endif %}</td>
+            <td>{{ c.criada_em|date:"d/m/Y" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="ps-vazio">Nenhuma conta{% if busca or situacao %} com esse filtro{% else %} ainda. Crie a primeira{% endif %}.</p>
+    {% endif %}
+  </section>
+
+  <section class="ps-cartao lilas" aria-labelledby="acoes-titulo">
+    <h2 id="acoes-titulo">Últimas ações</h2>
+    {% if acoes %}
+    <ul class="ps-lista">
+      {% for a in acoes %}
+      <li><strong>{{ a.descricao }}</strong><span>{{ a.conta_nome }} · {{ a.quem_nome }} · {{ a.quando|date:"d/m/Y H:i" }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Nada feito ainda.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

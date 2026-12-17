@@ -1,0 +1,10 @@
+{% autoescape off %}Olá!
+
+Alguém pediu uma senha nova para {{ email }} no Prospecsell.
+
+Para criar a senha, abra o link abaixo. Ele vale por 1 hora:
+
+{{ protocol }}://{{ domain }}{% url 'identidade:senha_nova' uidb64=uid token=token %}
+
+Se não foi você, ignore este e-mail. A sua senha continua a mesma.
+{% endautoescape %}

@@ -1,0 +1,18 @@
+{% extends "vitrine.html" %}
+{% block titulo %}Senha nova · Prospecsell{% endblock %}
+{% block caixa %}
+{% if validlink %}
+<h1>Crie a senha nova</h1>
+<form class="ps-form" method="post" novalidate>
+  {% csrf_token %}
+  {% include "_erros.html" %}
+  {% include "_campo.html" with campo=form.new_password1 %}
+  {% include "_campo.html" with campo=form.new_password2 %}
+  <button class="ps-botao largo" type="submit">Salvar a senha</button>
+</form>
+{% else %}
+<h1>Este link não vale mais</h1>
+<p>Ele pode ter sido usado ou ter passado do prazo de 1 hora. Peça um link novo.</p>
+<a class="ps-botao" href="{% url 'identidade:senha_pedir' %}">Pedir um link novo</a>
+{% endif %}
+{% endblock %}

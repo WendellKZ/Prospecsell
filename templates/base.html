@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}Prospecsell{% endblock %}</title>
+  <link rel="preload" href="{% static 'ps/fontes/plus-jakarta-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'ps/css/prospecsell.css' %}">
+  <link rel="icon" href="{% static 'ps/img/icone.svg' %}" type="image/svg+xml">
+  <script src="{% static 'ps/js/ps.js' %}" defer></script>
+</head>
+<body>
+{% block corpo %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends "app.html" %}
+{% load humanize %}
+{% block titulo %}Início · Prospecsell{% endblock %}
+{% block cabeca %}Olá, {{ request.user.primeiro_nome }}{% endblock %}
+{% block sub %}<p>Conta {{ request.conta.nome }}</p>{% endblock %}
+{% block acoes %}
+  {% if request.vinculo.perfil == "admin" %}
+  <a class="ps-botao" href="{% url 'identidade:equipe' %}">Convidar pessoas</a>
+  {% endif %}
+{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos" aria-label="Resumo da conta">
+  <div class="ps-bloco indigo">
+    <span>Pessoas na conta</span>
+    <strong>{{ lugares.ativos }}</strong>
+    <small>de {{ lugares.limite }} do plano</small>
+  </div>
+  <div class="ps-bloco girassol">
+    <span>Convites pendentes</span>
+    <strong>{{ lugares.pendentes }}</strong>
+    <small>{% if lugares.pendentes %}esperando resposta{% else %}nenhum em aberto{% endif %}</small>
+  </div>
+  <div class="ps-bloco branco">
+    <span>Plano</span>
+    <strong>{{ request.conta.get_plano_display }}</strong>
+    <small>até {{ request.conta.limite_contatos|intcomma }} contatos</small>
+  </div>
+  <div class="ps-bloco coral">
+    <span>Seu perfil</span>
+    <strong>{{ request.vinculo.get_perfil_display }}</strong>
+    <small>nesta conta</small>
+  </div>
+</section>
+
+<div class="ps-colunas{% if not gestao %} iguais{% endif %}">
+  <section class="ps-cartao lilas" aria-labelledby="proximos-titulo">
+    <h2 id="proximos-titulo">O que vem a seguir</h2>
+    <p>A base da conta está pronta: pessoas, perfis e dados separados por empresa. Os módulos entram nesta ordem.</p>
+    <ol class="ps-lista">
+      {% for nome, texto in proximos %}
+      <li><strong>{{ nome }}</strong><span>{{ texto }}</span></li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {% if gestao %}
+  <section class="ps-cartao" aria-labelledby="registro-titulo">
+    <div class="ps-cartao-cabeca">
+      <h2 id="registro-titulo">Últimos registros</h2>
+      <a class="ps-link" href="{% url 'nucleo:registro' %}">Ver todos</a>
+    </div>
+    {% if registros %}
+    <ul class="ps-lista">
+      {% for r in registros %}
+      <li><strong>{{ r.descricao }}</strong><span>{{ r.quem_nome }} · {{ r.quando|date:"d/m/Y H:i" }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ps-vazio">Nada registrado ainda.</p>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="ps-cartao" aria-labelledby="acesso-titulo">
+    <h2 id="acesso-titulo">Seu acesso</h2>
+    <p>Você entra nesta conta como {{ request.vinculo.get_perfil_display }}. Nome e senha ficam em Minha conta.</p>
+    <a class="ps-botao secundario" href="{% url 'identidade:minha_conta' %}">Abrir Minha conta</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

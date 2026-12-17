@@ -1,0 +1,13 @@
+{% extends "vitrine.html" %}
+{% block titulo %}Esqueci minha senha · Prospecsell{% endblock %}
+{% block caixa %}
+<h1>Esqueci minha senha</h1>
+<p>Informe o seu e-mail. Enviamos um link para criar uma senha nova.</p>
+<form class="ps-form" method="post" novalidate>
+  {% csrf_token %}
+  {% include "_erros.html" %}
+  {% include "_campo.html" with campo=form.email %}
+  <button class="ps-botao largo" type="submit">Enviar o link</button>
+</form>
+<p><a class="ps-link" href="{% url 'identidade:entrar' %}">Voltar ao Entrar</a></p>
+{% endblock %}
