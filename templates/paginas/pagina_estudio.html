@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_estudio.js' %}" defer></script>{% endblock %}
+{% block corpo %}
+<div class="ps-estudio" data-estudio
+     data-canvas="{% url 'paginas:estudio_canvas' pagina.pk %}"
+     data-rascunho="{% url 'paginas:estudio_rascunho' pagina.pk %}"
+     data-conselho="{% url 'paginas:pagina_conselho' pagina.pk %}"
+     data-enviar-imagem="{% url 'paginas:imagem_enviar' %}">
+  <header class="ps-estudio-topo">
+    <div class="ps-estudio-nome">
+      <a class="ps-botao secundario pequeno" href="{% url 'paginas:pagina' pagina.pk %}" data-sair>← Voltar</a>
+      <div>
+        <h1>{{ pagina.nome }}</h1>
+        <p class="ps-estudio-estado" role="status" aria-live="polite" data-estado>Tudo salvo</p>
+      </div>
+    </div>
+    <div class="ps-estudio-acoes">
+      <div class="ps-abas" role="group" aria-label="Desfazer e refazer">
+        <button type="button" class="ps-botao secundario pequeno" data-desfazer disabled title="Desfazer (Ctrl+Z)">Desfazer</button>
+        <button type="button" class="ps-botao secundario pequeno" data-refazer disabled title="Refazer (Ctrl+Shift+Z)">Refazer</button>
+      </div>
+      <div class="ps-abas" role="group" aria-label="Largura da página">
+        <button type="button" class="ps-botao secundario pequeno" data-largura="celular" aria-pressed="false">Celular</button>
+        <button type="button" class="ps-botao secundario pequeno" data-largura="computador" aria-pressed="true">Computador</button>
+      </div>
+      <a class="ps-botao secundario pequeno" href="{% url 'paginas:pagina_previa' pagina.pk %}" target="_blank" rel="noopener">Ver como visitante</a>
+      <a class="ps-botao pequeno" href="{% url 'paginas:pagina' pagina.pk %}" data-sair>Concluir</a>
+    </div>
+  </header>
+
+  <div class="ps-estudio-corpo">
+    <div class="ps-estudio-palco">
+      <iframe class="ps-estudio-quadro" title="A página, para editar: clique num texto para escrever" src="{% url 'paginas:estudio_canvas' pagina.pk %}"></iframe>
+      <noscript><p class="ps-erro">O editor visual precisa do JavaScript ligado. Sem ele, use o <a href="?lista=1">editor em lista</a>.</p></noscript>
+    </div>
+
+    <aside class="ps-estudio-lado" aria-label="Assistente e ajustes">
+      <div class="ps-estudio-abas" role="tablist" aria-label="Painéis">
+        <button type="button" role="tab" id="aba-assistente" aria-controls="painel-assistente" aria-selected="true" data-aba="assistente">Assistente</button>
+        <button type="button" role="tab" id="aba-bloco" aria-controls="painel-bloco" aria-selected="false" data-aba="bloco">Bloco</button>
+        <button type="button" role="tab" id="aba-pagina" aria-controls="painel-pagina" aria-selected="false" data-aba="pagina">Página</button>
+      </div>
+
+      <section class="ps-estudio-painel" id="painel-assistente" role="tabpanel" aria-labelledby="aba-assistente" data-painel="assistente">
+        {% include "_avisos.html" %}
+        <div class="ps-nota">
+          <div>
+            <h2>Assistente da página</h2>
+            <p class="ps-ajuda">A nota acompanha o que você escreve.</p>
+          </div>
+          <strong class="ps-nota-valor" data-nota>{{ analise.nota }}<small>/100</small></strong>
+        </div>
+        <div data-sobre-o-bloco hidden>
+          <h3 data-sobre-titulo></h3>
+          <ul class="ps-lista ps-dicas" data-sobre-dicas></ul>
+          <div data-ideias hidden>
+            <h3>Ideias de título</h3>
+            <p class="ps-ajuda">Clique para usar no topo. Dá para desfazer.</p>
+            <div class="ps-estudio-ideias" data-ideias-lista></div>
+          </div>
+        </div>
+        <h3 data-conselhos-titulo>O que fazer agora</h3>
+        <ul class="ps-lista ps-conselhos" data-conselhos></ul>
+        <p class="ps-vazio" data-conselhos-vazio hidden>Nada a mudar pelas regras do assistente. Daqui em diante, quem manda são os números.</p>
+      </section>
+
+      <section class="ps-estudio-painel" id="painel-bloco" role="tabpanel" aria-labelledby="aba-bloco" data-painel="bloco" hidden>
+        <p class="ps-vazio" data-bloco-vazio>Clique num bloco da página para ver os ajustes dele aqui. Os textos são editados direto na página.</p>
+        <div data-bloco-ajustes hidden>
+          <h2 data-bloco-nome></h2>
+          <p class="ps-ajuda">Os textos são editados direto na página. Aqui ficam a imagem e os ajustes.</p>
+          <div class="ps-form" data-bloco-campos></div>
+          <div class="ps-linha-acoes comeco ps-incluir">
+            <button type="button" class="ps-botao secundario pequeno" data-bloco-acao="subir">Subir</button>
+            <button type="button" class="ps-botao secundario pequeno" data-bloco-acao="descer">Descer</button>
+            <button type="button" class="ps-botao secundario pequeno" data-bloco-acao="duplicar">Duplicar</button>
+            <button type="button" class="ps-botao perigo pequeno" data-bloco-acao="excluir">Excluir</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="ps-estudio-painel" id="painel-pagina" role="tabpanel" aria-labelledby="aba-pagina" data-painel="pagina" hidden>
+        <form class="ps-form" id="ps-estudio-form" novalidate>
+          {% csrf_token %}
+          {{ form.blocos }}
+          {% include "_campo.html" with campo=form.nome %}
+          {% include "_campo.html" with campo=form.endereco %}
+          {% include "_campo.html" with campo=form.formulario %}
+          {% include "_campo.html" with campo=form.logo %}
+          {% include "paginas/_campo_cor.html" with campo=form.cor %}
+          {% include "paginas/_campo_cor.html" with campo=form.cor_botao %}
+          {% include "_campo.html" with campo=form.titulo_busca %}
+          {% include "_campo.html" with campo=form.descricao_busca %}
+        </form>
+        <p class="ps-ajuda">Prefere a lista de blocos, com todos os campos em formulário? <a class="ps-link" href="?lista=1" data-sair>Abrir o editor em lista</a>.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+{{ blocos|json_script:"ps-blocos-atuais" }}
+{{ definicoes|json_script:"ps-blocos-tipos" }}
+{{ descricoes|json_script:"ps-blocos-descricoes" }}
+{{ dicas|json_script:"ps-blocos-dicas" }}
+{{ modelos|json_script:"ps-blocos-modelos" }}
+{{ imagens|json_script:"ps-imagens" }}
+{{ analise|json_script:"ps-analise" }}
+{{ ideias|json_script:"ps-ideias" }}
+{% endblock %}

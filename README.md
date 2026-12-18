@@ -175,8 +175,21 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
   aparece ao lado e muda enquanto a pessoa responde (texto, tom, cores, logo, formulário). A prévia fica
   parada na tela enquanto o formulário rola, não pula para o topo a cada atualização e pode ser vista na
   largura do celular. Nada é gravado antes de confirmar.
-- **Editor em blocos com prévia ao lado**: topo (com imagem opcional), texto, benefícios, como funciona,
-  números, depoimento, imagem, imagem com texto, perguntas frequentes, formulário e chamada final.
+- **Editor visual** (o "Editar" da página): a página aparece inteira no meio da tela e é editada nela
+  mesma. Clicar num texto e escrever; Enter num item de lista abre outro item, e apagar um item vazio
+  tira o item. Cada bloco tem uma barra com Mover (arrastar), subir, descer, Duplicar, Ajustes e
+  Excluir; o "+" que aparece entre dois blocos, e o botão no fim da página, incluem um bloco novo
+  (topo, texto, benefícios, como funciona, números, depoimento, imagem, imagem com texto, perguntas
+  frequentes, formulário e chamada final). No bloco Imagem, os cantos mudam o tamanho e o meio move
+  para os lados; soltar um arquivo de imagem sobre a página (ou colar com Ctrl+V) cria o bloco, e
+  soltar sobre uma imagem troca a imagem. Desfazer e Refazer (Ctrl+Z, Ctrl+Y) guardam 80 passos.
+  O rascunho é salvo sozinho a cada mudança; com um campo obrigatório vazio, a tela avisa o que falta
+  e não grava até ser preenchido. Ao lado ficam três abas: **Assistente** (nota ao vivo, o que fazer
+  agora, dicas do bloco selecionado, ideias de título e botões que aplicam a sugestão ou mostram onde
+  agir na página), **Bloco** (imagem e ajustes do bloco) e **Página** (nome, endereço, formulário,
+  logo, cores e texto para o Google). Celular e Computador trocam a largura. O editor em lista, com
+  todos os campos em formulário e a prévia ao lado, continua em "Abrir o editor em lista" (aba
+  Página). Página enviada pronta não usa o editor visual.
 - **Rascunho e no ar**: salvar muda só o rascunho. O visitante vê a última versão publicada, até você
   publicar de novo. Dá para tirar do ar, duplicar e descartar as mudanças.
 - **Página pública** em `/p/<identificador da conta>/<endereço>/`, com estilo próprio

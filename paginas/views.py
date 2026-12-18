@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 
-from . import aprovacao, assistente, cores, enviada, imagens, politica, servicos
+from . import aprovacao, assistente, cores, enviada, estudio, imagens, politica, servicos
 from . import blocos as regras
 from .acesso import PERFIS
 from .forms import (
@@ -37,7 +37,7 @@ def _taxa(valor):
     return None if valor is None else f"{valor * 100:.1f}".replace(".", ",") + "%"
 
 
-def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, posicoes=None, aviso=None):
+def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, posicoes=None, aviso=None, canvas=False):
     """O que o template da página pública precisa. Usado no ar e nas prévias.
 
     "posicoes" só vem da prévia do editor: o número de cada bloco na lista da tela, para o
@@ -62,6 +62,8 @@ def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, pos
         "exemplo": exemplo,
         # Texto da faixa da prévia quando quem vê é de fora (link de aprovação).
         "aviso": aviso,
+        # No editor visual, os textos saem marcados como editáveis (ver templatetags/paginas_canvas.py).
+        "canvas": canvas,
     }
 
 
@@ -237,6 +239,8 @@ def pagina_editar(request, pk):
     pagina = _pagina(pk)
     if pagina.enviada:
         return _editar_enviada(request, pagina)
+    if request.method == "GET" and "lista" not in request.GET:
+        return _estudio(request, pagina)
     form = PaginaForm(request.POST or None, instance=pagina)
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -263,6 +267,96 @@ def pagina_editar(request, pk):
             "imagens": imagens.da_conta(),
             "bases": cores.BASES,
         },
+    )
+
+
+# --- editor visual -----------------------------------------------------------------------
+
+
+def _estudio(request, pagina):
+    """A tela do editor visual: a página no meio, editada nela mesma, e o assistente ao lado."""
+    return render(
+        request,
+        "paginas/pagina_estudio.html",
+        {
+            "form": PaginaForm(instance=pagina),
+            "pagina": pagina,
+            "blocos": regras.rascunho(pagina.blocos),
+            "definicoes": regras.definicoes(),
+            "descricoes": estudio.DESCRICOES,
+            "dicas": estudio.DICAS,
+            "modelos": estudio.modelos(pagina),
+            "imagens": imagens.da_conta(),
+            "bases": cores.BASES,
+            "analise": estudio.para_a_tela(servicos.analise(pagina)),
+            "ideias": assistente.ideias_de_titulo(pagina.objetivo, pagina.oferta, pagina.publico, pagina.tom) if pagina.oferta else [],
+        },
+    )
+
+
+def _com_os_ajustes_da_tela(request, pagina):
+    """Aplica à página, sem gravar, as cores, o logo e o formulário que estão na tela do editor."""
+    for campo in ("cor", "cor_botao"):
+        try:
+            setattr(pagina, campo, cores.normalizar(request.POST.get(campo)))
+        except ValidationError:
+            pass  # cor ainda sendo digitada: segue com a que estava
+    if "logo" in request.POST:
+        logo = request.POST.get("logo")
+        pagina.logo = Imagem.objects.defer("conteudo").filter(pk=logo).first() if (logo or "").isdigit() else None
+    formulario = Formulario.objects.filter(pk=request.POST.get("formulario") or 0).first()
+    if formulario:
+        pagina.formulario = formulario
+    return pagina
+
+
+def _blocos_da_tela(request):
+    try:
+        return regras.rascunho(json.loads(request.POST.get("blocos") or "[]"))
+    except ValueError:
+        return []
+
+
+@csp_override(politica.DA_PREVIA)
+@xframe_options_sameorigin
+@exige_perfil(*PERFIS)
+def estudio_canvas(request, pk):
+    """A página dentro do editor visual, com os textos editáveis. No POST, mostra o que está na tela; nada é gravado."""
+    pagina = _pagina(pk, montada=True)
+    blocos = regras.rascunho(pagina.blocos)
+    if request.method == "POST":
+        blocos = _blocos_da_tela(request)
+        _com_os_ajustes_da_tela(request, pagina)
+    contexto = _contexto_publico(pagina, blocos, posicoes=list(range(len(blocos))), canvas=True)
+    return render(request, "paginas/publico/pagina.html", contexto)
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def estudio_rascunho(request, pk):
+    """Salvamento automático do editor visual.
+
+    Grava quando tudo está válido. Quando não está (um título obrigatório ainda vazio, por
+    exemplo), não grava e diz o que falta; em qualquer caso devolve a análise do assistente
+    para o que está na tela.
+    """
+    pagina = _pagina(pk, montada=True)
+    form = PaginaForm(request.POST, instance=pagina)
+    if form.is_valid():
+        form.save()
+        analise = servicos.analise(pagina)
+        erros = []
+    else:
+        erros = [str(e) for lista in form.errors.values() for e in lista]
+        pagina = _com_os_ajustes_da_tela(request, _pagina(pk, montada=True))
+        analise = servicos.analise(pagina, blocos=_blocos_da_tela(request))
+    return JsonResponse(
+        {
+            "salvo": not erros,
+            "erros": erros[:3],
+            "analise": estudio.para_a_tela(analise),
+            "mudancas": pagina.tem_mudancas if not erros else True,
+        }
     )
 
 
@@ -410,6 +504,14 @@ def pagina_acao(request, pk):
 def pagina_conselho(request, pk):
     """O assistente faz no rascunho o que ele mesmo sugeriu."""
     pagina = _pagina(pk, montada=True)
+    if request.headers.get("X-Requested-With") == "fetch":
+        # Pelo editor visual: devolve o rascunho como ficou, para a tela se atualizar sem recarregar.
+        try:
+            feito = servicos.aplicar_conselho(pagina, request.POST.get("acao", ""), request.conta)
+        except RegraQuebrada as erro:
+            return JsonResponse({"erro": str(erro)}, status=400)
+        pagina.refresh_from_db()
+        return JsonResponse({"feito": feito, "blocos": regras.rascunho(pagina.blocos)})
     try:
         messages.success(request, servicos.aplicar_conselho(pagina, request.POST.get("acao", ""), request.conta))
     except RegraQuebrada as erro:

@@ -36,6 +36,9 @@ class _Analise:
         self.pontos = 0
         self.itens = []
         self.certos = []
+        # A que parte da página o conselho se refere (tipo de bloco, ou "pagina" para os ajustes
+        # gerais). O editor visual usa para levar a pessoa até lá.
+        self.alvo = ""
 
     def certo(self, pontos, texto):
         self.pontos += pontos
@@ -44,7 +47,7 @@ class _Analise:
     def falta(self, nivel, titulo, texto, ganho=0, acao="", rotulo=""):
         """acao: o que o assistente sabe fazer sozinho (ver servicos.aplicar_conselho); rotulo: o texto do botão."""
         self.itens.append(
-            {"nivel": nivel, "titulo": titulo, "texto": texto, "ganho": ganho, "acao": acao, "rotulo": rotulo}
+            {"nivel": nivel, "titulo": titulo, "texto": texto, "ganho": ganho, "acao": acao, "rotulo": rotulo, "alvo": self.alvo}
         )
 
     def pronto(self):
@@ -77,6 +80,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     objetivo = pagina.objetivo or Pagina.Objetivo.MATERIAL
 
     # 1. Topo: a promessa precisa ser a primeira coisa que se vê.
+    a.alvo = "topo"
     topo = blocos[0] if blocos and blocos[0].get("tipo") == "topo" else None
     # Página montada com imagens (arte pronta): abre com uma imagem e não tem o bloco Topo.
     de_imagens = bool(blocos) and blocos[0].get("tipo") == "imagem" and not regras.tem(blocos, "topo")
@@ -102,6 +106,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
         a.falta(IMPORTANTE, "Inclua o bloco Topo", "Sem um título forte no começo, o visitante não entende o que a página oferece.", 15, "incluir_topo", "Incluir o topo")
 
     # 2. Título: curto o bastante para ler de relance, longo o bastante para dizer algo.
+    a.alvo = "topo"
     if topo:
         titulo = topo.get("titulo", "")
         palavras = _palavras(titulo)
@@ -117,6 +122,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
             a.falta(MELHORIA, "Escreva o subtítulo", "Uma ou duas frases dizendo o que a pessoa recebe e como. Ele segura quem ficou em dúvida no título.", 5, "subtitulo", "Escrever o subtítulo")
 
         # 3. Botão do topo.
+        a.alvo = "topo"
         botao = (topo.get("botao") or "").strip()
         if not botao:
             a.falta(IMPORTANTE, "Ponha um botão no topo", "Quem já se convenceu no título precisa de um caminho direto para o formulário.", 15, "botao_topo", "Pôr o botão")
@@ -128,6 +134,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
                 a.certo(5, "O botão diz o que a pessoa ganha ao clicar.")
 
     # 4. Formulário.
+    a.alvo = "formulario"
     sai_por_endereco = any(b.get("acao") == "endereco" and b.get("link") for b in figuras)
     if (formulario is None or not regras.tem(blocos, "formulario")) and sai_por_endereco:
         # Página que manda o visitante para outro lugar (WhatsApp, loja): pode ir ao ar sem formulário.
@@ -153,6 +160,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
             a.falta(IMPEDE, "Escreva o texto do consentimento", "A caixa de marcar precisa dizer o que a pessoa vai receber. Sem isso, o envio de e-mails fica sem base.")
 
     # 5. Benefícios.
+    a.alvo = "beneficios"
     beneficios = [b for b in blocos if b.get("tipo") == "beneficios"]
     if de_imagens:
         pass  # já contado acima: a arte é que mostra os benefícios
@@ -168,6 +176,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
             a.certo(10, "A lista de benefícios tem um bom tamanho.")
 
     # 6. Prova.
+    a.alvo = "prova"
     if de_imagens:
         pass
     elif regras.tem(blocos, "prova") or regras.tem(blocos, "numeros"):
@@ -176,6 +185,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
         a.falta(MELHORIA, "Mostre uma prova", "Um depoimento de cliente (com autorização) ou números reais dão confiança a quem ainda não conhece a empresa.", 10, "incluir_prova", "Incluir o depoimento")
 
     # 7. Texto para o Google e para a aba do navegador.
+    a.alvo = "pagina"
     titulo_ok = 30 <= len(pagina.titulo_busca or "") <= 60
     descricao_ok = 70 <= len(pagina.descricao_busca or "") <= 155
     if titulo_ok and descricao_ok:
@@ -189,6 +199,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
         a.falta(MELHORIA, "Ajuste o texto para o Google", "Na edição da página, " + " e ".join(partes) + ". É o que aparece no resultado da busca e ao compartilhar o link.", 5, "texto_busca", "Escrever para mim")
 
     # 8. Leitura.
+    a.alvo = ""
     longos = [t for t in regras.textos(blocos) if len(t) > 600]
     if longos:
         a.falta(MELHORIA, "Quebre os textos longos", "Há parágrafo com mais de 600 letras. No celular vira um muro: divida em parágrafos curtos ou em lista.", 5)
@@ -199,6 +210,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     if objetivo in (Pagina.Objetivo.DEMONSTRACAO, Pagina.Objetivo.ORCAMENTO) and not regras.tem(blocos, "perguntas"):
         a.falta(MELHORIA, "Responda as dúvidas comuns", "Quem vai pedir uma conversa ou um orçamento quer saber prazo, custo e o que acontece depois. Um bloco de perguntas frequentes resolve.", 0, "incluir_perguntas", "Incluir as perguntas")
     sem_descricao = sum(1 for b in blocos if (b.get("src") or b.get("imagem")) and not b.get("alt"))
+    a.alvo = "imagens"
     if sem_descricao:
         quantas = "Uma imagem está" if sem_descricao == 1 else f"{sem_descricao} imagens estão"
         a.falta(
@@ -206,6 +218,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
             f"{quantas} sem descrição. Imagem sem descrição não existe para quem usa leitor de tela nem para o Google"
             + (": numa página feita de imagens, a descrição é todo o texto que eles enxergam." if de_imagens else "."),
         )
+    a.alvo = ""
     if peso_das_imagens and peso_das_imagens > PESO_MAXIMO:
         mega = f"{peso_das_imagens / 1024 / 1024:.1f}".replace(".", ",")
         a.falta(IMPORTANTE, "A página está pesada", f"As imagens somam {mega} MB. No celular, com sinal fraco, a página demora e a pessoa desiste: use menos imagens ou imagens com menos detalhe.")
@@ -213,7 +226,9 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
         a.falta(MELHORIA, "Repita a chamada no fim", "A página é longa. Um bloco Chamada final evita que a pessoa precise rolar de volta para achar o botão.", 0, "incluir_chamada", "Incluir a chamada")
     exemplos = regras.exemplos(blocos)
     if exemplos:
+        a.alvo = "exemplos"
         a.falta(IMPEDE, "Troque os textos de exemplo", f"Há {len(exemplos)} trecho(s) entre colchetes, deixados pelo assistente para você completar. O primeiro: {exemplos[0]}")
+        a.alvo = ""
     if formulario is not None and objetivo == Pagina.Objetivo.MATERIAL and not formulario.sucesso_link and fluxo_da_etiqueta is False:
         etiqueta = formulario.etiqueta or "do formulário"
         a.falta(IMPORTANTE, "Diga como o material chega", f"Hoje ninguém recebe o que a página promete. Ponha o link do material no \"botão depois do envio\" do formulário, ou crie no Marketing um fluxo que comece pela etiqueta \"{etiqueta}\" e mande o link por e-mail.")
@@ -245,6 +260,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
 
 def _pelos_numeros(a, pagina, numeros, media_da_conta):
     """Os números da própria conta: valem para a página montada e para a enviada pronta."""
+    a.alvo = ""
     if numeros and numeros.get("visitas", 0) >= MINIMO_DE_VISITAS:
         visitas, envios = numeros["visitas"], numeros.get("envios", 0)
         taxa = envios / visitas

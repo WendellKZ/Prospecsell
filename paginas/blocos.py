@@ -201,15 +201,32 @@ def _imagem(bruto, rotulo, maximo):
     return valor
 
 
-def limpar(blocos):
-    """Confere a lista vinda do editor e devolve só o que é aceito. Erro vira ValidationError."""
+def rascunho(blocos):
+    """A lista como está no editor visual, mesmo incompleta. Nunca dá erro.
+
+    Serve para mostrar e analisar a página enquanto ela é escrita: campo obrigatório vazio é
+    aceito, e o que não é válido (endereço sem https, imagem que não é da conta) fica vazio.
+    O que vai para o banco continua passando por limpar().
+    """
+    return limpar(blocos if isinstance(blocos, list) else [], completo=False)
+
+
+def limpar(blocos, completo=True):
+    """Confere a lista vinda do editor e devolve só o que é aceito. Erro vira ValidationError.
+
+    Com completo=False (ver rascunho), o que falta ou não vale é tolerado em vez de dar erro.
+    """
     if not isinstance(blocos, list):
         raise ValidationError("O conteúdo da página não foi entendido. Recarregue e tente de novo.")
     if len(blocos) > MAXIMO_DE_BLOCOS:
-        raise ValidationError(f"A página pode ter até {MAXIMO_DE_BLOCOS} blocos.")
+        if completo:
+            raise ValidationError(f"A página pode ter até {MAXIMO_DE_BLOCOS} blocos.")
+        blocos = blocos[:MAXIMO_DE_BLOCOS]
     limpos = []
     for n, bloco in enumerate(blocos, 1):
         if not isinstance(bloco, dict) or bloco.get("tipo") not in TIPOS:
+            if not completo:
+                continue
             raise ValidationError(f"Bloco {n}: tipo desconhecido.")
         tipo = bloco["tipo"]
         rotulo = f"Bloco {n} ({TIPOS[tipo]['nome']})"
@@ -229,25 +246,32 @@ def limpar(blocos):
                     try:
                         _url(valor)
                     except ValidationError:
-                        raise ValidationError(f"{rotulo}: o endereço precisa começar com https://.")
+                        if completo:
+                            raise ValidationError(f"{rotulo}: o endereço precisa começar com https://.")
+                        valor = ""
             elif controle in ("itens", "pares"):
                 valor = [linha[:300] for linha in _linhas(bruto)][:MAXIMO_DE_ITENS]
             elif controle == "imagem":
-                valor = _imagem(bruto, rotulo, maximo)
+                try:
+                    valor = _imagem(bruto, rotulo, maximo)
+                except ValidationError:
+                    if completo:
+                        raise
+                    valor = ""
             elif controle == "area":
                 valor = "\n".join(linha.rstrip() for linha in str(bruto or "").strip().splitlines())[:maximo]
             else:
                 valor = " ".join(str(bruto or "").split())[:maximo]
-            if not valor and chave in OBRIGATORIOS[tipo]:
+            if not valor and chave in OBRIGATORIOS[tipo] and completo:
                 raise ValidationError(f"{rotulo}: preencha \"{nome.split(' (')[0]}\" ou tire o bloco.")
             limpo[chave] = valor
         if tipo == "imagem":
-            if limpo["acao"] == "endereco" and not limpo["link"]:
+            if limpo["acao"] == "endereco" and not limpo["link"] and completo:
                 raise ValidationError(f"{rotulo}: informe o endereço que a imagem abre.")
             if limpo["acao"] != "endereco":
                 limpo["link"] = ""
         limpos.append(limpo)
-    if sum(1 for b in limpos if b["tipo"] == "formulario") > 1:
+    if sum(1 for b in limpos if b["tipo"] == "formulario") > 1 and completo:
         raise ValidationError("A página aceita um bloco de formulário só.")
     return limpos
 

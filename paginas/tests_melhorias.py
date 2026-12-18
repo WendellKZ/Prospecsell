@@ -213,7 +213,7 @@ class ImagensTests(BasePaginas):
     def test_editor_recebe_a_biblioteca_e_a_previa_mostra_o_logo_escolhido(self):
         with usar_conta(self.aurora):
             imagem = imagens.guardar(arquivo_de_imagem(), self.mel)
-        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
+        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]) + "?lista=1")
         self.assertContains(editor, imagem.caminho)
         self.assertContains(editor, 'id="ps-imagens"')
         previa = self.client.post(
@@ -566,7 +566,7 @@ class PreviaDoAssistenteTests(BasePaginas):
             self.assertContains(tela, 'name="ps-previa"')
             self.assertContains(tela, "paginas_previa.js")
         self.assertContains(self.client.get(reverse("paginas:pagina_nova")), reverse("paginas:previa_da_nova"))
-        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
+        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]) + "?lista=1")
         self.assertContains(editor, "paginas_previa.js")
 
 
@@ -639,7 +639,7 @@ class AjustesDaImagemTests(BasePaginas):
 
     def test_editor_recebe_as_opcoes_de_cada_ajuste(self):
         entrar_em(self.client, self.mel, self.aurora)
-        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
+        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]) + "?lista=1")
         self.assertContains(editor, "De ponta a ponta da tela")
         self.assertContains(editor, "Leva ao formul")
         self.assertContains(editor, "data-varias-imagens")

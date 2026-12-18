@@ -1,0 +1,75 @@
+/* Prospecsell — Páginas: o que o editor visual põe por cima da página (paginas_canvas.js).
+   Só é carregado dentro do editor: a página do visitante não conhece este arquivo. */
+
+body.pc { padding-bottom: 8px; }
+body.pc main > [data-n] { position: relative; cursor: default; }
+body.pc main > [data-n]:hover { outline: 2px dashed rgba(255, 107, 74, 0.55); outline-offset: -2px; }
+body.pc main > [data-n].pc-sel { outline: 3px solid #ff6b4a; outline-offset: -3px; }
+body.pc main > [data-n].pc-indo { opacity: 0.35; }
+
+/* Textos que se escrevem no lugar. */
+body.pc [data-campo] { cursor: text; border-radius: 6px; outline: none; min-width: 2ch; }
+body.pc [data-campo]:hover { box-shadow: 0 0 0 2px rgba(255, 197, 61, 0.7); }
+body.pc [data-campo]:focus { box-shadow: 0 0 0 3px #ffc53d; }
+body.pc [data-campo]:empty::before { content: attr(data-vazio); opacity: 0.5; font-style: italic; pointer-events: none; }
+body.pc .pg-area { white-space: pre-wrap; }
+body.pc a[data-campo] { min-width: 120px; text-align: center; }
+
+/* Perguntas abertas, para dar para escrever a resposta. */
+body.pc .pg-pergunta { padding: 18px 22px; border-radius: 14px; background: var(--claro); margin-bottom: 12px; }
+body.pc .pg-pergunta-titulo { font-weight: 800; margin-bottom: 6px; }
+
+/* Lugar de uma imagem que ainda não foi escolhida. */
+body.pc .pg-sem-imagem {
+  display: block; width: 100%; min-height: 180px; padding: 24px; border: 3px dashed rgba(28, 26, 43, 0.35); border-radius: 20px;
+  background: rgba(28, 26, 43, 0.04); color: inherit; font: inherit; font-weight: 700; cursor: pointer;
+}
+body.pc .pg-sem-imagem:hover, body.pc .pc-recebe { border-color: #ff6b4a; box-shadow: 0 0 0 4px rgba(255, 107, 74, 0.35); }
+body.pc img[data-imagem] { cursor: pointer; }
+body.pc img.pc-recebe { outline: 4px solid #ff6b4a; outline-offset: -4px; }
+
+/* Camada do editor: barra do bloco, "+", linha de destino, moldura da imagem e menu. */
+.pc-camada { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 50; font: 700 13px/1.2 "Plus Jakarta Sans", system-ui, sans-serif; }
+.pc-camada [hidden], .pc-vazio[hidden] { display: none !important; }
+.pc-barra { position: absolute; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1e1548; box-shadow: 0 6px 18px rgba(28, 26, 43, 0.3); white-space: nowrap; }
+.pc-botao { appearance: none; border: 0; border-radius: 8px; padding: 7px 10px; background: transparent; color: #ffffff; font: inherit; cursor: pointer; }
+.pc-botao:hover, .pc-botao:focus-visible { background: #ffc53d; color: #1c1a2b; outline: none; }
+.pc-botao.pc-perigo:hover, .pc-botao.pc-perigo:focus-visible { background: #ff6b4a; color: #1c1a2b; }
+.pc-botao.pc-mover { cursor: grab; touch-action: none; }
+.pc-botao.pc-mais {
+  position: absolute; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: #ff6b4a; color: #1c1a2b;
+  font-size: 22px; line-height: 1; box-shadow: 0 0 0 3px #ffffff, 0 4px 12px rgba(28, 26, 43, 0.3);
+}
+.pc-botao.pc-mais:hover, .pc-botao.pc-mais:focus-visible { background: #ffc53d; }
+.pc-botao.pc-grande { padding: 12px 20px; border-radius: 999px; background: #1e1548; color: #ffffff; font-size: 15px; }
+.pc-linha { position: absolute; left: 0; width: 100vw; height: 6px; background: #1e1548; box-shadow: 0 0 0 2px #ffffff; pointer-events: none; }
+.pc-linha::after {
+  content: attr(data-texto); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px;
+  border-radius: 999px; background: #1e1548; box-shadow: 0 0 0 2px #ffffff; color: #ffffff; white-space: nowrap;
+}
+.pc-pega { position: absolute; box-sizing: border-box; border: 2px solid #ff6b4a; border-radius: 4px; cursor: move; touch-action: none; }
+.pc-alca { position: absolute; width: 16px; height: 16px; box-sizing: border-box; background: #ffffff; border: 3px solid #ff6b4a; border-radius: 50%; }
+.pc-alca.nw { left: -8px; top: -8px; cursor: nwse-resize; }
+.pc-alca.ne { right: -8px; top: -8px; cursor: nesw-resize; }
+.pc-alca.sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.pc-alca.se { right: -8px; bottom: -8px; cursor: nwse-resize; }
+.pc-medida { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 999px; background: #1e1548; color: #ffffff; pointer-events: none; }
+.pc-medida:empty { display: none; }
+.pc-menu {
+  position: absolute; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 12px; border-radius: 16px;
+  background: #ffffff; color: #1c1a2b; box-shadow: 0 12px 40px rgba(28, 26, 43, 0.35), 0 0 0 2px #1e1548; max-height: 80vh; overflow: auto;
+}
+.pc-menu-titulo { grid-column: 1 / -1; margin: 0 0 4px; font-size: 14px; }
+.pc-menu-item { appearance: none; border: 0; text-align: left; padding: 10px 12px; border-radius: 10px; background: #f3f1fa; color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.pc-menu-item strong { font-size: 14px; }
+.pc-menu-item span { font-weight: 500; font-size: 12px; line-height: 1.35; color: #5a5478; }
+.pc-menu-item:hover, .pc-menu-item:focus-visible { background: #ffc53d; outline: none; }
+.pc-menu-item:hover span, .pc-menu-item:focus-visible span { color: #1c1a2b; }
+.pc-vazio, .pc-fim { text-align: center; padding: 40px 24px; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+.pc-vazio p { margin: 0 0 16px; font-weight: 700; }
+.pc-fim { padding: 28px 24px 12px; }
+@media (max-width: 520px) {
+  .pc-menu { grid-template-columns: minmax(0, 1fr); }
+  .pc-botao { padding: 7px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } }
