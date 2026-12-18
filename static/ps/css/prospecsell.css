@@ -644,7 +644,8 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
 .ps-detalhes[open] summary { margin-bottom: 12px; }
 .ps-previa-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ps-previa-topo .ps-botao[aria-pressed="true"] { background: var(--indigo); color: var(--branco); }
-.ps-previa.alta { height: 760px; display: block; margin: 0 auto; }
+/* A prévia fica parada na tela enquanto o formulário rola: a altura acompanha a da janela. */
+.ps-previa.alta { height: min(760px, calc(100vh - 200px)); min-height: 420px; display: block; margin: 0 auto; }
 .ps-previa.celular { width: 390px; max-width: 100%; }
 .ps-resposta-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .ps-respostas .ps-dados { margin-top: 8px; }

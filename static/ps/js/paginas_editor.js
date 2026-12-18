@@ -226,17 +226,6 @@
   form.addEventListener("change", mudou);
   form.addEventListener("submit", function () { escondido.value = JSON.stringify(ler()); });
 
-  // Prévia na largura do celular ou do computador.
-  document.querySelectorAll("[data-largura]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var celular = b.getAttribute("data-largura") === "celular";
-      if (quadro) quadro.classList.toggle("celular", celular);
-      document.querySelectorAll("[data-largura]").forEach(function (outro) {
-        outro.setAttribute("aria-pressed", outro === b ? "true" : "false");
-      });
-    });
-  });
-
   JSON.parse(atuais.textContent).forEach(function (bloco) { incluir(bloco, false); });
   escondido.value = JSON.stringify(ler());
   mostrar();

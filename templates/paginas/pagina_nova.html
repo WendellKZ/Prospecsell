@@ -1,14 +1,15 @@
 {% extends "app.html" %}
 {% load static %}
 {% block titulo %}Nova página · Prospecsell{% endblock %}
-{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_previa.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Nova página{% endblock %}
 {% block sub %}<p>Responda e o assistente monta a página: título, textos, botão e o formulário certo para o objetivo</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:paginas' %}">Cancelar</a>{% endblock %}
 {% block conteudo %}
-<div class="ps-colunas">
+<div class="ps-editor">
+  <div class="ps-pilha">
   <section class="ps-cartao">
-    <form class="ps-form" method="post" novalidate>
+    <form class="ps-form" method="post" novalidate data-previa-espelho>
       {% csrf_token %}
       {% include "_erros.html" %}
       {% include "_campo.html" with campo=form.nome %}
@@ -40,7 +41,7 @@
       <div class="ps-form-pe"><button class="ps-botao" type="submit">Montar a página</button></div>
     </form>
   </section>
-  <aside class="ps-cartao lilas" aria-labelledby="como-titulo">
+  <aside class="ps-cartao" aria-labelledby="como-titulo">
     <h2 id="como-titulo">Como o assistente trabalha</h2>
     <ol class="ps-lista">
       <li><strong>Monta</strong><span>Escolhe os blocos e a ordem para o objetivo, escreve título, subtítulo e botão no tom pedido.</span></li>
@@ -51,5 +52,19 @@
     </ol>
     <p class="ps-ajuda">O assistente roda dentro do Prospecsell, com regras próprias. Nenhum dado sai do sistema.</p>
   </aside>
+  </div>
+
+  <section class="ps-cartao lilas ps-previa-caixa" aria-labelledby="previa-titulo">
+    <div class="ps-previa-topo">
+      <h2 id="previa-titulo">Prévia</h2>
+      <div class="ps-abas" role="group" aria-label="Largura da prévia">
+        <button type="button" class="ps-botao secundario pequeno" data-largura="celular" aria-pressed="false">Celular</button>
+        <button type="button" class="ps-botao secundario pequeno" data-largura="computador" aria-pressed="true">Largura toda</button>
+      </div>
+    </div>
+    <p class="ps-ajuda">É assim que o assistente monta a página com o que você respondeu até agora. Muda enquanto você digita; nada é gravado antes de "Montar a página".</p>
+    <iframe class="ps-previa alta" name="ps-previa" title="Prévia da página" sandbox="allow-same-origin"></iframe>
+    <form method="post" action="{% url 'paginas:previa_da_nova' %}" target="ps-previa" data-previa hidden>{% csrf_token %}</form>
+  </section>
 </div>
 {% endblock %}

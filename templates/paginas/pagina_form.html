@@ -1,7 +1,7 @@
 {% extends "app.html" %}
 {% load static %}
 {% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
-{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_editor.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_previa.js' %}" defer></script><script src="{% static 'ps/js/paginas_editor.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Editar página{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · {% include "paginas/_situacao.html" %}</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}

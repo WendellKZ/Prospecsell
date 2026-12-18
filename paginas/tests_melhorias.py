@@ -446,3 +446,86 @@ class DepoisDoEnvioEOrigemTests(BasePaginas):
         self.assertContains(tela, "?utm_source=whatsapp&amp;utm_medium=mensagem")
         self.assertContains(tela, "De onde vieram os envios")
         self.assertContains(tela, "veio de whatsapp")
+
+
+class PreviaDoAssistenteTests(BasePaginas):
+    """A prévia ao lado das telas do assistente: mostra o que está digitado, sem gravar nada."""
+
+    def setUp(self):
+        super().setUp()
+        entrar_em(self.client, self.mel, self.aurora)
+
+    def previa(self, **dados):
+        return self.client.post(reverse("paginas:previa_da_nova"), dados)
+
+    def test_nova_pagina_mostra_o_que_esta_digitado_e_nao_grava(self):
+        with usar_conta(self.aurora):
+            paginas, formularios = Pagina.objects.count(), Formulario.objects.count()
+        resposta = self.previa(
+            nome="Demo", objetivo=O.ORCAMENTO, oferta="manutenção de frotas", publico="donos de transportadoras",
+            problema="perde caminhão parado", beneficios="Frota rodando\nCusto previsto\nRevisão no pátio",
+            depoimento="Resolveu.", autor="Lia, Rota Sul", tom="consultivo", cor="0b3d91", cor_botao="#ff6b4a",
+        )
+        for trecho in (
+            "Manutenção de frotas: uma proposta para o seu caso", "É para quem perde caminhão parado.", "Frota rodando",
+            "Resolveu.", "Lia, Rota Sul", "/p/cores/0b3d91-ff6b4a.css", "Prévia do rascunho", "Quero uma proposta",
+            "Aceito receber comunicações de Aurora", 'name="mensagem"',  # o formulário recomendado para orçamento
+        ):
+            self.assertContains(resposta, trecho)
+        self.assertContains(resposta, "noindex")
+        self.assertNotContains(resposta, "enviar/")  # o envio fica desligado na prévia
+        self.assertIn("frame-ancestors 'self'", resposta.headers["Content-Security-Policy"])
+        self.assertEqual(resposta.headers["X-Frame-Options"], "SAMEORIGIN")
+        with usar_conta(self.aurora):
+            self.assertEqual((Pagina.objects.count(), Formulario.objects.count()), (paginas, formularios))
+
+    def test_tela_vazia_cor_pela_metade_e_valores_estranhos_nao_quebram(self):
+        vazia = self.previa()
+        self.assertContains(vazia, "[O que a página oferece]")
+        self.assertContains(vazia, "/p/cores/1e1548-ffc53d.css")
+        estranha = self.previa(objetivo="xyz", tom="gritando", cor="#12", cor_botao="azul", logo="abc", formulario="999999", oferta="x" * 500)
+        self.assertEqual(estranha.status_code, 200)
+        self.assertContains(estranha, "/p/cores/1e1548-ffc53d.css")
+
+    def test_usa_o_formulario_e_o_logo_escolhidos(self):
+        with usar_conta(self.aurora):
+            logo = imagens.guardar(arquivo_de_imagem(), self.mel)
+        resposta = self.previa(objetivo=O.MATERIAL, oferta="Guia", formulario=self.formulario.pk, logo=logo.pk)
+        self.assertContains(resposta, f'class="pg-logo" src="{logo.caminho}"')
+        self.assertContains(resposta, 'name="telefone"')  # campo do formulário escolhido, não do recomendado
+        outra_conta = self.previa(objetivo=O.MATERIAL, oferta="Guia", formulario=self.formulario_b.pk)
+        self.assertNotContains(outra_conta, 'name="telefone"')  # formulário de outra conta é ignorado
+
+    def test_refazer_mantem_cores_formulario_e_imagem_do_topo_e_nao_grava(self):
+        with usar_conta(self.aurora):
+            self.pagina.cor, self.pagina.cor_botao = "#9c36b5", "#ffffff"
+            self.pagina.blocos = [dict(BLOCOS[0], imagem="https://exemplo.test/foto.png", alt="Foto")] + BLOCOS[1:]
+            self.pagina.save()
+        resposta = self.client.post(
+            reverse("paginas:previa_do_refazer", args=[self.pagina.pk]),
+            {"objetivo": O.EVENTO, "oferta": "Encontro de gestores", "tom": "proximo", "cor": "#000000"},
+        )
+        self.assertContains(resposta, "Vem com a gente: Encontro de gestores")
+        self.assertContains(resposta, "/p/cores/9c36b5-ffffff.css")  # a cor da página, não a do envio
+        self.assertContains(resposta, 'src="https://exemplo.test/foto.png"')
+        self.assertContains(resposta, 'name="telefone"')
+        with usar_conta(self.aurora):
+            self.pagina.refresh_from_db()
+            self.assertEqual(self.pagina.objetivo, O.MATERIAL)
+            self.assertEqual(self.pagina.blocos[1:], BLOCOS[1:])
+
+    def test_so_quem_abre_paginas_e_so_na_propria_conta(self):
+        self.assertEqual(self.client.get(reverse("paginas:previa_da_nova")).status_code, 405)
+        self.assertEqual(self.client.post(reverse("paginas:previa_do_refazer", args=[self.pagina_b.pk])).status_code, 404)
+        entrar_em(self.client, self.carla, self.aurora)
+        self.assertEqual(self.previa(oferta="Guia").status_code, 403)
+
+    def test_telas_do_assistente_trazem_a_previa_ao_lado(self):
+        for rota in (reverse("paginas:pagina_nova"), reverse("paginas:pagina_refazer", args=[self.pagina.pk])):
+            tela = self.client.get(rota)
+            self.assertContains(tela, "data-previa-espelho")
+            self.assertContains(tela, 'name="ps-previa"')
+            self.assertContains(tela, "paginas_previa.js")
+        self.assertContains(self.client.get(reverse("paginas:pagina_nova")), reverse("paginas:previa_da_nova"))
+        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
+        self.assertContains(editor, "paginas_previa.js")

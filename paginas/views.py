@@ -192,6 +192,68 @@ def previa_do_editor(request, pk):
     return render(request, "paginas/publico/pagina.html", _contexto_publico(pagina, blocos))
 
 
+def _texto(request, campo, maximo):
+    return (request.POST.get(campo) or "")[:maximo]
+
+
+def _previa_do_assistente(request, pagina=None):
+    """A página como o assistente montaria com o que está digitado agora. Nada é gravado."""
+    d = request.POST
+    objetivo = d.get("objetivo") if d.get("objetivo") in Pagina.Objetivo.values else None
+    objetivo = objetivo or (pagina.objetivo if pagina else Pagina.Objetivo.MATERIAL)
+    tom = d.get("tom") if d.get("tom") in Pagina.Tom.values else Pagina.Tom.DIRETO
+    oferta = _texto(request, "oferta", 200)
+    montada = assistente.montar(
+        objetivo,
+        oferta,
+        _texto(request, "publico", 160),
+        tom,
+        request.conta.nome,
+        problema=_texto(request, "problema", 200),
+        beneficios=_texto(request, "beneficios", 1200),
+        depoimento=_texto(request, "depoimento", 600),
+        autor=_texto(request, "autor", 120),
+    )
+    if pagina is None:
+        # Página nova: as cores, o logo e o formulário vêm do que está escolhido na tela.
+        pagina = Pagina(nome=_texto(request, "nome", 80) or "Nova página")
+        pagina.conta = request.conta
+        for campo in ("cor", "cor_botao"):
+            try:
+                setattr(pagina, campo, cores.normalizar(d.get(campo)))
+            except ValidationError:
+                pass  # cor ainda sendo digitada: fica a padrão
+        logo, escolhido = d.get("logo") or "", d.get("formulario") or ""
+        pagina.logo = Imagem.objects.defer("conteudo").filter(pk=logo).first() if logo.isdigit() else None
+        pagina.formulario = Formulario.objects.filter(pk=escolhido).first() if escolhido.isdigit() else None
+        if pagina.formulario is None:
+            # O formulário recomendado, só para mostrar: ele é criado de verdade ao montar a página.
+            pagina.formulario = Formulario(**assistente.sugerir_formulario(objetivo, oferta, tom, request.conta.nome))
+    else:
+        # Refazer: a imagem do topo é da pessoa e fica, como no rascunho que será gravado.
+        topo = next((b for b in pagina.blocos if b.get("tipo") == "topo"), {})
+        montada["blocos"][0].update(imagem=topo.get("imagem", ""), alt=topo.get("alt", ""))
+    pagina.objetivo, pagina.tom = objetivo, tom
+    pagina.titulo_busca, pagina.descricao_busca = montada["titulo_busca"], montada["descricao_busca"]
+    return render(request, "paginas/publico/pagina.html", _contexto_publico(pagina, montada["blocos"]))
+
+
+@require_POST
+@csp_override(politica.DA_PREVIA)
+@xframe_options_sameorigin
+@exige_perfil(*PERFIS)
+def previa_da_nova(request):
+    return _previa_do_assistente(request)
+
+
+@require_POST
+@csp_override(politica.DA_PREVIA)
+@xframe_options_sameorigin
+@exige_perfil(*PERFIS)
+def previa_do_refazer(request, pk):
+    return _previa_do_assistente(request, _pagina(pk))
+
+
 @csp_override(politica.DA_PAGINA)
 @exige_perfil(*PERFIS)
 def pagina_previa(request, pk):

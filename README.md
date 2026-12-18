@@ -131,6 +131,10 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
   editor ou pela aba. Cada imagem é reaberta e regravada em WebP com até 2.000 pontos de lado, sem os
   dados escondidos da foto. Servem de logo, de imagem do topo e nos blocos Imagem e Imagem com texto.
   Ficam guardadas no banco (até 80 por conta) e não podem ser excluídas enquanto uma página usa.
+- **Prévia ao vivo nas telas do assistente**: em "Nova página" e em "Refazer com o assistente", a página
+  aparece ao lado e muda enquanto a pessoa responde (texto, tom, cores, logo, formulário). A prévia fica
+  parada na tela enquanto o formulário rola, não pula para o topo a cada atualização e pode ser vista na
+  largura do celular. Nada é gravado antes de confirmar.
 - **Editor em blocos com prévia ao lado**: topo (com imagem opcional), texto, benefícios, como funciona,
   números, depoimento, imagem, imagem com texto, perguntas frequentes, formulário e chamada final.
 - **Rascunho e no ar**: salvar muda só o rascunho. O visitante vê a última versão publicada, até você

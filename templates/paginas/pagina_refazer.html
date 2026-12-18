@@ -1,12 +1,15 @@
 {% extends "app.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_previa.js' %}" defer></script>{% endblock %}
 {% block titulo %}Refazer {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
 {% block cabeca %}Refazer com o assistente{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · mude as respostas e o assistente monta o rascunho de novo</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}
 {% block conteudo %}
-<div class="ps-colunas">
+<div class="ps-editor">
+  <div class="ps-pilha">
   <section class="ps-cartao">
-    <form class="ps-form" method="post" novalidate data-confirmar="Refazer o rascunho? Os textos que você editou no rascunho serão trocados pelos do assistente.">
+    <form class="ps-form" method="post" novalidate data-previa-espelho data-confirmar="Refazer o rascunho? Os textos que você editou no rascunho serão trocados pelos do assistente.">
       {% csrf_token %}
       {% include "_erros.html" %}
       {% include "_campo.html" with campo=form.objetivo %}
@@ -22,7 +25,7 @@
       <div class="ps-form-pe"><button class="ps-botao" type="submit">Refazer o rascunho</button></div>
     </form>
   </section>
-  <aside class="ps-cartao lilas" aria-labelledby="fica-titulo">
+  <aside class="ps-cartao" aria-labelledby="fica-titulo">
     <h2 id="fica-titulo">O que muda e o que fica</h2>
     <ul class="ps-lista">
       <li><strong>Muda</strong><span>Os blocos e os textos do rascunho, e o título e a descrição para o Google.</span></li>
@@ -30,5 +33,19 @@
     </ul>
     {% if pagina.no_ar %}<p class="ps-ajuda">A página está no ar. O visitante só vê o rascunho novo quando você publicar.</p>{% endif %}
   </aside>
+  </div>
+
+  <section class="ps-cartao lilas ps-previa-caixa" aria-labelledby="previa-titulo">
+    <div class="ps-previa-topo">
+      <h2 id="previa-titulo">Prévia</h2>
+      <div class="ps-abas" role="group" aria-label="Largura da prévia">
+        <button type="button" class="ps-botao secundario pequeno" data-largura="celular" aria-pressed="false">Celular</button>
+        <button type="button" class="ps-botao secundario pequeno" data-largura="computador" aria-pressed="true">Largura toda</button>
+      </div>
+    </div>
+    <p class="ps-ajuda">É assim que o rascunho fica com estas respostas. Muda enquanto você digita; nada é gravado antes de "Refazer o rascunho".</p>
+    <iframe class="ps-previa alta" name="ps-previa" title="Prévia da página" sandbox="allow-same-origin"></iframe>
+    <form method="post" action="{% url 'paginas:previa_do_refazer' pagina.pk %}" target="ps-previa" data-previa hidden>{% csrf_token %}</form>
+  </section>
 </div>
 {% endblock %}
