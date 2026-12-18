@@ -231,3 +231,124 @@ class AssistenteNoEditorTests(BaseEstudio):
         self.assertIn("erro", erro.json())
         comum = self.client.post(self.rota("pagina_conselho"), {"acao": "inventada"})
         self.assertEqual(comum.status_code, 302)
+
+
+class RevisorTests(BaseEstudio):
+    """revisor.revisar: o que o assistente aponta em cada bloco, campo a campo."""
+
+    def notas(self, blocos, **da_pagina):
+        from . import revisor
+
+        for campo, valor in da_pagina.items():
+            setattr(self.pagina, campo, valor)
+        return revisor.revisar(self.pagina, blocos)
+
+    def titulos(self, notas):
+        return [n["titulo"] for n in notas]
+
+    def test_uma_lista_por_bloco_e_pagina_boa_sem_notas(self):
+        notas = self.notas(BLOCOS)
+        self.assertEqual(len(notas), len(BLOCOS))
+        self.assertEqual(notas[0], [])
+        self.assertEqual(notas[1], [])
+        self.assertEqual(notas[3], [])
+
+    def test_topo_aponta_titulo_subtitulo_e_botao_com_saida_pronta(self):
+        topo = {"tipo": "topo", "titulo": "Guia", "subtitulo": "", "botao": "Enviar"}
+        notas = self.notas([topo], oferta="Guia da frota")[0]
+        self.assertEqual(self.titulos(notas), ["Título curto demais", "Falta o subtítulo", "Botão vago"])
+        por_campo = {n["campo"]: n for n in notas}
+        self.assertTrue(por_campo["titulo"]["opcoes"])
+        self.assertTrue(por_campo["subtitulo"]["opcoes"])
+        self.assertTrue(por_campo["botao"]["opcoes"])
+        self.assertNotIn("Enviar", por_campo["botao"]["opcoes"])
+        for nota in notas:
+            self.assertEqual(set(nota), {"campo", "i", "nivel", "titulo", "texto", "opcoes"})
+            self.assertLessEqual(len(nota["opcoes"]), 4)
+
+    def test_titulo_que_e_so_o_nome_da_oferta_grito_e_adjetivo(self):
+        so_o_nome = self.notas([{"tipo": "topo", "titulo": "Guia da frota.", "subtitulo": "Receba no e-mail.", "botao": "Quero o guia"}], oferta="Guia da frota")[0]
+        self.assertEqual(self.titulos(so_o_nome), ["O título é só o nome da oferta"])
+        self.assertNotIn("Guia da frota", so_o_nome[0]["opcoes"])
+        outros = self.notas([{"tipo": "topo", "titulo": "SOMOS A MELHOR EMPRESA DE FROTAS DO BRASIL", "subtitulo": "Receba no e-mail.", "botao": "Quero o guia"}])[0]
+        self.assertEqual(set(self.titulos(outros)), {"Adjetivo no lugar de prova", "Começa pela empresa", "Parece grito"})
+
+    def test_subtitulo_que_repete_o_titulo(self):
+        topo = {"tipo": "topo", "titulo": "Reduza o custo da sua frota em 90 dias", "subtitulo": "Reduza o custo da frota em 90 dias.", "botao": "Quero reduzir"}
+        self.assertIn("O subtítulo repete o título", self.titulos(self.notas([topo])[0]))
+
+    def test_texto_de_exemplo_impede_e_aponta_o_item(self):
+        notas = self.notas([{"tipo": "beneficios", "titulo": "O que tem", "itens": ["Um resultado", "[Segundo ponto do material]", "Três"]}])[0]
+        self.assertEqual([(n["titulo"], n["nivel"], n["campo"], n["i"]) for n in notas], [("Texto de exemplo", "impede", "itens", 1)])
+
+    def test_listas(self):
+        poucos = self.notas([{"tipo": "beneficios", "titulo": "", "itens": ["Só um"]}])[0]
+        self.assertEqual(self.titulos(poucos), ["Poucos benefícios"])
+        self.assertIsNone(poucos[0]["i"])
+        longo = "palavra " * 20
+        varios = self.notas([{"tipo": "beneficios", "titulo": "", "itens": ["Menos custo", "menos custo", longo, "Nossa equipe é experiente"]}])[0]
+        self.assertEqual([(n["titulo"], n["i"]) for n in varios], [("Item repetido", 1), ("Benefício comprido", 2), ("Fala da empresa", 3)])
+        passos = self.notas([{"tipo": "passos", "titulo": "", "itens": [f"Passo {n}" for n in range(7)]}])[0]
+        self.assertEqual(self.titulos(passos), ["Passos demais"])
+
+    def test_numeros_perguntas_e_depoimento(self):
+        numeros = self.notas([{"tipo": "numeros", "titulo": "", "itens": ["muitos | clientes", "320"]}])[0]
+        self.assertEqual([(n["titulo"], n["i"]) for n in numeros], [("Número sem número", 0), ("Diga o que o número conta", 1)])
+        perguntas = self.notas([{"tipo": "perguntas", "titulo": "", "itens": ["Tem custo? | Não.", "Quanto demora?"]}])[0]
+        self.assertEqual([(n["titulo"], n["i"]) for n in perguntas], [("Pergunta sem resposta", 1), ("Poucas perguntas", None)])
+        prova = self.notas([{"tipo": "prova", "texto": "Ajudou muito.", "autor": ""}, {"tipo": "prova", "texto": "Ajudou.", "autor": "Lia"}])
+        self.assertEqual(self.titulos(prova[0]), ["Depoimento sem nome"])
+        self.assertEqual(self.titulos(prova[1]), ["Diga quem é a pessoa"])
+
+    def test_imagens_chamada_e_blocos_repetidos(self):
+        imagens = self.notas([{"tipo": "imagem", "src": ""}, {"tipo": "imagem", "src": "/p/i/abc.webp", "alt": ""}, {"tipo": "imagem", "src": "/p/i/abc.webp", "alt": "Painel", "acao": "endereco", "link": ""}])
+        self.assertEqual([self.titulos(n) for n in imagens], [["Falta a imagem"], ["Imagem sem descrição"], ["Falta o endereço"]])
+        blocos = [
+            {"tipo": "topo", "titulo": "Reduza o custo da frota", "subtitulo": "Em 90 dias.", "botao": "Quero o guia"},
+            {"tipo": "formulario", "titulo": "Receba", "texto": ""},
+            {"tipo": "chamada", "titulo": "Reduza o custo da frota", "botao": "Baixar agora"},
+            {"tipo": "topo", "titulo": "Outra promessa bem clara", "subtitulo": "Em 30 dias.", "botao": "Quero o guia"},
+            {"tipo": "formulario", "titulo": "De novo", "texto": ""},
+        ]
+        notas = self.notas(blocos)
+        self.assertEqual(self.titulos(notas[2]), ["Igual ao título do topo", "Dois textos de botão"])
+        self.assertEqual(notas[2][1]["opcoes"], ["Quero o guia"])
+        self.assertEqual(self.titulos(notas[3]), ["Segundo topo"])
+        self.assertEqual(self.titulos(notas[4])[0], "Segundo formulário")
+
+    def test_aguenta_bloco_pela_metade_e_limita_as_notas(self):
+        from . import revisor
+
+        ruins = regras.rascunho([{"tipo": t} for t in regras.definicoes()])
+        notas = revisor.revisar(self.pagina, ruins)
+        self.assertEqual(len(notas), len(ruins))
+        gritos = [f"ITEM TODO EM MAIÚSCULAS NÚMERO {n}!!" for n in range(12)]
+        muitas = revisor.revisar(self.pagina, [{"tipo": "beneficios", "titulo": "", "itens": gritos}])[0]
+        self.assertEqual(len(muitas), revisor.MAXIMO_POR_BLOCO)
+
+    def test_frase_do_resumo(self):
+        from . import revisor
+
+        self.assertEqual(revisor.frase({"impede": [1], "itens": [1]}, []), "Falta 1 ajuste para poder publicar.")
+        self.assertEqual(revisor.frase({"impede": [1, 2], "itens": [1, 2]}, [[{"titulo": "Falta o título", "nivel": "impede"}]]), "Faltam 3 ajustes para poder publicar.")
+        self.assertEqual(revisor.frase({"impede": [], "itens": [1, 2]}, []), "Pronta para publicar. Ainda dá para melhorar 2 pontos.")
+        self.assertIn("não tem mais nada a apontar", revisor.frase({"impede": [], "itens": []}, []))
+
+    def test_salvamento_devolve_as_notas_pela_posicao_da_tela(self):
+        blocos = [dict(BLOCOS[0], botao="Enviar"), {"tipo": "imagem", "src": ""}] + BLOCOS[1:]
+        dados = self.client.post(self.rota("estudio_rascunho"), self.envio(blocos)).json()
+        notas = dados["analise"]["notas"]
+        self.assertEqual(len(notas), len(blocos))
+        self.assertEqual([n["titulo"] for n in notas[0]], ["Botão vago"])
+        self.assertEqual([n["titulo"] for n in notas[1]], ["Falta a imagem"])
+        self.assertTrue(dados["analise"]["frase"])
+        tela = self.client.get(self.rota("pagina_editar"))
+        self.assertContains(tela, "data-frase")
+        self.assertContains(tela, "data-notas")
+
+    def test_conselheiro_pede_para_falar_do_visitante(self):
+        blocos = BLOCOS + [{"tipo": "texto", "titulo": "Quem somos", "texto": "Nós somos a maior. Nossa equipe cuida de tudo. Nosso time atende rápido."}]
+        titulos = [i["titulo"] for i in conselheiro.analisar(self.pagina, blocos=blocos)["itens"]]
+        self.assertIn("Fale mais do visitante", titulos)
+        titulos = [i["titulo"] for i in conselheiro.analisar(self.pagina, blocos=BLOCOS)["itens"]]
+        self.assertNotIn("Fale mais do visitante", titulos)

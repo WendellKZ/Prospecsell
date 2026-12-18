@@ -7,6 +7,7 @@ São regras nossas, escritas à mão: não há serviço externo.
 
 from . import assistente
 from . import blocos as regras
+from . import revisor
 from .models import Pagina
 
 # O que aparece no menu de incluir bloco.
@@ -98,10 +99,13 @@ def modelos(pagina):
     return prontos
 
 
-def para_a_tela(analise):
-    """A análise no formato que o editor visual lê."""
+def para_a_tela(analise, notas=None):
+    """A análise no formato que o editor visual lê. notas: o que o revisor diz de cada bloco."""
+    notas = notas or []
     return {
         "nota": analise["nota"],
+        "frase": revisor.frase(analise, notas),
+        "notas": notas,
         "itens": [
             {chave: item.get(chave, "") for chave in ("nivel", "titulo", "texto", "ganho", "acao", "rotulo", "alvo")}
             for item in analise["itens"]

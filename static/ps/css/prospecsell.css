@@ -753,6 +753,17 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
 .ps-estudio-painel h3 { font-size: 14px; font-weight: 800; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; color: var(--suave); }
 .ps-estudio-painel .ps-conselhos li.proximo { background: var(--fundo); border-radius: var(--raio-p); padding: 12px; }
 .ps-dicas li span { font-size: 14px; }
+.ps-estudio-fala { margin: 0; padding: 10px 12px; border-radius: var(--raio-p); background: var(--fundo); font-size: 14px; font-weight: 700; border-left: 4px solid var(--indigo); }
+.ps-estudio-fala.bom { border-left-color: var(--certo); }
+.ps-estudio-fala.atencao { border-left-color: var(--girassol); }
+.ps-estudio-fala[hidden] { display: none; }
+.ps-estudio-sobre { display: flex; flex-direction: column; gap: 10px; }
+.ps-estudio-sobre[hidden] { display: none; }
+.ps-estudio-certo { margin: 0; font-size: 14px; color: var(--suave); }
+.ps-estudio-notas:empty { display: none; }
+.ps-estudio-notas .ps-estudio-ideias { margin-top: 8px; }
+.ps-estudio-painel .ps-conselhos li.adiado { opacity: 0.6; }
+.ps-estudio-abas button.tem-novidade::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--coral); vertical-align: middle; }
 .ps-estudio-ideias { display: flex; flex-direction: column; gap: 6px; }
 .ps-estudio-ideia { appearance: none; text-align: left; border: 2px solid var(--lilas-2); border-radius: var(--raio-p); padding: 8px 12px; background: var(--branco); font: inherit; font-weight: 700; cursor: pointer; }
 .ps-estudio-ideia:hover, .ps-estudio-ideia:focus-visible { background: var(--girassol); border-color: var(--indigo); outline: none; }

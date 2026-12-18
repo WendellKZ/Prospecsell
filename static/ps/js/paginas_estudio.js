@@ -41,6 +41,9 @@
   var esperaDeTexto = null;
   var pintura = 0;
   var pronto = false;
+  var NOTAS = [];          // o que o revisor diz de cada bloco, pela posição
+  var anterior = null;     // a análise de antes, para o assistente dizer o que mudou
+  var adiados = {};        // conselhos que a pessoa deixou para depois, pelo título
 
   function canvas() {
     try { return quadro.contentWindow && quadro.contentWindow.psCanvas; } catch (erro) { return null; }
@@ -171,6 +174,8 @@
   function estrutura(opcoes) {
     clearTimeout(esperaDeTexto);
     registrar();
+    NOTAS = [];
+    if (canvas() && canvas().marcar) canvas().marcar([]);
     pintar(opcoes);
     mostrarBloco();
     mudou();
@@ -317,6 +322,7 @@
   function abrirAba(nome) {
     abas.forEach(function (aba) {
       var ativa = aba.getAttribute("data-aba") === nome;
+      if (ativa) aba.classList.remove("tem-novidade");
       aba.setAttribute("aria-selected", ativa ? "true" : "false");
       aba.tabIndex = ativa ? 0 : -1;
     });
@@ -479,7 +485,8 @@
     var caixa = raiz.querySelector("[data-sobre-o-bloco]");
     caixa.hidden = !bloco;
     if (!bloco) return;
-    raiz.querySelector("[data-sobre-titulo]").textContent = "Sobre o bloco " + TIPOS[bloco.tipo].nome;
+    raiz.querySelector("[data-sobre-titulo]").textContent = "Neste bloco: " + TIPOS[bloco.tipo].nome;
+    mostrarNotas(selecionado);
     var lista = raiz.querySelector("[data-sobre-dicas]");
     lista.textContent = "";
     (DICAS[bloco.tipo] || []).forEach(function (dica) {
@@ -502,10 +509,102 @@
     }
   }
 
+  // Troca o texto de um campo por uma opção pronta do assistente.
+  function usarOpcao(n, nota, opcao) {
+    if (!blocos[n]) return;
+    if (nota.i === null || nota.i === undefined) { ajustar(n, obj(nota.campo, opcao)); return; }
+    var lista = (blocos[n][nota.campo] || []).slice();
+    lista[nota.i] = opcao;
+    ajustar(n, obj(nota.campo, lista));
+  }
+
+  function obj(chave, valor) { var o = {}; o[chave] = valor; return o; }
+
+  // As notas do revisor sobre o bloco selecionado: o que ajustar, com saída pronta quando há.
+  function mostrarNotas(n) {
+    var lista = raiz.querySelector("[data-notas]");
+    var notas = (n !== null && NOTAS[n]) || [];
+    lista.textContent = "";
+    raiz.querySelector("[data-notas-vazio]").hidden = notas.length > 0 || !NOTAS.length;
+    notas.forEach(function (nota) {
+      var li = criar("li");
+      var titulo = criar("strong");
+      titulo.appendChild(criar("span", "ps-selo " + SELOS[nota.nivel][1], SELOS[nota.nivel][0]));
+      titulo.appendChild(document.createTextNode(" " + nota.titulo));
+      li.appendChild(titulo);
+      li.appendChild(criar("span", "", nota.texto));
+      if (nota.opcoes.length) {
+        var opcoes = criar("div", "ps-estudio-ideias");
+        nota.opcoes.forEach(function (opcao) {
+          var b = criar("button", "ps-estudio-ideia", opcao);
+          b.type = "button";
+          b.title = "Usar este texto. Dá para desfazer.";
+          b.addEventListener("click", function () { usarOpcao(n, nota, opcao); });
+          opcoes.appendChild(b);
+        });
+        li.appendChild(opcoes);
+      }
+      if (nota.campo) {
+        var acoes = criar("div", "ps-linha-acoes comeco ps-incluir");
+        var ver = criar("button", "ps-botao secundario pequeno", NO_PAINEL[nota.campo] ? "Abrir os ajustes" : "Mostrar o campo");
+        ver.type = "button";
+        ver.addEventListener("click", function () {
+          if (NO_PAINEL[nota.campo]) { abrirAba("bloco"); return; }
+          if (canvas()) canvas().focar(n, nota.campo, nota.i);
+        });
+        acoes.appendChild(ver);
+        li.appendChild(acoes);
+      }
+      lista.appendChild(li);
+    });
+  }
+
+  // Campos que não se escrevem na página: ficam nos ajustes do bloco.
+  var NO_PAINEL = { alt: true, src: true, imagem: true, link: true };
+
+  // O assistente diz em uma linha o que mudou desde a última análise.
+  function falar(texto, tom) {
+    var fala = raiz.querySelector("[data-fala]");
+    fala.hidden = !texto;
+    fala.textContent = texto || "";
+    fala.className = "ps-estudio-fala" + (tom ? " " + tom : "");
+    var aba = raiz.querySelector('[data-aba="assistente"]');
+    if (texto && aba.getAttribute("aria-selected") !== "true") aba.classList.add("tem-novidade");
+  }
+
+  function oQueMudou(analise) {
+    if (!anterior) return;
+    var antes = {}, agora = {};
+    anterior.itens.forEach(function (i) { antes[i.titulo] = i; });
+    analise.itens.forEach(function (i) { agora[i.titulo] = i; });
+    var resolvidos = anterior.itens.filter(function (i) { return !agora[i.titulo]; });
+    var novos = analise.itens.filter(function (i) { return !antes[i.titulo]; });
+    var ganho = analise.nota - anterior.nota;
+    if (resolvidos.length) {
+      falar("Resolvido: \u201c" + resolvidos[0].titulo + "\u201d" + (resolvidos.length > 1 ? " e mais " + (resolvidos.length - 1) : "") + "." + (ganho > 0 ? " A nota subiu " + ganho + "." : ""), "bom");
+    } else if (novos.length) {
+      falar("Reparei agora: \u201c" + novos[0].titulo + "\u201d. Está em \u201cO que fazer agora\u201d.", "atencao");
+    } else if (ganho > 0) {
+      falar("A nota subiu " + ganho + ".", "bom");
+    } else if (ganho < 0) {
+      falar("A nota caiu " + (-ganho) + " com a última mudança. Ctrl+Z desfaz.", "atencao");
+    }
+  }
+
   var SELOS = { impede: ["Antes de publicar", "alerta"], importante: ["Importante", "girassol"], melhoria: ["Melhoria", ""] };
 
   function mostrarAnalise(analise) {
     if (!analise) return;
+    oQueMudou(analise);
+    anterior = analise;
+    NOTAS = analise.notas || [];
+    if (canvas() && canvas().marcar) canvas().marcar(NOTAS);
+    raiz.querySelector("[data-frase]").textContent = analise.frase || "";
+    if (selecionado !== null && blocos[selecionado]) mostrarNotas(selecionado);
+    // O que foi deixado para depois vai para o fim da lista.
+    analise = Object.assign({}, analise, {
+      itens: analise.itens.filter(function (i) { return !adiados[i.titulo]; }).concat(analise.itens.filter(function (i) { return adiados[i.titulo]; }))
+    });
     var nota = raiz.querySelector("[data-nota]");
     nota.firstChild.nodeValue = String(analise.nota);
     nota.className = "ps-nota-valor" + (analise.nota >= 80 ? " boa" : (analise.nota < 50 ? " baixa" : ""));
@@ -534,6 +633,13 @@
         ver.type = "button";
         ver.addEventListener("click", function () { irAte(item.alvo); });
         acoes.appendChild(ver);
+      }
+      if (adiados[item.titulo]) li.className = "adiado";
+      if (ordem === 0 && analise.itens.length > 1 && !adiados[item.titulo]) {
+        var depois = criar("button", "ps-botao secundario pequeno", "Deixar para depois");
+        depois.type = "button";
+        depois.addEventListener("click", function () { adiados[item.titulo] = true; mostrarAnalise(anterior); });
+        acoes.appendChild(depois);
       }
       if (acoes.children.length) li.appendChild(acoes);
       lista.appendChild(li);
@@ -628,7 +734,7 @@
   window.psEstudio = {
     pronto: function () {
       pronto = true;
-      if (canvas()) canvas().selecionar(selecionado, false);
+      if (canvas()) { canvas().selecionar(selecionado, false); canvas().marcar(NOTAS); }
     },
     blocos: function () { return blocos; },
     tipos: function () {
@@ -636,6 +742,8 @@
     },
     selecionar: function (n) { selecionar(n, false); },
     abrirAjustes: function (n) { selecionar(n, false); abrirAba("bloco"); },
+    abrirAssistente: function (n) { selecionar(n, false); abrirAba("assistente"); },
+    notas: function () { return NOTAS; },
     texto: texto,
     ajustar: ajustar,
     inserir: inserir,

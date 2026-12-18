@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 
-from . import aprovacao, assistente, cores, enviada, estudio, imagens, politica, servicos
+from . import aprovacao, assistente, cores, enviada, estudio, imagens, politica, revisor, servicos
 from . import blocos as regras
 from .acesso import PERFIS
 from .forms import (
@@ -288,7 +288,7 @@ def _estudio(request, pagina):
             "modelos": estudio.modelos(pagina),
             "imagens": imagens.da_conta(),
             "bases": cores.BASES,
-            "analise": estudio.para_a_tela(servicos.analise(pagina)),
+            "analise": estudio.para_a_tela(servicos.analise(pagina), revisor.revisar(pagina, regras.rascunho(pagina.blocos))),
             "ideias": assistente.ideias_de_titulo(pagina.objetivo, pagina.oferta, pagina.publico, pagina.tom) if pagina.oferta else [],
         },
     )
@@ -342,6 +342,7 @@ def estudio_rascunho(request, pk):
     """
     pagina = _pagina(pk, montada=True)
     form = PaginaForm(request.POST, instance=pagina)
+    na_tela = _blocos_da_tela(request)
     if form.is_valid():
         form.save()
         analise = servicos.analise(pagina)
@@ -349,12 +350,13 @@ def estudio_rascunho(request, pk):
     else:
         erros = [str(e) for lista in form.errors.values() for e in lista]
         pagina = _com_os_ajustes_da_tela(request, _pagina(pk, montada=True))
-        analise = servicos.analise(pagina, blocos=_blocos_da_tela(request))
+        analise = servicos.analise(pagina, blocos=na_tela)
     return JsonResponse(
         {
             "salvo": not erros,
             "erros": erros[:3],
-            "analise": estudio.para_a_tela(analise),
+            # As notas do revisor seguem os blocos como estão na tela: é pela posição que o editor as mostra.
+            "analise": estudio.para_a_tela(analise, revisor.revisar(pagina, na_tela)),
             "mudancas": pagina.tem_mudancas if not erros else True,
         }
     )

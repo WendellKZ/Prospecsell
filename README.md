@@ -190,6 +190,18 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
   logo, cores e texto para o Google). Celular e Computador trocam a largura. O editor em lista, com
   todos os campos em formulário e a prévia ao lado, continua em "Abrir o editor em lista" (aba
   Página). Página enviada pronta não usa o editor visual.
+- **Assistente que acompanha a edição** (regras escritas, sem serviço de fora e sem custo): além da
+  nota da página, o revisor (`paginas/revisor.py`) olha cada bloco, campo a campo. Na página, o campo
+  apontado fica sublinhado em ondas, como num corretor, e cada bloco mostra quantas notas tem. Com o
+  bloco selecionado, a aba Assistente lista as notas dele (título curto, comprido ou que é só o nome
+  da oferta; subtítulo que falta ou repete o título; botão vago, comprido ou diferente do topo; item
+  repetido ou comprido; número sem número; pergunta sem resposta; depoimento sem nome; imagem sem
+  descrição; texto de exemplo esquecido; texto em maiúsculas; frase comprida) e, onde há saída
+  pronta, textos que entram no campo com um clique. "Mostrar o campo" leva o cursor até lá. A cada
+  salvamento o assistente diz em uma linha o que mudou ("Resolvido", "Reparei agora", a nota subiu
+  ou caiu); com outra aba aberta, a aba Assistente ganha um ponto de aviso. O primeiro conselho da
+  lista pode ser deixado para depois. A página inteira também é avisada quando fala mais da empresa
+  ("nós", "nosso") do que do visitante ("você", "seu").
 - **Rascunho e no ar**: salvar muda só o rascunho. O visitante vê a última versão publicada, até você
   publicar de novo. Dá para tirar do ar, duplicar e descartar as mudanças.
 - **Página pública** em `/p/<identificador da conta>/<endereço>/`, com estilo próprio

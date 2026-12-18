@@ -48,12 +48,16 @@
         <div class="ps-nota">
           <div>
             <h2>Assistente da página</h2>
-            <p class="ps-ajuda">A nota acompanha o que você escreve.</p>
+            <p class="ps-ajuda" data-frase>{{ analise.frase }}</p>
           </div>
           <strong class="ps-nota-valor" data-nota>{{ analise.nota }}<small>/100</small></strong>
         </div>
-        <div data-sobre-o-bloco hidden>
+        <p class="ps-estudio-fala" data-fala role="status" aria-live="polite" hidden></p>
+        <div class="ps-estudio-sobre" data-sobre-o-bloco hidden>
           <h3 data-sobre-titulo></h3>
+          <ul class="ps-lista ps-conselhos ps-estudio-notas" data-notas></ul>
+          <p class="ps-estudio-certo" data-notas-vazio hidden>Nada a apontar neste bloco.</p>
+          <h3 data-dicas-titulo>Como escrever este bloco</h3>
           <ul class="ps-lista ps-dicas" data-sobre-dicas></ul>
           <div data-ideias hidden>
             <h3>Ideias de título</h3>

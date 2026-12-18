@@ -15,6 +15,8 @@
   var comecou = false;
   var selecionado = null;
   var barra, mais, menu, linha, pega, vazio;
+  var notas = [];   // o que o assistente apontou em cada bloco (vem da tela de fora)
+  var dicas;        // o botão da barra que leva às notas do bloco selecionado
   var ponteiro = { x: 0, y: 0, dentro: false };
   var arrasto = null;
   var MAXIMO_DE_ITENS = 12;
@@ -155,6 +157,7 @@
     if (!comecou) return;
     selecionado = n === null || n === undefined || !secaoN(n) ? null : Number(n);
     secoes().forEach(function (s) { s.classList.toggle("pc-sel", numero(s) === selecionado); });
+    acertarDicas();
     var secao = secaoN(selecionado);
     if (secao && rolar) secao.scrollIntoView({ block: "center", behavior: "smooth" });
   }
@@ -183,6 +186,9 @@
     barra.appendChild(botao("↓", "Descer o bloco", function () { pai.mover(selecionado, selecionado + 2); }));
     barra.appendChild(botao("Duplicar", "Duplicar o bloco", function () { pai.duplicar(selecionado); }));
     barra.appendChild(botao("Ajustes", "Abrir os ajustes do bloco, ao lado", function () { pai.abrirAjustes(selecionado); }));
+    dicas = botao("", "Ver o que o assistente apontou neste bloco", function () { pai.abrirAssistente(selecionado); }, "pc-dicas");
+    dicas.hidden = true;
+    barra.insertBefore(dicas, barra.firstChild);
     barra.appendChild(botao("Excluir", "Excluir o bloco", function () { pai.excluir(selecionado); }, "pc-perigo"));
 
     mais = botao("+", "Incluir um bloco aqui", function () { abrirMenu(Number(mais.getAttribute("data-posicao")), mais); }, "pc-mais");
@@ -537,6 +543,52 @@
     pai.soltarArquivos(arquivos, { posicao: selecionado === null ? secoes().length : selecionado + 1 });
   });
 
+  // --- o que o assistente apontou -----------------------------------------------------------
+
+  function camposDe(secao, nota) {
+    if (!nota.campo) return [];
+    var seletor = '[data-campo="' + nota.campo + '"]' + (nota.i === null || nota.i === undefined ? "" : '[data-i="' + nota.i + '"]');
+    var achados = Array.prototype.slice.call(secao.querySelectorAll(seletor));
+    // Nota da lista inteira (sem "i"): não sublinha item nenhum.
+    if ((nota.i === null || nota.i === undefined) && achados.length && achados[0].hasAttribute("data-i")) return [];
+    return achados;
+  }
+
+  // Sublinha na página os campos que o assistente apontou e conta as notas de cada bloco.
+  function marcar(novas) {
+    notas = novas || [];
+    principal.querySelectorAll("[data-nota]").forEach(function (el) { el.removeAttribute("data-nota"); el.removeAttribute("title"); });
+    secoes().forEach(function (secao) {
+      var doBloco = notas[numero(secao)] || [];
+      if (!doBloco.length) { secao.removeAttribute("data-avisos"); return; }
+      secao.setAttribute("data-avisos", doBloco.length === 1 ? "1 nota do assistente" : doBloco.length + " notas do assistente");
+      doBloco.forEach(function (nota) {
+        camposDe(secao, nota).forEach(function (el) {
+          if (el.hasAttribute("data-nota")) return;
+          el.setAttribute("data-nota", nota.nivel);
+          el.title = nota.titulo + ": " + nota.texto;
+        });
+      });
+    });
+    acertarDicas();
+  }
+
+  function acertarDicas() {
+    if (!dicas) return;
+    var quantas = selecionado === null ? 0 : (notas[selecionado] || []).length;
+    dicas.hidden = !quantas;
+    dicas.textContent = quantas === 1 ? "1 nota" : quantas + " notas";
+  }
+
+  // Leva o cursor ao campo de que o assistente está falando.
+  function focarCampo(n, campo, i) {
+    var secao = secaoN(n);
+    if (!secao) return;
+    var alvo = camposDe(secao, { campo: campo, i: i })[0] || secao.querySelector('[data-campo="' + campo + '"]');
+    secao.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (alvo) focar(alvo, true);
+  }
+
   // --- a porta para a tela de fora ----------------------------------------------------------
 
   function trocar(html, opcoes) {
@@ -552,6 +604,7 @@
     var cores = novo.querySelector("link[data-cores]"), atuais = document.querySelector("link[data-cores]");
     if (cores && atuais && atuais.getAttribute("href") !== cores.getAttribute("href")) atuais.setAttribute("href", cores.getAttribute("href"));
     preparar(principal);
+    marcar(notas);
     window.scrollTo(0, rolagem);
     selecionar(opcoes && opcoes.selecionar !== undefined ? opcoes.selecionar : selecionado, false);
     var secao = secaoN(selecionado);
@@ -579,6 +632,6 @@
     pai.pronto();
   }
 
-  window.psCanvas = { comecar: comecar, trocar: trocar, selecionar: selecionar };
+  window.psCanvas = { comecar: comecar, trocar: trocar, selecionar: selecionar, marcar: function (novas) { if (comecou) marcar(novas); }, focar: function (n, campo, i) { if (comecou) focarCampo(n, campo, i); } };
   comecar();
 })();

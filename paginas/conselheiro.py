@@ -248,6 +248,11 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
         chamada = next((b for b in blocos if b.get("tipo") == "chamada"), None)
         if chamada and topo.get("botao") and chamada.get("botao") and chamada["botao"].strip().lower() != topo["botao"].strip().lower():
             a.falta(MELHORIA, "Use o mesmo texto nos dois botões", f"O topo diz \"{topo['botao']}\" e a chamada final diz \"{chamada['botao']}\". Com dois textos, parece que são duas ações diferentes.", 0, "igualar_botoes", "Igualar")
+    tudo = " ".join(escritos).lower()
+    da_empresa = len(re.findall(r"(?<!\w)(?:nós|nosso|nossa|nossos|nossas|somos)(?!\w)", tudo))
+    do_visitante = len(re.findall(r"(?<!\w)(?:você|vocês|seu|sua|seus|suas)(?!\w)", tudo))
+    if da_empresa >= 3 and da_empresa > do_visitante:
+        a.falta(MELHORIA, "Fale mais do visitante", f"A página diz \"nós\" e \"nosso\" {da_empresa} vezes, e \"você\" e \"seu\" {do_visitante}. Quem chega quer saber o que ganha: troque \"nós fazemos\" por \"você recebe\".")
     longas = [f for t in escritos for f in re.split(r"(?<=[.!?])\s+", t) if len(f.split()) > FRASE_LONGA]
     if longas:
         a.falta(MELHORIA, "Encurte as frases longas", f"Há frase com mais de {FRASE_LONGA} palavras. Quebre em duas: no celular, frase longa perde o leitor. Começa em: {longas[0][:60]}")
