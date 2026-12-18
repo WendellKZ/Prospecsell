@@ -183,10 +183,8 @@ class Pagina(DaConta):
 
     @property
     def tem_mudancas(self):
-        """Há edição salva que ainda não foi publicada. Campo vazio a mais ou a menos não conta."""
-
-        def essencia(blocos):
-            return [{c: v for c, v in bloco.items() if v not in ("", [], None)} for bloco in blocos or []]
+        """Há edição salva que ainda não foi publicada. Campo vazio ou ajuste padrão a mais não conta."""
+        from .blocos import essencia
 
         return self.situacao != self.Situacao.RASCUNHO and essencia(self.blocos) != essencia(self.publicados)
 

@@ -19,7 +19,7 @@
 <main>
 {% for bloco in blocos %}
   {% if bloco.tipo == "topo" %}
-  <header class="pg-topo{% if bloco.imagem %} com-imagem{% endif %}">
+  <header class="pg-topo{% if bloco.imagem %} com-imagem t-{{ bloco.imagem_tamanho }}{% endif %}">
     <div class="pg-largura">
       <div class="pg-topo-texto">
         {% if logo %}<img class="pg-logo" src="{{ logo }}" alt="{{ conta.nome }}">{% elif conta %}<p class="pg-marca">{{ conta.nome }}</p>{% endif %}
@@ -27,7 +27,7 @@
         {% for p in bloco.subtitulo_paragrafos %}<p class="pg-sub">{{ p|linebreaksbr }}</p>{% endfor %}
         {% if bloco.botao %}<a class="pg-botao" href="#formulario">{{ bloco.botao }}</a>{% endif %}
       </div>
-      {% if bloco.imagem %}<img class="pg-topo-imagem" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}">{% endif %}
+      {% if bloco.imagem %}<img class="pg-topo-imagem f-{{ bloco.formato }} o-{{ bloco.foco }}" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}">{% endif %}
     </div>
   </header>
 
@@ -64,14 +64,16 @@
   </div></section>
 
   {% elif bloco.tipo == "imagem" %}
-  <section class="pg-secao"><div class="pg-largura">
-    <img class="pg-imagem" src="{{ bloco.src }}" alt="{{ bloco.alt }}" loading="lazy">
+  <section class="pg-secao pg-figura l-{{ bloco.largura }} a-{{ bloco.alinhamento }}{% if bloco.espaco == "colada" %} colada{% endif %}"><div class="pg-largura">
+    {% if bloco.destino %}<a class="pg-figura-clique" href="{{ bloco.destino }}"{% if bloco.acao == "endereco" %} rel="noopener"{% endif %}>{% endif %}
+    <img class="pg-imagem f-{{ bloco.formato }} o-{{ bloco.foco }} c-{{ bloco.cantos }}" src="{{ bloco.src }}" alt="{{ bloco.alt }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+    {% if bloco.destino %}</a>{% endif %}
   </div></section>
 
   {% elif bloco.tipo == "midia" %}
   <section class="pg-secao"><div class="pg-largura">
-    <div class="pg-midia{% if bloco.inversa %} inversa{% endif %}">
-      <img src="{{ bloco.imagem }}" alt="{{ bloco.alt }}" loading="lazy">
+    <div class="pg-midia t-{{ bloco.imagem_tamanho }}{% if bloco.inversa %} inversa{% endif %}">
+      <img class="f-{{ bloco.formato }} o-{{ bloco.foco }}" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}" loading="lazy">
       <div>
         <h2>{{ bloco.titulo }}</h2>
         {% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}

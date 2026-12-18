@@ -136,7 +136,11 @@ class BlocosTests(BasePaginas):
                 {"tipo": "formulario", "titulo": "", "texto": ""},
             ]
         )
-        self.assertEqual(limpos[0], {"tipo": "topo", "titulo": "Um título", "subtitulo": "Sub", "botao": "Ir", "imagem": "", "alt": ""})
+        self.assertEqual(
+            limpos[0],
+            {"tipo": "topo", "titulo": "Um título", "subtitulo": "Sub", "botao": "Ir", "imagem": "", "alt": "",
+             "imagem_tamanho": "media", "formato": "original", "foco": "centro"},
+        )
         self.assertEqual(limpos[1]["itens"], ["Um", "Dois", "Três"])
         self.assertEqual(regras.preparar(limpos)[2]["pares"], [{"a": "10", "b": "clientes"}])
 

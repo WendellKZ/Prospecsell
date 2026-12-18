@@ -171,7 +171,7 @@ class ImagensTests(BasePaginas):
             self.pagina.save()
         tela = self.client.get(reverse("paginas:imagens"))
         self.assertContains(tela, imagem.caminho)
-        self.assertContains(tela, "1 de 80")
+        self.assertContains(tela, "1 de 200")
         resposta = self.client.post(reverse("paginas:imagem_excluir", args=[imagem.pk]), follow=True)
         self.assertContains(resposta, "está em uso (Guia da frota)")
         with usar_conta(self.aurora):
@@ -205,9 +205,9 @@ class ImagensTests(BasePaginas):
             self.assertEqual(imagens.paginas_que_usam(imagem), [self.pagina])
         html = Client().get(self.url()).content.decode()
         self.assertIn(f'<img class="pg-logo" src="{imagem.caminho}" alt="Aurora">', html)
-        self.assertIn(f'<img class="pg-topo-imagem" src="{imagem.caminho}" alt="Tela do sistema">', html)
-        self.assertIn('class="pg-topo com-imagem"', html)
-        self.assertIn('class="pg-midia inversa"', html)
+        self.assertIn(f'<img class="pg-topo-imagem f-original o-centro" src="{imagem.caminho}" alt="Tela do sistema">', html)
+        self.assertIn('class="pg-topo com-imagem t-media"', html)
+        self.assertIn('class="pg-midia t-media inversa"', html)
         self.assertNotIn("pg-marca", html)  # com logo, o nome da conta não aparece em texto
 
     def test_editor_recebe_a_biblioteca_e_a_previa_mostra_o_logo_escolhido(self):
@@ -529,3 +529,176 @@ class PreviaDoAssistenteTests(BasePaginas):
         self.assertContains(self.client.get(reverse("paginas:pagina_nova")), reverse("paginas:previa_da_nova"))
         editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
         self.assertContains(editor, "paginas_previa.js")
+
+
+class AjustesDaImagemTests(BasePaginas):
+    """Depois de enviada, a imagem é ajustada no bloco: tamanho, posição, recorte, cantos, espaço e clique."""
+
+    FIGURA = {"tipo": "imagem", "src": "https://exemplo.test/arte.png", "alt": "Arte da campanha de frotas"}
+
+    def no_ar(self, blocos, formulario="mesmo"):
+        with usar_conta(self.aurora):
+            limpos = regras.limpar(blocos)
+            self.pagina.blocos = self.pagina.publicados = limpos
+            if formulario != "mesmo":
+                self.pagina.formulario = formulario
+            self.pagina.save()
+        return Client().get(self.url()).content.decode()
+
+    def test_bloco_novo_e_bloco_antigo_ficam_no_tamanho_medio_e_no_centro(self):
+        limpo = regras.limpar([self.FIGURA])[0]
+        esperado = {"largura": "media", "alinhamento": "centro", "formato": "original", "foco": "centro", "cantos": "redondos", "espaco": "normal", "acao": "", "link": ""}
+        self.assertEqual({c: limpo[c] for c in esperado}, esperado)
+        antigo = regras.preparar([self.FIGURA])[0]  # gravado antes de existirem os ajustes
+        self.assertEqual((antigo["largura"], antigo["alinhamento"], antigo["destino"]), ("media", "centro", ""))
+        html = self.no_ar([BLOCOS[0], self.FIGURA] + BLOCOS[3:])
+        self.assertIn('class="pg-secao pg-figura l-media a-centro"', html)
+        self.assertIn('class="pg-imagem f-original o-centro c-redondos"', html)
+
+    def test_ajustes_escolhidos_viram_classes_e_valor_estranho_vira_o_padrao(self):
+        figura = dict(self.FIGURA, largura="tela", alinhamento="direita", formato="16-9", foco="topo", cantos="retos", espaco="colada")
+        html = self.no_ar([BLOCOS[0], figura] + BLOCOS[3:])
+        self.assertIn('class="pg-secao pg-figura l-tela a-direita colada"', html)
+        self.assertIn('class="pg-imagem f-16-9 o-topo c-retos"', html)
+        estranho = regras.limpar([dict(self.FIGURA, largura="gigante\" onload=\"x", formato="9-99", foco=None, acao="apagar")])[0]
+        self.assertEqual((estranho["largura"], estranho["formato"], estranho["foco"], estranho["acao"]), ("media", "original", "centro", ""))
+
+    def test_tamanho_e_recorte_da_imagem_do_topo_e_da_imagem_com_texto(self):
+        topo = dict(BLOCOS[0], imagem="https://exemplo.test/a.png", alt="A", imagem_tamanho="pequena", formato="1-1", foco="base")
+        midia = {"tipo": "midia", "imagem": "https://exemplo.test/b.png", "alt": "B", "titulo": "Lado a lado", "texto": "", "imagem_tamanho": "grande", "formato": "4-3"}
+        html = self.no_ar([topo, midia] + BLOCOS[3:])
+        self.assertIn('class="pg-topo com-imagem t-pequena"', html)
+        self.assertIn('class="pg-topo-imagem f-1-1 o-base"', html)
+        self.assertIn('class="pg-midia t-grande"', html)
+        self.assertIn('<img class="f-4-3 o-centro" src="https://exemplo.test/b.png"', html)
+
+    def test_imagem_clicavel_leva_ao_formulario_ou_a_um_endereco_https(self):
+        ao_form = dict(self.FIGURA, acao="formulario", link="https://sobra.test/")
+        fora = dict(self.FIGURA, src="https://exemplo.test/b.png", acao="endereco", link="https://wa.me/5511999990000")
+        limpos = regras.limpar([ao_form, fora])
+        self.assertEqual(limpos[0]["link"], "")  # só "Abre um endereço" guarda o endereço
+        html = self.no_ar([ao_form, fora] + BLOCOS[3:])
+        self.assertIn('<a class="pg-figura-clique" href="#formulario">', html)
+        self.assertIn('<a class="pg-figura-clique" href="https://wa.me/5511999990000" rel="noopener">', html)
+        for ruim, trecho in [
+            (dict(self.FIGURA, acao="endereco", link=""), "informe o endereço que a imagem abre"),
+            (dict(self.FIGURA, acao="endereco", link="javascript:alert(1)"), "precisa começar com https://"),
+            (dict(self.FIGURA, acao="endereco", link="http://sem-https.test/"), "precisa começar com https://"),
+        ]:
+            with self.assertRaisesMessage(ValidationError, trecho):
+                regras.limpar([ruim])
+
+    def test_ajuste_padrao_a_mais_nao_conta_como_mudanca(self):
+        with usar_conta(self.aurora):
+            antigo = [BLOCOS[0], self.FIGURA] + BLOCOS[3:]
+            self.pagina.publicados = antigo
+            self.pagina.blocos = regras.limpar(antigo)  # o mesmo conteúdo, salvo de novo pelo editor
+            self.assertNotEqual(self.pagina.blocos, self.pagina.publicados)
+            self.assertFalse(self.pagina.tem_mudancas)
+            self.pagina.blocos = regras.limpar([BLOCOS[0], dict(self.FIGURA, largura="pequena")] + BLOCOS[3:])
+            self.assertTrue(self.pagina.tem_mudancas)
+
+    def test_editor_recebe_as_opcoes_de_cada_ajuste(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
+        self.assertContains(editor, "De ponta a ponta da tela")
+        self.assertContains(editor, "Leva ao formul")
+        self.assertContains(editor, "data-varias-imagens")
+        definicao = regras.definicoes()["imagem"]["campos"]
+        self.assertEqual([c[0] for c in definicao], ["src", "alt", "largura", "alinhamento", "formato", "foco", "cantos", "espaco", "acao", "link"])
+        self.assertEqual(definicao[2][5][0], ("media", "Média"))
+
+
+class PaginaFeitaDeImagensTests(BasePaginas):
+    """Quem traz a arte pronta monta a página inteira com imagens, uma embaixo da outra."""
+
+    def tiras(self, n=3, **ajustes):
+        base = {"tipo": "imagem", "largura": "tela", "cantos": "retos", "espaco": "colada"}
+        return [dict(base, src=f"https://exemplo.test/tira-{i}.png", alt=f"Parte {i} da arte da campanha", **ajustes) for i in range(1, n + 1)]
+
+    def analisar(self, blocos, formulario="mesmo", **extras):
+        with usar_conta(self.aurora):
+            pagina = Pagina.objects.select_related("formulario").get(pk=self.pagina.pk)
+            pagina.blocos = regras.limpar(blocos)
+            if formulario != "mesmo":
+                pagina.formulario = formulario
+            return conselheiro.analisar(pagina, **extras)
+
+    def titulos(self, analise):
+        return [i["titulo"] for i in analise["itens"]]
+
+    def test_pagina_de_imagens_bem_montada_tira_nota_cheia(self):
+        tiras = self.tiras()
+        tiras[1]["acao"] = "formulario"
+        analise = self.analisar(tiras + [BLOCOS[3]])
+        self.assertEqual((analise["nota"], analise["itens"], analise["impede"]), (100, [], []))
+        self.assertTrue(any("não lê texto dentro de imagem" in c for c in analise["certos"]))
+
+    def test_o_conselheiro_pede_descricao_clique_e_avisa_do_peso(self):
+        tiras = self.tiras()
+        tiras[0]["alt"] = ""
+        tiras[2]["alt"] = ""
+        analise = self.analisar(tiras + [BLOCOS[3]], peso_das_imagens=4 * 1024 * 1024)
+        titulos = self.titulos(analise)
+        for esperado in ("Descreva a primeira imagem", "Faça uma imagem levar ao formulário", "Descreva as imagens", "A página está pesada"):
+            self.assertIn(esperado, titulos)
+        for nao in ("Inclua o bloco Topo", "Liste os benefícios", "Mostre uma prova", "Repita a chamada no fim"):
+            self.assertNotIn(nao, titulos)
+        descreva = next(i for i in analise["itens"] if i["titulo"] == "Descreva as imagens")
+        self.assertEqual(descreva["nivel"], "importante")
+        self.assertIn("2 imagens estão sem descrição", descreva["texto"])
+        self.assertIn("4,0 MB", next(i["texto"] for i in analise["itens"] if i["titulo"] == "A página está pesada"))
+
+    def test_peso_soma_as_imagens_da_biblioteca_sem_repetir(self):
+        with usar_conta(self.aurora):
+            a = imagens.guardar(arquivo_de_imagem(tamanho=(800, 600)), self.mel)
+            b = imagens.guardar(arquivo_de_imagem(tamanho=(400, 300), cor=(10, 90, 200)), self.mel)
+            blocos = [
+                {"tipo": "imagem", "src": a.caminho}, {"tipo": "imagem", "src": a.caminho},
+                dict(BLOCOS[0], imagem=b.caminho), {"tipo": "imagem", "src": "https://exemplo.test/fora.png"},
+            ]
+            self.assertEqual(imagens.peso(blocos), a.tamanho + b.tamanho)
+            self.assertEqual(imagens.peso(BLOCOS), 0)
+
+    def test_sem_formulario_so_publica_se_alguma_imagem_levar_a_um_endereco(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        sem_saida = self.analisar(self.tiras(), formulario=None)
+        self.assertEqual([i["titulo"] for i in sem_saida["impede"]], ["Escolha o formulário"])
+        tiras = self.tiras(acao="endereco", link="https://wa.me/5511999990000")
+        com_saida = self.analisar(tiras, formulario=None)
+        self.assertEqual(com_saida["impede"], [])
+        self.assertIn("A página não capta contatos", self.titulos(com_saida))
+        with usar_conta(self.aurora):
+            self.pagina.blocos = regras.limpar(tiras)
+            self.pagina.formulario = None
+            self.pagina.save()
+            servicos.publicar(self.pagina, self.mel)
+        publica = Client().get(self.url())
+        self.assertContains(publica, 'href="https://wa.me/5511999990000"')
+        self.assertNotContains(publica, "<form")
+        self.assertContains(publica, 'class="pg-secao pg-figura l-tela a-centro colada"', count=3)
+        self.assertEqual(self.enviar().status_code, 404)  # sem formulário, não há o que enviar
+
+    def test_tira_comprida_nao_e_espremida(self):
+        with usar_conta(self.aurora):
+            tira = imagens.guardar(arquivo_de_imagem(tamanho=(1080, 5400), nome="tira.png"), self.mel)
+            self.assertEqual((tira.largura, tira.altura), (1080, 5400))
+            larga = imagens.guardar(arquivo_de_imagem(tamanho=(4000, 1000), nome="larga.png"), self.mel)
+            self.assertEqual((larga.largura, larga.altura), (2000, 500))
+
+    def test_tela_de_imagens_recebe_varias_de_uma_vez_e_nomeia_as_recusadas(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        arquivos = [
+            arquivo_de_imagem(nome="01-topo.png"), arquivo_de_imagem(nome="02-meio.png", cor=(1, 2, 3)),
+            SimpleUploadedFile("03-ruim.png", b"nada"),
+        ]
+        resposta = self.client.post(reverse("paginas:imagem_enviar"), {"imagem": arquivos}, follow=True)
+        self.assertContains(resposta, "2 imagens guardadas.")
+        self.assertContains(resposta, "03-ruim.png: O arquivo não é uma imagem")
+        with usar_conta(self.aurora):
+            self.assertEqual(sorted(Imagem.objects.values_list("nome", flat=True)), ["01 topo", "02 meio"])
+        muitas = [arquivo_de_imagem(nome=f"{n}.png") for n in range(21)]
+        self.assertContains(self.client.post(reverse("paginas:imagem_enviar"), {"imagem": muitas}, follow=True), "Envie até 20 imagens por vez.")
+        self.assertContains(self.client.post(reverse("paginas:imagem_enviar"), follow=True), "Escolha a imagem.")
+        with usar_conta(self.aurora):
+            self.assertEqual(Imagem.objects.count(), 2)

@@ -16,12 +16,16 @@
         {{ form.blocos }}
         <fieldset class="ps-regras">
           <legend>Conteúdo</legend>
-          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário. Nas imagens, escolha uma da biblioteca ou envie do computador (JPG, PNG ou WebP, até 8 MB).</p>
+          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário. Nas imagens, escolha uma da biblioteca ou envie do computador (JPG, PNG ou WebP, até 8 MB); depois ajuste o tamanho, a posição e o recorte no próprio bloco.</p>
           <div data-blocos></div>
           <noscript><p class="ps-erro">Para montar a página, ligue o JavaScript do navegador.</p></noscript>
           <div class="ps-linha-acoes comeco ps-incluir">
             <span>Incluir:</span>
             {% for tipo, d in definicoes.items %}<button class="ps-botao secundario pequeno" type="button" data-novo-bloco="{{ tipo }}">{{ d.nome }}</button>{% endfor %}
+          </div>
+          <div class="ps-linha-acoes comeco ps-incluir">
+            <label class="ps-imagem-enviar ps-botao secundario pequeno">Enviar várias imagens<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-varias-imagens aria-label="Enviar várias imagens do computador"></label>
+            <p class="ps-ajuda" role="status" data-varias-aviso>Para quem já tem a página pronta em imagens: cada uma entra como um bloco, de ponta a ponta, na ordem do nome do arquivo.</p>
           </div>
         </fieldset>
         <fieldset class="ps-regras">

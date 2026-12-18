@@ -5,16 +5,16 @@
 {% block conteudo %}
 {% include "paginas/_abas.html" with aba_pg="imagens" %}
 <section class="ps-cartao" aria-labelledby="enviar-titulo">
-  <h2 id="enviar-titulo">Enviar imagem</h2>
+  <h2 id="enviar-titulo">Enviar imagens</h2>
   <form class="ps-form em-linha" method="post" action="{% url 'paginas:imagem_enviar' %}" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="ps-campo">
-      <label for="imagem-arquivo">Arquivo JPG, PNG ou WebP, até 8 MB</label>
-      <input class="ps-entrada" id="imagem-arquivo" type="file" name="imagem" accept="image/jpeg,image/png,image/webp" required>
+      <label for="imagem-arquivo">Arquivos JPG, PNG ou WebP, até 8 MB cada (pode escolher vários)</label>
+      <input class="ps-entrada" id="imagem-arquivo" type="file" name="imagem" accept="image/jpeg,image/png,image/webp" multiple required>
     </div>
     <button class="ps-botao" type="submit">Enviar</button>
   </form>
-  <p class="ps-ajuda">A imagem é regravada ao chegar: fica com até 2.000 pontos de lado, mais leve para a página, e sem os dados escondidos da foto (local e aparelho). Use só imagens que a empresa pode usar.</p>
+  <p class="ps-ajuda">Cada imagem é regravada ao chegar: fica com até 2.000 pontos de largura, mais leve para a página, e sem os dados escondidos da foto (local e aparelho). O tamanho, a posição e o recorte são escolhidos depois, no bloco da página. Use só imagens que a empresa pode usar.</p>
 </section>
 <section class="ps-cartao" aria-labelledby="biblioteca-titulo">
   <h2 id="biblioteca-titulo">Biblioteca <span class="ps-selo">{{ imagens|length }} de {{ maximo }} · {{ total_mb }} MB</span></h2>

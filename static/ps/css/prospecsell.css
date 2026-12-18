@@ -684,3 +684,8 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
 .ps-links-divulgar { display: flex; flex-direction: column; gap: 10px; }
 @media (prefers-reduced-motion: reduce) { .ps-cor-botao { transition: none; } .ps-cor-botao:hover { transform: none; } }
 @media (forced-colors: active) { .ps-cor-botao { forced-color-adjust: none; } }
+
+/* Os ajustes de imagem de um bloco (tamanho, posição, recorte...) lado a lado. */
+.ps-ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.ps-ajustes .ps-campo { min-width: 0; }
+.ps-incluir .ps-ajuda { flex: 1 1 260px; margin: 0; }

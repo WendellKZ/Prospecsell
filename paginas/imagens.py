@@ -11,12 +11,17 @@ import secrets
 
 from django.core.exceptions import ValidationError
 
+from . import blocos as regras
 from .models import Imagem, Pagina
 
 MAXIMO_DE_ENVIO = 8 * 1024 * 1024
-MAIOR_LADO = 2000
+# Largura e altura máximas depois de tratada. A altura é folgada de propósito: quem monta a
+# página inteira com imagens costuma enviar tiras compridas.
+MAIOR_LARGURA = 2000
+MAIOR_ALTURA = 8000
 MAXIMO_DE_PONTOS = 40_000_000
-MAXIMO_POR_CONTA = 80
+MAXIMO_POR_CONTA = 200
+MAXIMO_POR_ENVIO = 20
 FORMATOS = {"JPEG", "PNG", "WEBP"}
 CAMINHO = re.compile(r"^/p/i/([0-9a-f]{24})\.webp$")
 
@@ -51,7 +56,7 @@ def tratar(dados):
     imagem = ImageOps.exif_transpose(_abrir(dados))
     transparente = imagem.mode in ("RGBA", "LA") or "transparency" in imagem.info
     imagem = imagem.convert("RGBA" if transparente else "RGB")
-    imagem.thumbnail((MAIOR_LADO, MAIOR_LADO))
+    imagem.thumbnail((MAIOR_LARGURA, MAIOR_ALTURA))
     saida = io.BytesIO()
     imagem.save(saida, "WEBP", quality=82, method=4)
     return saida.getvalue(), imagem.width, imagem.height
@@ -98,3 +103,11 @@ def excluir(imagem):
 def da_conta():
     """A biblioteca no formato que o editor lê."""
     return [{"url": i.caminho, "nome": i.nome} for i in Imagem.objects.defer("conteudo")]
+
+
+def peso(blocos):
+    """Quantos bytes de imagens da biblioteca a página carrega."""
+    chaves = [c for c in (chave_do_caminho(caminho) for caminho in regras.imagens_usadas(blocos)) if c]
+    if not chaves:
+        return 0
+    return sum(Imagem.objects.filter(chave__in=chaves).values_list("tamanho", flat=True))

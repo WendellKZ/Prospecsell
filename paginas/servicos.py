@@ -11,7 +11,7 @@ from marketing import servicos as marketing
 from marketing.models import Contato, EventoDoContato, Fluxo
 from nucleo.models import Registro, registrar
 
-from . import assistente, conselheiro, cores
+from . import assistente, conselheiro, cores, imagens
 from . import blocos as regras
 from .models import Formulario, NumerosDoDia, Pagina, Resposta
 
@@ -231,6 +231,7 @@ def analise(pagina, blocos=None):
         media_da_conta=media_da_conta(exceto=pagina),
         # Sem etiqueta no formulário não há fluxo que comece por ela: conta como "não tem".
         fluxo_da_etiqueta=bool(tem_fluxo_da_etiqueta(pagina.formulario)),
+        peso_das_imagens=imagens.peso(pagina.blocos if blocos is None else blocos),
     )
 
 

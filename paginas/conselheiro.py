@@ -59,12 +59,15 @@ class _Analise:
         }
 
 
-def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_etiqueta=None):
+PESO_MAXIMO = 3 * 1024 * 1024
+
+
+def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_etiqueta=None, peso_das_imagens=None):
     """Nota de 0 a 100 e a lista do que mudar.
 
     numeros: {"visitas": n, "envios": n} da página. media_da_conta: taxa média (0 a 1) das
     outras páginas da conta com visitas suficientes. fluxo_da_etiqueta: True/False quando se
-    sabe se há fluxo ligado que começa pela etiqueta do formulário.
+    sabe se há fluxo ligado que começa pela etiqueta do formulário. peso_das_imagens: bytes.
     """
     blocos = pagina.blocos if blocos is None else blocos
     a = _Analise()
@@ -73,8 +76,23 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
 
     # 1. Topo: a promessa precisa ser a primeira coisa que se vê.
     topo = blocos[0] if blocos and blocos[0].get("tipo") == "topo" else None
+    # Página montada com imagens (arte pronta): abre com uma imagem e não tem o bloco Topo.
+    de_imagens = bool(blocos) and blocos[0].get("tipo") == "imagem" and not regras.tem(blocos, "topo")
+    figuras = [b for b in blocos if b.get("tipo") == "imagem"]
     if topo:
         a.certo(15, "A página abre com o topo: título, subtítulo e botão.")
+    elif de_imagens:
+        a.certo(15, "A página abre com uma imagem.")
+        descricao = blocos[0].get("alt", "")
+        if _palavras(descricao) >= 3:
+            a.certo(15, "A primeira imagem tem descrição: é o título da página para o Google e para quem usa leitor de tela.")
+        else:
+            a.falta(IMPORTANTE, "Descreva a primeira imagem", "O Google e os leitores de tela não leem o texto que está dentro da imagem. A descrição da primeira imagem faz o papel do título: escreva nela a promessa da página.", 15)
+        if any(b.get("acao") for b in figuras):
+            a.certo(15, "Há imagem que leva ao formulário ou a um endereço.")
+        else:
+            a.falta(IMPORTANTE, "Faça uma imagem levar ao formulário", "Nenhuma imagem é clicável. No bloco da imagem que tem o botão desenhado, escolha \"Leva ao formulário\" em \"Ao clicar na imagem\".", 15)
+        a.certo(20, "O assistente não lê texto dentro de imagem: confira você se a arte mostra os benefícios e uma prova.")
     elif regras.tem(blocos, "topo"):
         a.falta(IMPORTANTE, "Suba o topo para o começo", "O visitante decide em segundos se fica. O título precisa ser a primeira coisa na tela.", 15, "subir_topo", "Subir o topo")
         topo = next(b for b in blocos if b.get("tipo") == "topo")
@@ -108,7 +126,11 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
                 a.certo(5, "O botão diz o que a pessoa ganha ao clicar.")
 
     # 4. Formulário.
-    if formulario is None:
+    sai_por_endereco = any(b.get("acao") == "endereco" and b.get("link") for b in figuras)
+    if (formulario is None or not regras.tem(blocos, "formulario")) and sai_por_endereco:
+        # Página que manda o visitante para outro lugar (WhatsApp, loja): pode ir ao ar sem formulário.
+        a.falta(IMPORTANTE, "A página não capta contatos", "Sem formulário, quem clica vai para o endereço da imagem e o Prospecsell só conta as visitas: ninguém entra nos contatos. Se quiser os contatos, escolha o formulário e inclua o bloco dele.", 15)
+    elif formulario is None:
         a.falta(IMPEDE, "Escolha o formulário", "Sem formulário a página não capta ninguém. Escolha um na edição da página.", 15)
     elif not regras.tem(blocos, "formulario"):
         a.falta(IMPEDE, "Inclua o bloco Formulário", "O formulário foi escolhido, mas não aparece na página. Inclua o bloco onde ele deve ficar.", 15, "incluir_formulario", "Incluir o formulário")
@@ -130,7 +152,9 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
 
     # 5. Benefícios.
     beneficios = [b for b in blocos if b.get("tipo") == "beneficios"]
-    if not beneficios:
+    if de_imagens:
+        pass  # já contado acima: a arte é que mostra os benefícios
+    elif not beneficios:
         a.falta(IMPORTANTE, "Liste os benefícios", "Um bloco com 3 a 6 benefícios, cada um com um resultado concreto, responde \"o que eu ganho com isso?\".", 10, "incluir_beneficios", "Incluir o bloco")
     else:
         quantos = len(beneficios[0].get("itens") or [])
@@ -142,7 +166,9 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
             a.certo(10, "A lista de benefícios tem um bom tamanho.")
 
     # 6. Prova.
-    if regras.tem(blocos, "prova") or regras.tem(blocos, "numeros"):
+    if de_imagens:
+        pass
+    elif regras.tem(blocos, "prova") or regras.tem(blocos, "numeros"):
         a.certo(10, "A página mostra prova: depoimento ou números.")
     else:
         a.falta(MELHORIA, "Mostre uma prova", "Um depoimento de cliente (com autorização) ou números reais dão confiança a quem ainda não conhece a empresa.", 10, "incluir_prova", "Incluir o depoimento")
@@ -170,9 +196,18 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     # Sem pontos: avisos que dependem do caso.
     if objetivo in (Pagina.Objetivo.DEMONSTRACAO, Pagina.Objetivo.ORCAMENTO) and not regras.tem(blocos, "perguntas"):
         a.falta(MELHORIA, "Responda as dúvidas comuns", "Quem vai pedir uma conversa ou um orçamento quer saber prazo, custo e o que acontece depois. Um bloco de perguntas frequentes resolve.", 0, "incluir_perguntas", "Incluir as perguntas")
-    if any((b.get("src") or b.get("imagem")) and not b.get("alt") for b in blocos):
-        a.falta(MELHORIA, "Descreva as imagens", "Imagem sem descrição não existe para quem usa leitor de tela nem para o Google.")
-    if sum(1 for b in blocos if b.get("tipo") in ("topo", "chamada") and b.get("botao")) < 2 and len(blocos) >= 6:
+    sem_descricao = sum(1 for b in blocos if (b.get("src") or b.get("imagem")) and not b.get("alt"))
+    if sem_descricao:
+        quantas = "Uma imagem está" if sem_descricao == 1 else f"{sem_descricao} imagens estão"
+        a.falta(
+            IMPORTANTE if de_imagens else MELHORIA, "Descreva as imagens",
+            f"{quantas} sem descrição. Imagem sem descrição não existe para quem usa leitor de tela nem para o Google"
+            + (": numa página feita de imagens, a descrição é todo o texto que eles enxergam." if de_imagens else "."),
+        )
+    if peso_das_imagens and peso_das_imagens > PESO_MAXIMO:
+        mega = f"{peso_das_imagens / 1024 / 1024:.1f}".replace(".", ",")
+        a.falta(IMPORTANTE, "A página está pesada", f"As imagens somam {mega} MB. No celular, com sinal fraco, a página demora e a pessoa desiste: use menos imagens ou imagens com menos detalhe.")
+    if not de_imagens and sum(1 for b in blocos if b.get("tipo") in ("topo", "chamada") and b.get("botao")) < 2 and len(blocos) >= 6:
         a.falta(MELHORIA, "Repita a chamada no fim", "A página é longa. Um bloco Chamada final evita que a pessoa precise rolar de volta para achar o botão.", 0, "incluir_chamada", "Incluir a chamada")
     exemplos = regras.exemplos(blocos)
     if exemplos:

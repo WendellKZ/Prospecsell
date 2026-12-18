@@ -335,16 +335,32 @@ def imagens_lista(request):
 def imagem_enviar(request):
     """Recebe uma imagem. O editor chama por trás (e recebe JSON); a tela de imagens, pelo formulário."""
     pelo_editor = request.headers.get("X-Requested-With") == "fetch"
-    try:
-        imagem = imagens.guardar(request.FILES.get("imagem"), request.user)
-    except ValidationError as erro:
-        if pelo_editor:
-            return JsonResponse({"erro": " ".join(erro.messages)}, status=400)
-        messages.error(request, " ".join(erro.messages))
-        return redirect("paginas:imagens")
     if pelo_editor:
+        try:
+            imagem = imagens.guardar(request.FILES.get("imagem"), request.user)
+        except ValidationError as erro:
+            return JsonResponse({"erro": " ".join(erro.messages)}, status=400)
         return JsonResponse({"url": imagem.caminho, "nome": imagem.nome, "id": imagem.pk})
-    messages.success(request, "Imagem guardada.")
+
+    # Pela tela de imagens: uma ou várias de uma vez. As que entram, entram; as outras são nomeadas.
+    arquivos = request.FILES.getlist("imagem")
+    if not arquivos:
+        messages.error(request, "Escolha a imagem.")
+        return redirect("paginas:imagens")
+    if len(arquivos) > imagens.MAXIMO_POR_ENVIO:
+        messages.error(request, f"Envie até {imagens.MAXIMO_POR_ENVIO} imagens por vez.")
+        return redirect("paginas:imagens")
+    guardadas, recusadas = 0, []
+    for arquivo in arquivos:
+        try:
+            imagens.guardar(arquivo, request.user)
+            guardadas += 1
+        except ValidationError as erro:
+            recusadas.append(f"{arquivo.name}: {' '.join(erro.messages)}")
+    if guardadas:
+        messages.success(request, "Imagem guardada." if guardadas == 1 else f"{guardadas} imagens guardadas.")
+    for recusada in recusadas:
+        messages.error(request, recusada)
     return redirect("paginas:imagens")
 
 

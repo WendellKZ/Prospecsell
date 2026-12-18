@@ -10,7 +10,24 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 
 # Controles do editor: linha (uma linha), area (parágrafos), itens (um por linha),
-# pares (um por linha, "esquerda | direita") e imagem (da biblioteca da conta).
+# pares (um por linha, "esquerda | direita"), imagem (da biblioteca da conta),
+# escolha (uma das opções, que vêm no sexto item do campo) e endereco (https://).
+
+# Os ajustes de uma imagem depois de enviada. Nada disso mexe no arquivo: é só o jeito
+# de mostrar, e pode ser trocado a qualquer hora. A primeira opção é a que vale por padrão.
+LARGURAS = [("media", "Média"), ("pequena", "Pequena"), ("pagina", "Largura do conteúdo"), ("tela", "De ponta a ponta da tela")]
+TAMANHOS = [("media", "Média"), ("pequena", "Pequena"), ("grande", "Grande")]
+ALINHAMENTOS = [("centro", "No centro"), ("esquerda", "À esquerda"), ("direita", "À direita")]
+FORMATOS = [
+    ("original", "Como a imagem é"), ("1-1", "Quadrada"), ("4-3", "Paisagem 4:3"),
+    ("16-9", "Larga 16:9"), ("3-1", "Faixa 3:1"), ("3-4", "Retrato 3:4"),
+]
+FOCOS = [("centro", "O centro"), ("topo", "O alto"), ("base", "A parte de baixo"), ("esquerda", "A esquerda"), ("direita", "A direita")]
+CANTOS = [("redondos", "Arredondados"), ("retos", "Retos")]
+ESPACOS = [("normal", "Com espaço em volta"), ("colada", "Colada nos blocos vizinhos")]
+ACOES = [("", "Nada"), ("formulario", "Leva ao formulário"), ("endereco", "Abre um endereço")]
+_FORMATO = ("formato", "Formato do recorte", "escolha", "", 0, FORMATOS)
+_FOCO = ("foco", "No recorte, mostrar", "escolha", "", 0, FOCOS)
 TIPOS = {
     "topo": {
         "nome": "Topo",
@@ -20,6 +37,9 @@ TIPOS = {
             ("botao", "Texto do botão", "linha", "Leva ao formulário. Ex.: Quero receber", 40),
             ("imagem", "Imagem ao lado (opcional)", "imagem", "Uma foto do produto, da equipe ou do material", 500),
             ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem", 160),
+            ("imagem_tamanho", "Tamanho da imagem", "escolha", "", 0, TAMANHOS),
+            _FORMATO,
+            _FOCO,
         ],
     },
     "texto": {
@@ -60,8 +80,16 @@ TIPOS = {
     "imagem": {
         "nome": "Imagem",
         "campos": [
-            ("src", "Imagem", "imagem", "Ocupa a largura da página", 500),
-            ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem", 160),
+            ("src", "Imagem", "imagem", "", 500),
+            ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem e pelo Google", 160),
+            ("largura", "Tamanho", "escolha", "", 0, LARGURAS),
+            ("alinhamento", "Posição", "escolha", "", 0, ALINHAMENTOS),
+            _FORMATO,
+            _FOCO,
+            ("cantos", "Cantos", "escolha", "", 0, CANTOS),
+            ("espaco", "Espaço", "escolha", "", 0, ESPACOS),
+            ("acao", "Ao clicar na imagem", "escolha", "", 0, ACOES),
+            ("link", "Endereço que a imagem abre", "endereco", "Só para \"Abre um endereço\". Ex.: https://wa.me/5511999990000", 500),
         ],
     },
     "midia": {
@@ -69,6 +97,9 @@ TIPOS = {
         "campos": [
             ("imagem", "Imagem", "imagem", "Fica ao lado do texto; os lados se alternam a cada bloco", 500),
             ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem", 160),
+            ("imagem_tamanho", "Tamanho da imagem", "escolha", "", 0, TAMANHOS),
+            _FORMATO,
+            _FOCO,
             ("titulo", "Título", "linha", "", 120),
             ("texto", "Texto", "area", "Linhas em branco separam parágrafos", 1500),
         ],
@@ -113,6 +144,11 @@ OBRIGATORIOS = {
 _url = URLValidator(schemes=["https"])
 # Texto de exemplo que o assistente deixa para a pessoa trocar: fica entre colchetes.
 EXEMPLO = re.compile(r"\[[^\[\]]{3,}\]")
+
+
+_CAMPOS_DE_TEXTO = {
+    tipo: {c[0] for c in d["campos"] if c[2] in ("linha", "area", "itens", "pares")} for tipo, d in TIPOS.items()
+}
 
 
 def definicoes():
@@ -161,9 +197,20 @@ def limpar(blocos):
         tipo = bloco["tipo"]
         rotulo = f"Bloco {n} ({TIPOS[tipo]['nome']})"
         limpo = {"tipo": tipo}
-        for chave, nome, controle, _dica, maximo in TIPOS[tipo]["campos"]:
+        for chave, nome, controle, _dica, maximo, *opcoes in TIPOS[tipo]["campos"]:
             bruto = bloco.get(chave)
-            if controle in ("itens", "pares"):
+            if controle == "escolha":
+                # Valor que não está entre as opções (ou bloco antigo, sem o campo) vira o padrão.
+                validos = [valor for valor, _rotulo in opcoes[0]]
+                valor = bruto if bruto in validos else validos[0]
+            elif controle == "endereco":
+                valor = str(bruto or "").strip()[:maximo]
+                if valor:
+                    try:
+                        _url(valor)
+                    except ValidationError:
+                        raise ValidationError(f"{rotulo}: o endereço precisa começar com https://.")
+            elif controle in ("itens", "pares"):
                 valor = [linha[:300] for linha in _linhas(bruto)][:MAXIMO_DE_ITENS]
             elif controle == "imagem":
                 valor = _imagem(bruto, rotulo, maximo)
@@ -174,6 +221,11 @@ def limpar(blocos):
             if not valor and chave in OBRIGATORIOS[tipo]:
                 raise ValidationError(f"{rotulo}: preencha \"{nome.split(' (')[0]}\" ou tire o bloco.")
             limpo[chave] = valor
+        if tipo == "imagem":
+            if limpo["acao"] == "endereco" and not limpo["link"]:
+                raise ValidationError(f"{rotulo}: informe o endereço que a imagem abre.")
+            if limpo["acao"] != "endereco":
+                limpo["link"] = ""
         limpos.append(limpo)
     if sum(1 for b in limpos if b["tipo"] == "formulario") > 1:
         raise ValidationError("A página aceita um bloco de formulário só.")
@@ -199,6 +251,12 @@ def preparar(blocos):
     for bloco in blocos or []:
         pronto = dict(bloco)
         tipo = bloco.get("tipo")
+        # Bloco gravado antes de existirem os ajustes de imagem: vale o padrão de cada um.
+        for chave, _nome, controle, _dica, _maximo, *opcoes in TIPOS.get(tipo, {"campos": []})["campos"]:
+            if controle == "escolha" and pronto.get(chave) not in [valor for valor, _rotulo in opcoes[0]]:
+                pronto[chave] = opcoes[0][0][0]
+        if tipo == "imagem":
+            pronto["destino"] = {"formulario": "#formulario", "endereco": pronto.get("link") or ""}.get(pronto["acao"], "")
         if tipo == "midia":
             midias += 1
             pronto["inversa"] = midias % 2 == 0  # a imagem troca de lado a cada bloco
@@ -216,9 +274,10 @@ def preparar(blocos):
 def textos(blocos):
     """Todo o texto visível, para as conferências do conselheiro."""
     for bloco in blocos or []:
+        escritos = _CAMPOS_DE_TEXTO.get(bloco.get("tipo"), ())
         for chave, valor in bloco.items():
-            if chave in ("tipo", "src", "imagem"):
-                continue
+            if chave not in escritos:
+                continue  # imagem, endereço e ajustes não são texto da página
             if isinstance(valor, list):
                 yield from valor
             elif valor:
@@ -231,6 +290,33 @@ def exemplos(blocos):
     for texto in textos(blocos):
         achados.extend(EXEMPLO.findall(texto))
     return achados
+
+
+def essencia(blocos):
+    """Os blocos sem o que não muda a página: campo vazio some e ajuste ausente vira o padrão.
+
+    Serve para comparar o rascunho com o que está no ar sem acusar diferença só porque um
+    bloco antigo ainda não tinha um campo criado depois.
+    """
+    resumidos = []
+    for bloco in blocos or []:
+        resumo = {chave: valor for chave, valor in bloco.items() if valor not in ("", [], None)}
+        for chave, _nome, controle, _dica, _maximo, *opcoes in TIPOS.get(bloco.get("tipo"), {"campos": []})["campos"]:
+            if controle == "escolha":
+                validos = [valor for valor, _rotulo in opcoes[0]]
+                resumo[chave] = bloco.get(chave) if bloco.get(chave) in validos else validos[0]
+        resumidos.append(resumo)
+    return resumidos
+
+
+def imagens_usadas(blocos):
+    """Os endereços das imagens que aparecem nos blocos, sem repetir."""
+    achadas = []
+    for bloco in blocos or []:
+        for chave in ("src", "imagem"):
+            if bloco.get(chave) and bloco[chave] not in achadas:
+                achadas.append(bloco[chave])
+    return achadas
 
 
 def tem(blocos, tipo):

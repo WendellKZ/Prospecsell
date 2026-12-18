@@ -128,9 +128,21 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
   do texto por cima, sempre com contraste de 4,5 ou mais. As cores viram um arquivo de estilo
   (`/p/cores/<cor>-<botão>.css`), porque as páginas não usam estilo embutido.
 - **Imagens** (`paginas/imagens.py`, aba Imagens): a conta envia JPG, PNG ou WebP de até 8 MB, pelo
-  editor ou pela aba. Cada imagem é reaberta e regravada em WebP com até 2.000 pontos de lado, sem os
-  dados escondidos da foto. Servem de logo, de imagem do topo e nos blocos Imagem e Imagem com texto.
-  Ficam guardadas no banco (até 80 por conta) e não podem ser excluídas enquanto uma página usa.
+  editor ou pela aba (várias de uma vez). Cada imagem é reaberta e regravada em WebP com até 2.000 pontos
+  de largura (a altura pode ir a 8.000, para tiras compridas), sem os dados escondidos da foto. Servem de
+  logo, de imagem do topo e nos blocos Imagem e Imagem com texto. Ficam guardadas no banco (até 200 por
+  conta) e não podem ser excluídas enquanto uma página usa.
+- **Ajustes da imagem, depois de enviada**: no próprio bloco, sem mexer no arquivo e podendo trocar a
+  qualquer hora. No bloco Imagem: tamanho (pequena, média, largura do conteúdo ou de ponta a ponta da
+  tela), posição, formato do recorte (como a imagem é, quadrada, 4:3, 16:9, faixa 3:1, retrato 3:4), a
+  parte que o recorte mostra, cantos, espaço em volta e o que acontece ao clicar (nada, leva ao
+  formulário ou abre um endereço https). No topo e no bloco Imagem com texto: tamanho, formato e foco.
+- **Página feita de imagens**: "Enviar várias imagens", no editor, cria um bloco Imagem para cada
+  arquivo, de ponta a ponta e colado no vizinho, na ordem do nome. O assistente reconhece esse tipo de
+  página: em vez de pedir topo e benefícios, pede a descrição de cada imagem (é o texto que o Google e
+  os leitores de tela enxergam), uma imagem clicável e avisa quando as imagens passam de 3 MB. Página
+  sem formulário só vai ao ar se alguma imagem abrir um endereço (WhatsApp, loja); aí ela conta visitas,
+  mas não capta contatos.
 - **Prévia ao vivo nas telas do assistente**: em "Nova página" e em "Refazer com o assistente", a página
   aparece ao lado e muda enquanto a pessoa responde (texto, tom, cores, logo, formulário). A prévia fica
   parada na tela enquanto o formulário rola, não pula para o topo a cada atualização e pode ser vista na
