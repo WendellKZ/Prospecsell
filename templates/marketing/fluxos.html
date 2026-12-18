@@ -1,0 +1,36 @@
+{% extends "app.html" %}
+{% block titulo %}Fluxos · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}Fluxos de automação{% endblock %}
+{% block sub %}<p>Uma sequência de passos que cada contato percorre sozinho</p>{% endblock %}
+{% block acoes %}
+  <form method="post" action="{% url 'marketing:fluxo_boas_vindas' %}">
+    {% csrf_token %}<button class="ps-botao secundario" type="submit">Criar boas-vindas (3 e-mails)</button>
+  </form>
+  <a class="ps-botao" href="{% url 'marketing:fluxo_novo' %}">Novo fluxo</a>
+{% endblock %}
+{% block conteudo %}
+{% include "marketing/_abas.html" with aba_mkt="fluxos" %}
+<section class="ps-cartao">
+  {% if fluxos %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Fluxo</th><th>Situação</th><th>Passos</th><th>Em andamento</th><th>Concluíram</th><th>Saíram</th></tr></thead>
+      <tbody>
+        {% for f in fluxos %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'marketing:fluxo' f.pk %}">{{ f.nome }}</a><span class="menor">{{ f.gatilho_em_texto }}</span></td>
+          <td>{% include "marketing/_situacao_fluxo.html" with fluxo=f %}</td>
+          <td data-rotulo="Passos">{{ f.n_passos }}</td>
+          <td data-rotulo="Em andamento" class="nome">{{ f.numeros.ativas }}</td>
+          <td data-rotulo="Concluíram">{{ f.numeros.concluidas }}</td>
+          <td data-rotulo="Saíram">{{ f.numeros.sairam }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="ps-vazio">Nenhum fluxo ainda. Comece pelo de boas-vindas, que já vem com três e-mails prontos para revisar, ou monte o seu do zero.</p>
+  {% endif %}
+</section>
+{% endblock %}

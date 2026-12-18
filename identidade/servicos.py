@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from nucleo.contexto import usar_conta
+from nucleo.exportacao import dados_dos_modulos
 from nucleo.models import Registro, registrar
 from nucleo.tarefas import enviar_email
 
@@ -199,7 +200,7 @@ def exportar(conta):
     def data(valor):
         return valor.isoformat() if valor else None
 
-    return {
+    dados = {
         "conta": {
             "nome": conta.nome,
             "identificador": conta.identificador,
@@ -209,7 +210,7 @@ def exportar(conta):
             "situacao": conta.get_situacao_display(),
             "criada_em": data(conta.criada_em),
         },
-        "pessoas": [
+        "equipe": [
             {
                 "nome": v.usuario.nome,
                 "email": v.usuario.email,
@@ -240,6 +241,8 @@ def exportar(conta):
             for r in Registro.todas.filter(conta=conta)
         ],
     }
+    dados.update(dados_dos_modulos(conta))
+    return dados
 
 
 def contas_de(usuario):

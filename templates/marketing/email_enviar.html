@@ -1,0 +1,44 @@
+{% extends "app.html" %}
+{% block titulo %}Enviar e-mail · Prospecsell{% endblock %}
+{% block cabeca %}Enviar e-mail{% endblock %}
+{% block sub %}<p>{{ campanha.nome }} · Assunto: {{ campanha.assunto }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:email' campanha.pk %}">Voltar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos" aria-label="Quem recebe">
+  <div class="ps-bloco indigo">
+    <span>Recebem</span>
+    <strong>{{ publico.recebem }}</strong>
+    <small>{{ campanha.segmento.nome|default:"Todos os contatos" }}</small>
+  </div>
+  <div class="ps-bloco branco">
+    <span>Ficam de fora</span>
+    <strong>{{ publico.sairam|add:publico.devolvidos }}</strong>
+    <small>{{ publico.sairam }} saíram · {{ publico.devolvidos }} devolvidos</small>
+  </div>
+  <div class="ps-bloco girassol">
+    <span>Cabem hoje</span>
+    <strong>{{ cabem_hoje }}</strong>
+    <small>teto de {{ ajustes.teto_diario }} por dia</small>
+  </div>
+</section>
+
+<section class="ps-cartao">
+  {% if faltas %}
+  <h2>Falta resolver</h2>
+  <div class="ps-erros" role="alert">{% for falta in faltas %}<p>{{ falta }}</p>{% endfor %}</div>
+  <div class="ps-linha-acoes comeco">
+    <a class="ps-botao secundario pequeno" href="{% url 'marketing:email_editar' campanha.pk %}">Editar o e-mail</a>
+    <a class="ps-botao secundario pequeno" href="{% url 'marketing:ajustes' %}">Abrir os ajustes</a>
+  </div>
+  {% elif not publico.recebem %}
+  <p class="ps-vazio">Ninguém recebe este e-mail: o público está vazio.</p>
+  {% else %}
+  <h2>Confirmar o envio</h2>
+  <p>{% if publico.recebem > cabem_hoje %}Hoje saem {{ cabem_hoje }}; o resto fica na fila e sai nos próximos dias, dentro do teto.{% else %}Todos saem agora.{% endif %} Depois de enviado, o e-mail não muda mais. Quem saiu da lista ou voltou devolvido não recebe.</p>
+  <form method="post" data-confirmar="Enviar para {{ publico.recebem }} contatos?">
+    {% csrf_token %}
+    <button class="ps-botao" type="submit">Enviar para {{ publico.recebem }} {% if publico.recebem == 1 %}contato{% else %}contatos{% endif %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

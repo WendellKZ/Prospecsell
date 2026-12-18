@@ -1,0 +1,43 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}Trazer do cadastro · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/marketing.js' %}" defer></script>{% endblock %}
+{% block cabeca %}Trazer do cadastro{% endblock %}
+{% block sub %}<p>{{ aviso }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:contatos' %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  {% if pessoas %}
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.base_legal %}
+      {% include "_campo.html" with campo=form.base_legal_detalhe %}
+    </div>
+    <div class="ps-cartao-cabeca">
+      <p>{{ total }} {% if total == 1 %}pessoa com e-mail ainda não é contato{% else %}pessoas com e-mail ainda não são contatos{% endif %}.{% if total > 500 %} A lista mostra as 500 primeiras.{% endif %}</p>
+      <button class="ps-botao secundario pequeno" type="button" data-marcar-todas="pessoa">Marcar todas</button>
+    </div>
+    <div class="ps-rolagem">
+      <table class="ps-tabela empilha">
+        <thead><tr><th>Trazer</th><th>Pessoa</th><th>E-mail</th><th>Empresa</th></tr></thead>
+        <tbody>
+          {% for p in pessoas %}
+          <tr>
+            <td><input class="ps-marca-linha" type="checkbox" name="pessoa" value="{{ p.pk }}" id="pessoa-{{ p.pk }}" aria-label="Trazer {{ p.nome }}"></td>
+            <td><label class="nome" for="pessoa-{{ p.pk }}">{{ p.nome }}</label>{% if p.cargo %}<span class="menor">{{ p.cargo }}</span>{% endif %}</td>
+            <td>{{ p.email }}</td>
+            <td>{{ p.empresa.nome }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">Trazer as marcadas</button></div>
+  </form>
+  {% else %}
+  <p class="ps-vazio">Todas as pessoas do cadastro que têm e-mail já são contatos.</p>
+  {% endif %}
+</section>
+{% endblock %}

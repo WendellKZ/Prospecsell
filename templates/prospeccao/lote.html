@@ -1,0 +1,41 @@
+{% extends "app.html" %}
+{% load comercial %}
+{% block titulo %}{{ lote.nome }} · Prospecção · Prospecsell{% endblock %}
+{% block cabeca %}{{ lote.nome }}{% endblock %}
+{% block sub %}<p>{{ lote.get_origem_display }} · {{ lote.criado_em|date:"d/m/Y" }}{% if lote.responsavel %} · empresas novas com {{ lote.responsavel.nome|default:lote.responsavel.email }}{% endif %}{% if lote.criar_negocio %} · cria negócio de prospecção{% endif %}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'prospeccao:painel' %}">Voltar à prospecção</a>
+  {% if numeros.fila %}
+  <form method="post" action="{% url 'prospeccao:fila' %}">
+    {% csrf_token %}<button class="ps-botao" type="submit">Andar a fila agora</button>
+  </form>
+  {% endif %}
+{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos cinco" aria-label="Resultado da leva">
+  <div class="ps-bloco indigo"><span>Empresas</span><strong>{{ numeros.total|default:0 }}</strong><small>pedidas nesta leva</small></div>
+  <div class="ps-bloco girassol"><span>Feitas</span><strong>{{ numeros.feitas|default:0 }}</strong><small>{{ numeros.novas|default:0 }} novas no cadastro</small></div>
+  <div class="ps-bloco coral"><span>Pessoas</span><strong>{{ numeros.pessoas|default:0 }}</strong><small>decisores com e-mail</small></div>
+  <div class="ps-bloco branco"><span>Na fila</span><strong>{{ numeros.fila|default:0 }}</strong><small>esperando a vez</small></div>
+  <div class="ps-bloco lilas"><span>Sem resultado</span><strong>{{ numeros.nao_achou|default:0|add:numeros.falharam }}</strong><small>{{ numeros.nao_achou|default:0 }} não encontradas · {{ numeros.falharam|default:0 }} falharam</small></div>
+</section>
+
+<section class="ps-cartao">
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Empresa</th><th>CNPJ</th><th>Situação</th><th>Pessoas</th></tr></thead>
+      <tbody>
+        {% for c in pagina %}
+        <tr>
+          <td>{% if c.empresa %}<a class="ps-link nome" href="{% url 'comercial:empresa' c.empresa_id %}">{{ c.empresa.nome }}</a>{% if c.empresa_nova %}<span class="menor">Nova no cadastro</span>{% endif %}{% else %}<span class="nome">{{ c.nome|default:"—" }}</span>{% endif %}</td>
+          <td>{{ c.cnpj|cnpj|default:"—" }}</td>
+          <td>{% if c.situacao == "feita" %}<span class="ps-selo certo">Feita</span>{% elif c.situacao == "fila" %}<span class="ps-selo girassol">Na fila</span>{% elif c.situacao == "nao_achou" %}<span class="ps-selo">Não encontrada</span>{% else %}<span class="ps-selo alerta">Falhou</span>{% endif %}{% if c.erro %}<span class="menor">{{ c.erro }}</span>{% endif %}</td>
+          <td data-rotulo="Pessoas">{{ c.pessoas_criadas }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginas.html" %}
+</section>
+{% endblock %}

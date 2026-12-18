@@ -1,0 +1,109 @@
+{% extends "app.html" %}
+{% load comercial %}
+{% block titulo %}Marketing · Prospecsell{% endblock %}
+{% block cabeca %}Marketing{% endblock %}
+{% block sub %}<p>Contatos, segmentos e e-mails da conta {{ request.conta.nome }}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'marketing:contato_novo' %}">Novo contato</a>
+  <a class="ps-botao" href="{% url 'marketing:email_novo' %}">Novo e-mail</a>
+{% endblock %}
+{% block conteudo %}
+{% include "marketing/_abas.html" with aba_mkt="painel" %}
+
+{% if falta_rodape %}
+<section class="ps-cartao girassol" aria-labelledby="comeco-titulo">
+  <h2 id="comeco-titulo">Antes do primeiro envio</h2>
+  <p>Informe o nome do remetente e a identificação da empresa que vai no rodapé de todo e-mail. Sem isso, o envio não sai.</p>
+  <div><a class="ps-botao escuro pequeno" href="{% url 'marketing:ajustes' %}">Abrir os ajustes</a></div>
+</section>
+{% endif %}
+
+<section class="ps-blocos cinco" aria-label="Resumo do marketing">
+  <div class="ps-bloco indigo">
+    <span>Contatos</span>
+    <strong>{{ contatos.total }}</strong>
+    <small>{{ contatos.novos }} nos últimos 30 dias</small>
+  </div>
+  <div class="ps-bloco girassol">
+    <span>Podem receber</span>
+    <strong>{{ contatos.recebem }}</strong>
+    <small>{{ contatos.sairam }} saíram · {{ contatos.devolvidos }} devolvidos</small>
+  </div>
+  <div class="ps-bloco branco">
+    <span>E-mails entregues</span>
+    <strong>{{ no_mes.enviados }}</strong>
+    <small>nos últimos 30 dias</small>
+  </div>
+  <div class="ps-bloco coral">
+    <span>Abertura</span>
+    <strong>{{ no_mes.taxa_abertura }}%</strong>
+    <small>{{ no_mes.abertos }} abriram (estimativa)</small>
+  </div>
+  <div class="ps-bloco lilas">
+    <span>Clique</span>
+    <strong>{{ no_mes.taxa_clique }}%</strong>
+    <small>{{ no_mes.clicados }} clicaram</small>
+  </div>
+</section>
+
+<div class="ps-colunas iguais">
+  <section class="ps-cartao" aria-labelledby="funil-titulo">
+    <h2 id="funil-titulo">Funil de marketing</h2>
+    <p>Do contato na base até a venda ganha.</p>
+    <ul class="ps-barras">{% for item in degraus %}{% include "marketing/_barra.html" %}{% endfor %}</ul>
+  </section>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="canais-titulo">
+      <h2 id="canais-titulo">De onde vêm os contatos</h2>
+      {% if canais %}
+      <ul class="ps-barras">{% for item in canais %}{% include "marketing/_barra.html" %}{% endfor %}</ul>
+      {% else %}
+      <p class="ps-vazio">Nenhum contato ainda. <a class="ps-link" href="{% url 'marketing:contatos_importar' %}">Importe uma planilha</a> ou traga as pessoas do cadastro.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao lilas" aria-labelledby="fila-titulo">
+      <h2 id="fila-titulo">Fila e fluxos</h2>
+      <div class="ps-uso">
+        <progress value="{{ hoje }}" max="{{ ajustes.teto_diario }}">{{ hoje }}</progress>
+        <span>{{ hoje }} de {{ ajustes.teto_diario }} e-mails do teto de hoje · {{ fila }} na fila</span>
+      </div>
+      <p><a class="ps-link" href="{% url 'marketing:fluxos' %}">{{ fluxos_ativos }} {% if fluxos_ativos == 1 %}fluxo ligado{% else %}fluxos ligados{% endif %}</a> · {{ em_fluxo }} {% if em_fluxo == 1 %}contato{% else %}contatos{% endif %} em andamento</p>
+      {% if fila or fluxos_ativos %}
+      <form method="post" action="{% url 'marketing:fila' %}">
+        {% csrf_token %}<button class="ps-botao escuro pequeno" type="submit">Andar os fluxos e a fila agora</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="ps-cartao" aria-labelledby="recentes-titulo">
+  <div class="ps-cartao-cabeca">
+    <h2 id="recentes-titulo">Últimos e-mails</h2>
+    <a class="ps-link" href="{% url 'marketing:emails' %}">Ver todos{% if rascunhos %} · {{ rascunhos }} em rascunho{% endif %}</a>
+  </div>
+  {% if recentes %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>E-mail</th><th>Entregues</th><th>Abertura</th><th>Clique</th><th>Negócios</th><th>Vendas</th></tr></thead>
+      <tbody>
+        {% for c in recentes %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'marketing:email' c.pk %}">{{ c.nome }}</a><span class="menor">{{ c.publico_nome }} · {{ c.iniciada_em|date:"d/m/Y" }}</span></td>
+          <td data-rotulo="Entregues">{{ c.numeros.enviados }}</td>
+          <td data-rotulo="Abertura">{{ c.numeros.taxa_abertura }}%</td>
+          <td data-rotulo="Clique">{{ c.numeros.taxa_clique }}%</td>
+          <td data-rotulo="Negócios">{{ c.gerados.negocios }}</td>
+          <td data-rotulo="Vendas" class="nome">{{ c.gerados.vendas|dinheiro }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="ps-vazio">Nenhum e-mail enviado ainda.</p>
+  {% endif %}
+</section>
+{% endblock %}

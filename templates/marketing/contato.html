@@ -1,0 +1,155 @@
+{% extends "app.html" %}
+{% load comercial %}
+{% block titulo %}{{ contato }} · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}{{ contato.nome|default:contato.email }}{% endblock %}
+{% block sub %}<p>{% include "marketing/_situacao_contato.html" %} · {{ contato.email }}{% if contato.empresa_nome %} · {{ contato.empresa_nome }}{% endif %}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'marketing:contatos' %}">Voltar aos contatos</a>
+  <a class="ps-botao secundario" href="{% url 'marketing:contato_editar' contato.pk %}">Editar</a>
+  <a class="ps-botao" href="{% url 'marketing:contato_funil' contato.pk %}">Passar ao funil</a>
+{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="tempo-titulo">
+      <h2 id="tempo-titulo">Linha do tempo</h2>
+      {% if eventos.object_list %}
+      <ol class="ps-tempo">
+        {% for e in eventos %}
+        <li class="{{ e.tipo }}">
+          <strong>{{ e.get_tipo_display }}</strong>
+          {% if e.detalhe %}<span>{{ e.detalhe }}</span>{% endif %}
+          <time datetime="{{ e.quando|date:'c' }}">{{ e.quando|date:"d/m/Y" }} às {{ e.quando|date:"H\hi" }}</time>
+        </li>
+        {% endfor %}
+      </ol>
+      {% include "_paginas.html" with pagina=eventos %}
+      {% else %}
+      <p class="ps-vazio">Nada aconteceu com este contato ainda.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="negocios-titulo">
+      <h2 id="negocios-titulo">Negócios</h2>
+      {% if negocios %}
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead><tr><th>Negócio</th><th>Etapa</th><th>Valor</th><th>Situação</th></tr></thead>
+          <tbody>
+            {% for n in negocios %}
+            <tr>
+              <td>{% if abre_negocio %}<a class="ps-link nome" href="{% url 'comercial:negocio' n.pk %}">{{ n.titulo }}</a>{% else %}<span class="nome">{{ n.titulo }}</span>{% endif %}<span class="menor">Criado em {{ n.criado_em|date:"d/m/Y" }}</span></td>
+              <td>{{ n.etapa.nome }}</td>
+              <td class="nome">{{ n.valor|dinheiro }}</td>
+              <td>{% include "comercial/_situacao.html" with negocio=n %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="ps-vazio">Este contato ainda não está em nenhum negócio. Use “Passar ao funil” quando ele mostrar interesse.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="dados-titulo">
+      <h2 id="dados-titulo">Dados</h2>
+      <dl class="ps-dados">
+        <div><dt>Telefone</dt><dd>{{ contato.telefone|default:"—" }}</dd></div>
+        <div><dt>Cargo</dt><dd>{{ contato.cargo|default:"—" }}</dd></div>
+        <div><dt>Empresa</dt><dd>{{ contato.empresa_nome|default:"—" }}</dd></div>
+        <div><dt>Origem</dt><dd>{{ contato.get_origem_display }}</dd></div>
+        <div><dt>Pontos</dt><dd>{{ contato.pontos }} de 100</dd></div>
+        <div><dt>Entrou em</dt><dd>{{ contato.criado_em|date:"d/m/Y" }}</dd></div>
+        <div><dt>No cadastro comercial</dt><dd>{% if contato.pessoa %}{{ contato.pessoa.nome }} ({{ contato.pessoa.empresa.nome }}){% else %}Ainda não{% endif %}</dd></div>
+      </dl>
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="etiquetas-titulo">
+      <h2 id="etiquetas-titulo">Etiquetas</h2>
+      {% if marcacoes %}
+      <ul class="ps-etiquetas">
+        {% for m in marcacoes %}
+        <li>
+          <form method="post" action="{% url 'marketing:contato_acao' contato.pk %}">
+            {% csrf_token %}<input type="hidden" name="acao" value="tirar_etiqueta"><input type="hidden" name="etiqueta" value="{{ m.etiqueta_id }}">
+            <span class="ps-selo">{{ m.etiqueta.nome }}</span>
+            <button type="submit" aria-label="Tirar a etiqueta {{ m.etiqueta.nome }}">×</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <form class="ps-copiar" method="post" action="{% url 'marketing:contato_acao' contato.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="etiquetar">
+        <label class="ps-so-leitor" for="etiqueta-nova">Nova etiqueta</label>
+        <input class="ps-entrada" id="etiqueta-nova" name="nome" maxlength="40" list="etiquetas-da-conta" placeholder="Ex.: evento de março" required>
+        <datalist id="etiquetas-da-conta">{% for e in etiquetas %}<option value="{{ e.nome }}">{% endfor %}</datalist>
+        <button class="ps-botao secundario pequeno" type="submit">Marcar</button>
+      </form>
+    </section>
+
+    {% if inscricoes %}
+    <section class="ps-cartao" aria-labelledby="fluxos-titulo">
+      <h2 id="fluxos-titulo">Fluxos</h2>
+      <ul class="ps-lista">
+        {% for i in inscricoes %}
+        <li><a class="ps-link" href="{% url 'marketing:fluxo' i.fluxo_id %}">{{ i.fluxo.nome }}</a><span>{{ i.get_situacao_display }}{% if i.situacao == "ativa" %} · anda de novo em {{ i.proxima_em|date:"d/m/Y" }}{% elif i.motivo %} · {{ i.motivo }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="ps-cartao" aria-labelledby="lgpd-titulo">
+      <h2 id="lgpd-titulo">Privacidade</h2>
+      <dl class="ps-dados">
+        <div><dt>Base legal</dt><dd>{{ contato.get_base_legal_display }}</dd></div>
+        <div><dt>Registrada em</dt><dd>{{ contato.base_legal_em|date:"d/m/Y" }}</dd></div>
+      </dl>
+      {% if contato.base_legal_detalhe %}<p>{{ contato.base_legal_detalhe }}</p>{% endif %}
+      <hr class="ps-separa">
+      {% if contato.descadastrado_em %}
+      <p>Descadastrado em {{ contato.descadastrado_em|date:"d/m/Y" }}. Só volta a receber com um pedido novo da pessoa.</p>
+      <form class="ps-form" method="post" action="{% url 'marketing:contato_acao' contato.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="recadastrar">
+        {% include "_campo.html" with campo=recadastrar.detalhe %}
+        <div><button class="ps-botao secundario pequeno" type="submit">Voltar a enviar</button></div>
+      </form>
+      {% else %}
+      <form method="post" action="{% url 'marketing:contato_acao' contato.pk %}" data-confirmar="Descadastrar {{ contato.email }}? Ele deixa de receber os e-mails de marketing.">
+        {% csrf_token %}<input type="hidden" name="acao" value="descadastrar">
+        <button class="ps-botao secundario pequeno" type="submit">Descadastrar a pedido da pessoa</button>
+      </form>
+      {% endif %}
+      {% if contato.devolvido_em %}
+      <p>E-mail devolvido em {{ contato.devolvido_em|date:"d/m/Y" }}{% if contato.motivo_devolucao %}: {{ contato.motivo_devolucao }}{% endif %}.</p>
+      <form method="post" action="{% url 'marketing:contato_acao' contato.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="desfazer_devolucao">
+        <button class="ps-botao secundario pequeno" type="submit">O endereço está certo: tirar a marca</button>
+      </form>
+      {% else %}
+      <form method="post" action="{% url 'marketing:contato_acao' contato.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="devolvido">
+        <button class="ps-botao secundario pequeno" type="submit">Marcar como devolvido</button>
+      </form>
+      {% endif %}
+      <hr class="ps-separa">
+      <p>Quando a pessoa pedir os dados dela, baixe o arquivo e entregue. A exportação fica no registro da conta.</p>
+      <form method="post" action="{% url 'marketing:contato_dados' contato.pk %}">
+        {% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">Baixar os dados do contato</button>
+      </form>
+    </section>
+
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga o contato e o histórico dele no Marketing. Se ele saiu da lista ou voltou devolvido, o bloqueio do endereço continua, sem guardar o e-mail.</p>
+      <form method="post" action="{% url 'marketing:contato_acao' contato.pk %}" data-confirmar="Excluir {{ contato.email }} e o histórico dele? Não há como desfazer.">
+        {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+        <button class="ps-botao perigo pequeno" type="submit">Excluir o contato</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

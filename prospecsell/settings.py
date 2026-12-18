@@ -52,12 +52,17 @@ if not SECRET_KEY:
             "Defina PS_SECRET_KEY no arquivo .env (copie o ambiente.exemplo para começar)."
         )
     SECRET_KEY = "chave-insegura-so-para-desenvolvimento"
+# Com a chave de desenvolvimento (que está no código, à vista de todos) o cofre não guarda
+# tokens de outros serviços: ver nucleo/cofre.py.
+PS_CHAVE_INSEGURA = SECRET_KEY == "chave-insegura-so-para-desenvolvimento"
 
 ALLOWED_HOSTS = _lista("PS_HOSTS") or (["localhost", "127.0.0.1", "[::1]"] if DEBUG else [])
 CSRF_TRUSTED_ORIGINS = _lista("PS_ORIGENS_CONFIAVEIS")
 
 # Endereço público, usado nos links dos e-mails (convite, senha).
 PS_URL_BASE = _env("PS_URL_BASE").rstrip("/")
+# Endereço da API da Speedio. Só mude se a Speedio mudar o dela.
+PS_SPEEDIO_URL = _env("PS_SPEEDIO_URL") or "https://api.speedio.com.br/api"
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -69,6 +74,9 @@ INSTALLED_APPS = [
     "nucleo",
     "identidade",
     "bastidores",
+    "comercial",
+    "marketing",
+    "prospeccao",
     "inicio",
 ]
 

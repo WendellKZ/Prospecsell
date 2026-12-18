@@ -1,0 +1,5 @@
+<fieldset class="ps-campo ps-marcas">
+  <legend>{{ campo.label }}</legend>
+  {{ campo }}
+  {% for erro in campo.errors %}<p class="ps-erro">{{ erro }}</p>{% endfor %}
+</fieldset>

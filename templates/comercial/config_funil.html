@@ -1,0 +1,69 @@
+{% extends "app.html" %}
+{% block titulo %}{{ funil.nome }} · Funis · Prospecsell{% endblock %}
+{% block cabeca %}{{ funil.nome }}{% endblock %}
+{% block sub %}<p>Etapas do funil, na ordem em que o negócio anda</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'comercial:config_funis' %}">Voltar aos funis</a>
+  <a class="ps-botao" href="{% url 'comercial:config_etapa_nova' funil.pk %}">Nova etapa</a>
+{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="etapas-titulo">
+    <h2 id="etapas-titulo">Etapas</h2>
+    <div class="ps-rolagem">
+      <table class="ps-tabela empilha">
+        <thead><tr><th>Etapa</th><th>Chance</th><th>Prazo</th><th>Exige para avançar</th><th>Em andamento</th><th class="fim">Ações</th></tr></thead>
+        <tbody>
+          {% for e in etapas %}
+          <tr>
+            <td><a class="ps-link nome" href="{% url 'comercial:config_etapa' e.pk %}">{{ e.nome }}</a>{% if e.objetivo %}<span class="menor">{{ e.objetivo }}</span>{% endif %}</td>
+            <td data-rotulo="Chance">{{ e.probabilidade }}%</td>
+            <td data-rotulo="Prazo">{% if e.prazo_dias %}{{ e.prazo_dias }} dias{% else %}Sem prazo{% endif %}</td>
+            <td data-rotulo="Exige para avançar">{% for chave, rotulo in e.exigidos %}<span class="ps-selo">{{ rotulo }}</span> {% endfor %}{% for chave, rotulo in e.atividades %}<span class="ps-selo girassol">{{ rotulo }} feita</span> {% endfor %}{% if not e.exigidos and not e.atividades %}—{% endif %}</td>
+            <td data-rotulo="Em andamento">{{ e.n_abertos }}</td>
+            <td class="fim">
+              <div class="ps-linha-acoes">
+                <form class="ps-ordem" method="post" action="{% url 'comercial:config_etapa_acao' e.pk %}">
+                  {% csrf_token %}
+                  <button class="ps-botao secundario pequeno" type="submit" name="acao" value="subir" aria-label="Subir {{ e.nome }}"{% if forloop.first %} disabled{% endif %}>↑</button>
+                  <button class="ps-botao secundario pequeno" type="submit" name="acao" value="descer" aria-label="Descer {{ e.nome }}"{% if forloop.last %} disabled{% endif %}>↓</button>
+                </form>
+                <form method="post" action="{% url 'comercial:config_etapa_acao' e.pk %}" data-confirmar="Excluir a etapa {{ e.nome }}?">
+                  {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+                  <button class="ps-botao secundario pequeno" type="submit">Excluir</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="ps-ajuda">Etapa com negócio em andamento não é excluída: mova os negócios antes.</p>
+  </section>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="funil-titulo">
+      <h2 id="funil-titulo">Dados do funil</h2>
+      <form class="ps-form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "_erros.html" %}
+        {% include "_campo.html" with campo=form.nome %}
+        {% include "_caixa.html" with campo=form.ativo %}
+        <p class="ps-ajuda">Funil inativo não recebe negócio novo. Os que já estão nele continuam até fechar.</p>
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
+      </form>
+    </section>
+
+    {% if not tem_negocios %}
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir o funil</h2>
+      <p>Este funil não tem negócios e pode ser excluído com as etapas dele.</p>
+      <form method="post" action="{% url 'comercial:config_funil_excluir' funil.pk %}" data-confirmar="Excluir o funil {{ funil.nome }}?">
+        {% csrf_token %}<button class="ps-botao perigo pequeno" type="submit">Excluir o funil</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

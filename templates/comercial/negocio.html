@@ -1,0 +1,169 @@
+{% extends "app.html" %}
+{% load comercial %}
+{% block titulo %}{{ negocio.titulo }} · Prospecsell{% endblock %}
+{% block cabeca %}{{ negocio.titulo }}{% endblock %}
+{% block sub %}<p><a class="ps-link" href="{% url 'comercial:empresa' negocio.empresa_id %}">{{ negocio.empresa.nome }}</a> · {{ negocio.funil.nome }} · {% include "comercial/_situacao.html" %}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'comercial:funil' %}?funil={{ negocio.funil_id }}">Voltar ao funil</a>
+  {% if pode_mudar %}<a class="ps-botao" href="{% url 'comercial:negocio_editar' negocio.pk %}">Editar</a>{% endif %}
+{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="etapa-titulo">
+      <h2 id="etapa-titulo">Etapa: {{ negocio.etapa.nome }}</h2>
+      <ol class="ps-trilha" aria-label="Etapas do funil">
+        {% for passo in trilha %}<li class="{{ passo.estado }}"{% if passo.estado == "atual" %} aria-current="step"{% endif %}>{{ passo.etapa.nome }}</li>{% endfor %}
+      </ol>
+      {% if negocio.aberto %}
+      <dl class="ps-dados">
+        <div><dt>Nesta etapa há</dt><dd>{{ negocio.dias_na_etapa }} {% if negocio.dias_na_etapa == 1 %}dia{% else %}dias{% endif %}{% if negocio.etapa.prazo_dias %} de {{ negocio.etapa.prazo_dias }}{% endif %}</dd></div>
+        <div><dt>Chance de fechar</dt><dd>{{ negocio.etapa.probabilidade }}%</dd></div>
+      </dl>
+      {% if negocio.etapa.objetivo %}<p><strong>Objetivo.</strong> {{ negocio.etapa.objetivo }}</p>{% endif %}
+      {% if negocio.etapa.o_que_fazer %}<p class="ps-pre"><strong>O que fazer.</strong> {{ negocio.etapa.o_que_fazer }}</p>{% endif %}
+      {% if exigidos %}
+      <hr class="ps-separa">
+      <p><strong>Para avançar, o negócio precisa ter:</strong></p>
+      <ul class="ps-confere">
+        {% for item in exigidos %}<li{% if item.ok %} class="ok"{% endif %}>{{ item.rotulo }} <small>{% if item.ok %}preenchido{% else %}falta{% endif %}</small></li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if pode_mudar and outras_etapas %}
+      <hr class="ps-separa">
+      <form class="ps-form em-linha" method="post" action="{% url 'comercial:negocio_mover' negocio.pk %}">
+        {% csrf_token %}
+        <div class="ps-campo">
+          <label for="mover-etapa">Mover para</label>
+          <select class="ps-selecao" id="mover-etapa" name="etapa">
+            {% for e in outras_etapas %}<option value="{{ e.pk }}"{% if e.pk == proxima %} selected{% endif %}>{{ e.nome }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="ps-botao secundario" type="submit">Mover</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="atividades-titulo">
+      <div class="ps-cartao-cabeca">
+        <h2 id="atividades-titulo">Atividades</h2>
+        <a class="ps-botao secundario pequeno" href="{% url 'comercial:atividade_nova' %}?negocio={{ negocio.pk }}">Nova atividade</a>
+      </div>
+      {% if negocio.aberto and not pendentes %}
+      <p class="ps-aviso warning">Sem próxima atividade. Marque o próximo passo para o negócio não parar.</p>
+      {% endif %}
+      {% if pendentes %}
+      <ul class="ps-agenda">{% for a in pendentes %}{% include "comercial/_atividade.html" with mostra_dia=True sem_negocio=True sem_empresa=True mostra_quem=True %}{% endfor %}</ul>
+      {% endif %}
+      {% if feitas %}
+      <details class="ps-detalhe"{% if not pendentes %} open{% endif %}>
+        <summary>Feitas ({{ feitas|length }})</summary>
+        <ul class="ps-agenda">{% for a in feitas %}{% include "comercial/_atividade.html" with mostra_dia=True sem_negocio=True sem_empresa=True mostra_quem=True %}{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </section>
+
+    {% if pode_mudar %}
+    {% if negocio.aberto %}
+    <section class="ps-cartao lilas" aria-labelledby="fechar-titulo">
+      <h2 id="fechar-titulo">Fechar o negócio</h2>
+      <div class="ps-form-pe">
+        <form method="post" action="{% url 'comercial:negocio_acao' negocio.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="ganhar">
+          <button class="ps-botao" type="submit">Marcar como ganho</button>
+        </form>
+        <form method="post" action="{% url 'comercial:negocio_acao' negocio.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="congelar">
+          <button class="ps-botao secundario" type="submit">Congelar</button>
+        </form>
+      </div>
+      <p>Ganhar marca {{ negocio.empresa.nome }} como cliente. Congelar tira o negócio do quadro até ser reaberto.</p>
+      <details class="ps-detalhe">
+        <summary>Marcar como perdido</summary>
+        <form class="ps-form" method="post" action="{% url 'comercial:negocio_acao' negocio.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="perder">
+          {% include "_campo.html" with campo=perder.motivo %}
+          {% include "_campo.html" with campo=perder.detalhe %}
+          <div class="ps-form-pe"><button class="ps-botao escuro" type="submit">Confirmar a perda</button></div>
+        </form>
+      </details>
+      {% if etapas_de_outros_funis %}
+      <details class="ps-detalhe">
+        <summary>Levar para outro funil</summary>
+        <form class="ps-form em-linha" method="post" action="{% url 'comercial:negocio_acao' negocio.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="funil">
+          <div class="ps-campo">
+            <label for="outro-funil">Funil e etapa de destino</label>
+            <select class="ps-selecao" id="outro-funil" name="etapa">
+              {% regroup etapas_de_outros_funis by funil as grupos %}
+              {% for grupo in grupos %}<optgroup label="{{ grupo.grouper.nome }}">{% for e in grupo.list %}<option value="{{ e.pk }}">{{ e.nome }}</option>{% endfor %}</optgroup>{% endfor %}
+            </select>
+          </div>
+          <button class="ps-botao secundario" type="submit">Levar</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="ps-cartao lilas" aria-labelledby="fechado-titulo">
+      <h2 id="fechado-titulo">Negócio {{ negocio.get_situacao_display|lower }}</h2>
+      {% if negocio.situacao == "perdido" %}<p>Motivo: {{ negocio.motivo_perda.nome }}{% if negocio.detalhe_perda %}. {{ negocio.detalhe_perda }}{% endif %}</p>{% endif %}
+      {% if negocio.fechado_em %}<p>Fechado em {{ negocio.fechado_em|date:"d/m/Y" }}.</p>{% endif %}
+      <form method="post" action="{% url 'comercial:negocio_acao' negocio.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="reabrir">
+        <button class="ps-botao secundario" type="submit">Reabrir o negócio</button>
+      </form>
+    </section>
+    {% endif %}
+    {% endif %}
+
+    <section class="ps-cartao" aria-labelledby="historico-titulo">
+      <h2 id="historico-titulo">Histórico</h2>
+      <ul class="ps-lista">
+        {% for h in historico %}
+        <li>
+          <strong>{{ h.get_tipo_display }}{% if h.tipo == "etapa" or h.tipo == "funil" or h.tipo == "responsavel" %}: {{ h.de }} para {{ h.para }}{% elif h.tipo == "perdido" %}: {{ h.para }}{% elif h.tipo == "criado" %} em {{ h.para }}{% endif %}</strong>
+          <span>{{ h.quem_nome|default:"Sistema" }} · {{ h.quando|date:"d/m/Y H:i" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="dados-titulo">
+      <h2 id="dados-titulo">Dados</h2>
+      <dl class="ps-dados">
+        <div><dt>Valor</dt><dd>{{ negocio.valor|dinheiro }}</dd></div>
+        <div><dt>Fechamento previsto</dt><dd>{{ negocio.fechamento_previsto|date:"d/m/Y"|default:"—" }}</dd></div>
+        <div><dt>Pessoa principal</dt><dd>{% if negocio.pessoa %}{{ negocio.pessoa.nome }}{% if negocio.pessoa.cargo %} ({{ negocio.pessoa.cargo }}){% endif %}{% else %}—{% endif %}</dd></div>
+        <div><dt>Responsável</dt><dd>{{ negocio.responsavel.nome|default:"Sem responsável" }}</dd></div>
+        <div><dt>Origem</dt><dd>{{ negocio.get_origem_display|default:"—" }}</dd></div>
+        <div><dt>Criado em</dt><dd>{{ negocio.criado_em|date:"d/m/Y" }}</dd></div>
+      </dl>
+      {% if negocio.pessoa and negocio.pessoa.email or negocio.pessoa and negocio.pessoa.telefone %}
+      <p>{{ negocio.pessoa.email }}{% if negocio.pessoa.email and negocio.pessoa.telefone %} · {% endif %}{{ negocio.pessoa.telefone }}</p>
+      {% endif %}
+    </section>
+
+    {% if negocio.observacoes %}
+    <section class="ps-cartao" aria-labelledby="obs-titulo">
+      <h2 id="obs-titulo">Observações</h2>
+      <p class="ps-pre">{{ negocio.observacoes }}</p>
+    </section>
+    {% endif %}
+
+    {% if gere %}
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga o negócio e o histórico dele. Para tirar do quadro sem apagar, use Congelar ou Perdido.</p>
+      <form method="post" action="{% url 'comercial:negocio_acao' negocio.pk %}" data-confirmar="Excluir o negócio {{ negocio.titulo }}? Não há como desfazer.">
+        {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+        <button class="ps-botao perigo pequeno" type="submit">Excluir o negócio</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

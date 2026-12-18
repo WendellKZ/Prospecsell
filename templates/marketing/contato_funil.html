@@ -1,0 +1,25 @@
+{% extends "app.html" %}
+{% block titulo %}Passar ao funil · Prospecsell{% endblock %}
+{% block cabeca %}Passar ao funil{% endblock %}
+{% block sub %}<p>{{ contato.nome|default:contato.email }}{% if contato.pessoa %} · {{ contato.pessoa.empresa.nome }}{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:contato' contato.pk %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  {% if etapa %}
+  <p>Cria um negócio no funil {{ etapa.funil.nome }}, na etapa {{ etapa.nome }}, com origem “Campanha de marketing”.{% if not contato.pessoa %} A empresa e a pessoa entram no cadastro comercial.{% endif %}</p>
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.titulo %}
+      {% if form.empresa_nome %}{% include "_campo.html" with campo=form.empresa_nome %}{% endif %}
+      {% include "_campo.html" with campo=form.responsavel %}
+    </div>
+    {% include "_campo.html" with campo=form.observacoes %}
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">Criar o negócio</button></div>
+  </form>
+  {% else %}
+  <p class="ps-vazio">A conta não tem funil ativo. Peça ao administrador para criar um em Configurações.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -3,7 +3,7 @@
 from django.urls import reverse
 
 # Módulos das próximas fases. Aparecem apagados, para a equipe ver o caminho.
-EM_BREVE = ["Funil", "Empresas", "Atividades", "Marketing", "Páginas"]
+EM_BREVE = ["Páginas"]
 
 
 def _item(rotulo, rota, atual, prefixos=()):
@@ -32,11 +32,28 @@ def contexto(request):
         from identidade.models import Vinculo
 
         principal = [_item("Início", "inicio:inicio", atual)]
+        if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR, Vinculo.Perfil.VENDEDOR):
+            principal.append(
+                _item("Funil", "comercial:funil", atual, ("comercial:negocio",))
+            )
+            principal.append(
+                _item("Atividades", "comercial:atividades", atual, ("comercial:atividade",))
+            )
+        if vinculo.perfil != Vinculo.Perfil.FINANCEIRO:
+            principal.append(
+                _item("Empresas", "comercial:empresas", atual, ("comercial:empresa", "comercial:pessoa"))
+            )
+        if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
+            principal.append(_item("Prospecção", "prospeccao:painel", atual, ("prospeccao:",)))
+        if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR, Vinculo.Perfil.MARKETING):
+            principal.append(_item("Marketing", "marketing:painel", atual, ("marketing:",)))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
             conta.append(_item("Equipe", "identidade:equipe", atual))
             conta.append(_item("Registro", "nucleo:registro", atual))
         if vinculo.perfil == Vinculo.Perfil.ADMIN:
-            conta.append(_item("Configurações", "identidade:configuracoes", atual))
+            conta.append(
+                _item("Configurações", "identidade:configuracoes", atual, ("comercial:config_", "prospeccao:conexao"))
+            )
 
     return {
         "nav": {

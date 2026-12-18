@@ -1,0 +1,31 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}{% if negocio %}Editar negócio{% else %}Novo negócio{% endif %} · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/negocio_form.js' %}" defer></script>{% endblock %}
+{% block cabeca %}{% if negocio %}Editar negócio{% else %}Novo negócio{% endif %}{% endblock %}
+{% block sub %}{% if negocio %}<p>{{ negocio.titulo }}</p>{% else %}<p>Uma oportunidade de venda para uma empresa já cadastrada</p>{% endif %}{% endblock %}
+{% block acoes %}
+  {% if negocio %}<a class="ps-botao secundario" href="{% url 'comercial:negocio' negocio.pk %}">Cancelar</a>
+  {% else %}<a class="ps-botao secundario" href="{% url 'comercial:empresa_nova' %}">Cadastrar empresa nova</a>{% endif %}
+{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    {% include "_campo.html" with campo=form.titulo %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.empresa %}
+      {% include "_campo.html" with campo=form.pessoa %}
+      {% if form.etapa %}{% include "_campo.html" with campo=form.etapa %}{% endif %}
+      {% if form.responsavel %}{% include "_campo.html" with campo=form.responsavel %}{% endif %}
+      {% include "_campo.html" with campo=form.valor %}
+      {% include "_campo.html" with campo=form.fechamento_previsto %}
+      {% include "_campo.html" with campo=form.origem %}
+    </div>
+    {% include "_campo.html" with campo=form.observacoes %}
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if negocio %}Salvar{% else %}Criar negócio{% endif %}</button></div>
+  </form>
+  {{ pessoas_por_empresa|json_script:"ps-pessoas" }}
+</section>
+{% endblock %}

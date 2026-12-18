@@ -1,0 +1,53 @@
+{% extends "app.html" %}
+{% block titulo %}Motivos de perda · Prospecsell{% endblock %}
+{% block cabeca %}Motivos de perda{% endblock %}
+{% block sub %}<p>A lista que aparece quando um negócio é marcado como perdido</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'identidade:configuracoes' %}">Voltar às configurações</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="motivos-titulo">
+    <h2 id="motivos-titulo">Motivos da conta</h2>
+    <div class="ps-rolagem">
+      <table class="ps-tabela empilha">
+        <thead><tr><th>Motivo</th><th>Situação</th><th class="fim">Ações</th></tr></thead>
+        <tbody>
+          {% for m in motivos %}
+          <tr{% if not m.ativo %} class="apagada"{% endif %}>
+            <td>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="renomear"><input type="hidden" name="motivo" value="{{ m.pk }}">
+                <div class="ps-linha-acoes comeco">
+                  <label class="ps-so-leitor" for="motivo-{{ m.pk }}">Nome do motivo</label>
+                  <input class="ps-entrada pequena" id="motivo-{{ m.pk }}" type="text" name="nome" value="{{ m.nome }}" maxlength="80">
+                  <button class="ps-botao secundario pequeno" type="submit">Renomear</button>
+                </div>
+              </form>
+            </td>
+            <td>{% if m.ativo %}<span class="ps-selo certo">Ativo</span>{% else %}<span class="ps-selo">Inativo</span>{% endif %}</td>
+            <td class="fim">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="motivo" value="{{ m.pk }}">
+                <input type="hidden" name="acao" value="{% if m.ativo %}desativar{% else %}ativar{% endif %}">
+                <button class="ps-botao secundario pequeno" type="submit">{% if m.ativo %}Desativar{% else %}Ativar{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="ps-ajuda">Motivo desativado some da lista de escolha e continua nos negócios que já o usaram.</p>
+  </section>
+
+  <section class="ps-cartao lilas" aria-labelledby="novo-titulo">
+    <h2 id="novo-titulo">Novo motivo</h2>
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "_campo.html" with campo=form.nome %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Criar motivo</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

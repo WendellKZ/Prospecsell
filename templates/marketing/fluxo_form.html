@@ -1,0 +1,24 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}{% if fluxo %}Editar fluxo{% else %}Novo fluxo{% endif %} · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/marketing_fluxo.js' %}" defer></script>{% endblock %}
+{% block cabeca %}{% if fluxo %}Editar fluxo{% else %}Novo fluxo{% endif %}{% endblock %}
+{% block sub %}<p>{% if fluxo %}{{ fluxo.nome }}{% else %}Primeiro o nome e o que faz o contato entrar. Os passos vêm em seguida.{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% if fluxo %}{% url 'marketing:fluxo' fluxo.pk %}{% else %}{% url 'marketing:fluxos' %}{% endif %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate data-fluxo>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.nome %}
+      {% include "_campo.html" with campo=form.gatilho %}
+    </div>
+    <div data-para="contato">{% include "_campo.html" with campo=form.origem %}</div>
+    <div data-para="etiqueta">{% include "_campo.html" with campo=form.etiqueta_nome %}</div>
+    <div data-para="segmento">{% include "_campo.html" with campo=form.segmento %}</div>
+    <datalist id="etiquetas-da-conta">{% for e in etiquetas %}<option value="{{ e.nome }}">{% endfor %}</datalist>
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if fluxo %}Salvar{% else %}Criar fluxo{% endif %}</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "app.html" %}
+{% block titulo %}Ajustes · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}Ajustes do marketing{% endblock %}
+{% block sub %}<p>Como os e-mails da conta {{ request.conta.nome }} saem</p>{% endblock %}
+{% block conteudo %}
+{% include "marketing/_abas.html" with aba_mkt="ajustes" %}
+<div class="ps-colunas">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.remetente_nome %}
+        {% include "_campo.html" with campo=form.responder_para %}
+      </div>
+      {% include "_campo.html" with campo=form.rodape %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.cor_botao %}
+        {% include "_campo.html" with campo=form.teto_diario %}
+      </div>
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
+    </form>
+  </section>
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="hoje-titulo">
+      <h2 id="hoje-titulo">Hoje</h2>
+      <div class="ps-uso">
+        <progress value="{{ hoje }}" max="{{ form.instance.teto_diario }}">{{ hoje }}</progress>
+        <span>{{ hoje }} de {{ form.instance.teto_diario }} e-mails do teto de hoje</span>
+      </div>
+    </section>
+    <section class="ps-cartao" aria-labelledby="regras-titulo">
+      <h2 id="regras-titulo">O que vale em todo envio</h2>
+      <ul class="ps-lista">
+        <li><strong>Link de descadastro</strong><span>Vai no rodapé de todo e-mail e no cabeçalho que os programas de e-mail usam para sair com um clique.</span></li>
+        <li><strong>Quem saiu ou voltou devolvido</strong><span>Não recebe, mesmo que entre de novo por planilha.</span></li>
+        <li><strong>Teto diário</strong><span>Protege a reputação do remetente. O que passa do teto sai no dia seguinte.</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

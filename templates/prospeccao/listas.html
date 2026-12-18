@@ -1,0 +1,53 @@
+{% extends "app.html" %}
+{% block titulo %}Listas da Speedio · Prospecsell{% endblock %}
+{% block cabeca %}Listas da Speedio{% endblock %}
+{% block sub %}<p>{% include "prospeccao/_situacao.html" %} · As listas que você montou na plataforma da Speedio</p>{% endblock %}
+{% block conteudo %}
+{% include "prospeccao/_abas.html" with aba_pro="listas" %}
+{% if not con.ativa %}{% include "prospeccao/_desligada.html" with admin=True %}{% else %}
+{% if erro %}<div class="ps-erros" role="alert"><p>Não deu para ler as listas agora: {{ erro }}</p></div>{% endif %}
+<section class="ps-cartao">
+  <form class="ps-filtros" method="get">
+    <div class="ps-campo larga">
+      <label for="busca">Buscar lista pelo nome</label>
+      <input class="ps-entrada" id="busca" type="search" name="q" value="{{ busca }}">
+    </div>
+    <button class="ps-botao secundario" type="submit">Buscar</button>
+    {% if busca %}<a class="ps-link" href="{% url 'prospeccao:listas' %}">Limpar busca</a>{% endif %}
+  </form>
+  {% if listas %}
+  <p>Trazer uma lista põe as empresas dela na fila, até 2.000 por leva. Segundo a documentação da Speedio, isso não gasta crédito de consulta.</p>
+  <ul class="ps-lista ps-listas-speedio">
+    {% for l in listas %}
+    <li>
+      <strong>{{ l.nome }}</strong>
+      <form class="ps-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="lista" value="{{ l.id }}"><input type="hidden" name="nome" value="{{ l.nome }}">
+        <div class="ps-grade-2">
+          <div class="ps-campo">
+            <label for="responsavel-{{ forloop.counter }}">{{ form.responsavel.label }}</label>
+            <select class="ps-selecao" id="responsavel-{{ forloop.counter }}" name="responsavel">
+              {% for valor, rotulo in form.responsavel.field.choices %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="ps-campo ps-caixa">
+            <input type="checkbox" name="criar_negocio" id="negocio-{{ forloop.counter }}">
+            <label for="negocio-{{ forloop.counter }}">{{ form.criar_negocio.label }}</label>
+          </div>
+        </div>
+        <div><button class="ps-botao secundario pequeno" type="submit">Trazer esta lista</button></div>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <nav class="ps-linha-acoes" aria-label="Páginas">
+    {% if pagina > 1 %}<a class="ps-botao secundario pequeno" href="?pagina={{ pagina|add:-1 }}{% if busca %}&amp;q={{ busca|urlencode }}{% endif %}">Página anterior</a>{% endif %}
+    <a class="ps-botao secundario pequeno" href="?pagina={{ pagina|add:1 }}{% if busca %}&amp;q={{ busca|urlencode }}{% endif %}">Próxima página</a>
+  </nav>
+  {% elif not erro %}
+  <p class="ps-vazio">{% if pagina > 1 %}Não há mais listas. <a class="ps-link" href="{% url 'prospeccao:listas' %}">Voltar ao começo</a>{% elif busca %}Nenhuma lista com esse nome.{% else %}Nenhuma lista encontrada na sua conta da Speedio. Monte uma lá e ela aparece aqui.{% endif %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

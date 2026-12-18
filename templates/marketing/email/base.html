@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ assunto }}</title>
+</head>
+<body style="margin:0;padding:0;background:#F2F1F6;">
+{% if pre_cabecalho %}<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{{ pre_cabecalho }}</div>{% endif %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F2F1F6;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:12px;">
+<tr><td style="padding:32px 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;color:#1F1B2E;font-size:16px;line-height:1.55;">
+{% for b in blocos %}{% if b.tipo == "titulo" %}
+<h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:bold;color:#1F1B2E;">{{ b.texto }}</h1>
+{% elif b.tipo == "texto" %}
+<p style="margin:0 0 16px 0;">{{ b.texto|linebreaksbr }}</p>
+{% elif b.tipo == "botao" %}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;"><tr><td style="background:{{ cor }};border-radius:10px;">
+<a href="{{ b.url }}" style="display:inline-block;padding:14px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:{{ cor_texto }};text-decoration:none;">{{ b.texto }}</a>
+</td></tr></table>
+{% elif b.tipo == "imagem" %}
+<p style="margin:0 0 16px 0;">{% if b.url %}<a href="{{ b.url }}">{% endif %}<img src="{{ b.src }}" alt="{{ b.alt }}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:8px;">{% if b.url %}</a>{% endif %}</p>
+{% elif b.tipo == "divisor" %}
+<hr style="border:0;border-top:1px solid #DDDAE8;margin:8px 0 24px 0;">
+{% endif %}{% endfor %}
+</td></tr>
+<tr><td style="padding:16px 32px 28px 32px;font-family:Arial,Helvetica,sans-serif;color:#6B6780;font-size:13px;line-height:1.5;border-top:1px solid #ECEAF3;">
+{{ rodape }}<br>
+Você recebe este e-mail de {{ remetente }}. <a href="{{ sair }}" style="color:#6B6780;text-decoration:underline;">Não quero mais receber</a>.
+</td></tr>
+</table>
+</td></tr>
+</table>
+{% if pixel %}<img src="{{ pixel }}" width="1" height="1" alt="" style="display:block;border:0;">{% endif %}
+</body>
+</html>

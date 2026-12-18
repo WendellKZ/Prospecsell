@@ -1,0 +1,14 @@
+{% autoescape off %}{% for b in blocos %}{% if b.tipo == "titulo" %}{{ b.texto|upper }}
+
+{% elif b.tipo == "texto" %}{{ b.texto }}
+
+{% elif b.tipo == "botao" %}{{ b.texto }}: {{ b.url }}
+
+{% elif b.tipo == "imagem" and b.alt %}[{{ b.alt }}]{% if b.url %} {{ b.url }}{% endif %}
+
+{% elif b.tipo == "divisor" %}----------
+
+{% endif %}{% endfor %}--
+{{ rodape }}
+Para não receber mais estes e-mails: {{ sair }}
+{% endautoescape %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Descadastro{% endblock %}
+{% block corpo %}
+<main class="ps-publico">
+  <section class="ps-cartao">
+    {% if exemplo %}
+    <h1>Link de descadastro</h1>
+    <p>Este é um e-mail de teste ou uma prévia. No envio de verdade, este link tira a pessoa da lista.</p>
+    {% elif feito %}
+    <h1>Pronto</h1>
+    <p>{{ email }} não recebe mais os e-mails de {{ conta.nome }}.</p>
+    {% else %}
+    <h1>Sair da lista</h1>
+    <p>Confirme para {{ email }} deixar de receber os e-mails de {{ conta.nome }}.</p>
+    <form method="post">
+      <button class="ps-botao" type="submit">Não quero mais receber</button>
+    </form>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

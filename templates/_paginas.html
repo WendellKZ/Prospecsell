@@ -1,0 +1,10 @@
+{% load ps %}
+{% if pagina.has_other_pages %}
+<nav class="ps-paginas" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} no total</span>
+  <div class="ps-acoes">
+    {% if pagina.has_previous %}<a class="ps-botao secundario pequeno" href="{% consulta pagina=pagina.previous_page_number %}">Anterior</a>{% endif %}
+    {% if pagina.has_next %}<a class="ps-botao secundario pequeno" href="{% consulta pagina=pagina.next_page_number %}">Próxima</a>{% endif %}
+  </div>
+</nav>
+{% endif %}

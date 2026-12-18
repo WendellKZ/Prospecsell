@@ -1,0 +1,38 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}{% if segmento %}Editar segmento{% else %}Novo segmento{% endif %} · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/marketing_segmento.js' %}" defer></script>{% endblock %}
+{% block cabeca %}{% if segmento %}Editar segmento{% else %}Novo segmento{% endif %}{% endblock %}
+{% block sub %}<p>{% if segmento %}{{ segmento.nome }}{% else %}Escolha as regras e veja quantos contatos entram antes de salvar.{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% if segmento %}{% url 'marketing:segmento' segmento.pk %}{% else %}{% url 'marketing:segmentos' %}{% endif %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" novalidate data-segmento data-contar="{% url 'marketing:segmento_contar' %}">
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% for erro in form.regras.errors %}<div class="ps-erros" role="alert"><p>{{ erro }}</p></div>{% endfor %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.nome %}
+        {% include "_campo.html" with campo=form.combinacao %}
+      </div>
+      {{ form.regras }}
+      <fieldset class="ps-regras">
+        <legend>Regras</legend>
+        <div data-regras></div>
+        <noscript><p class="ps-erro">Para montar as regras, ligue o JavaScript do navegador.</p></noscript>
+        <div><button class="ps-botao secundario pequeno" type="button" data-nova-regra>Incluir regra</button></div>
+      </fieldset>
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar segmento</button></div>
+    </form>
+    {{ definicoes|json_script:"ps-regras-definicoes" }}
+    {{ regras|json_script:"ps-regras-atuais" }}
+  </section>
+
+  <section class="ps-cartao girassol" aria-labelledby="contagem-titulo" aria-live="polite">
+    <h2 id="contagem-titulo">Quem entra agora</h2>
+    <p class="ps-contagem"><strong data-contagem-total>—</strong> <span>contatos cumprem as regras</span></p>
+    <p data-contagem-recebem>Sem regra, o segmento pega todos os contatos.</p>
+  </section>
+</div>
+{% endblock %}

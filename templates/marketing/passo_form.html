@@ -1,0 +1,18 @@
+{% extends "app.html" %}
+{% block titulo %}{{ tipo }} · {{ fluxo.nome }} · Prospecsell{% endblock %}
+{% block cabeca %}{% if passo %}Editar passo{% else %}Novo passo{% endif %}: {{ tipo }}{% endblock %}
+{% block sub %}<p>Fluxo {{ fluxo.nome }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:fluxo' fluxo.pk %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+    </div>
+    <datalist id="etiquetas-da-conta">{% for e in etiquetas %}<option value="{{ e.nome }}">{% endfor %}</datalist>
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar passo</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+<section class="ps-cartao lilas ps-previa-caixa" aria-labelledby="previa-titulo">
+  <h2 id="previa-titulo">Prévia</h2>
+  <iframe class="ps-previa" name="ps-previa" title="Prévia do e-mail" sandbox></iframe>
+  <form method="post" action="{% url 'marketing:email_previa_do_editor' %}" target="ps-previa" data-previa hidden>
+    {% csrf_token %}
+    <input type="hidden" name="assunto"><input type="hidden" name="pre_cabecalho"><input type="hidden" name="blocos">
+  </form>
+</section>

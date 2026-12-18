@@ -1,0 +1,34 @@
+{% extends "app.html" %}
+{% block titulo %}Atividades por vendedor · Prospecsell{% endblock %}
+{% block cabeca %}Atividades por vendedor{% endblock %}
+{% block sub %}<p>{{ total }} {% if total == 1 %}atividade feita{% else %}atividades feitas{% endif %} desde {{ desde|date:"d/m/Y" }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'comercial:atividades' %}">Voltar às atividades</a>{% endblock %}
+{% block conteudo %}
+<nav class="ps-abas" aria-label="Período">
+  {% for n, rotulo in periodos %}
+  <a href="?dias={{ n }}"{% if n == dias %} aria-current="page"{% endif %}>Últimos {{ rotulo }}</a>
+  {% endfor %}
+</nav>
+
+<section class="ps-cartao">
+  <div class="ps-rolagem">
+    <table class="ps-tabela">
+      <thead>
+        <tr><th>Pessoa</th>{% for chave, rotulo in tipos %}<th>{{ rotulo }}</th>{% endfor %}<th>Feitas</th><th>Pendentes</th><th>Atrasadas</th></tr>
+      </thead>
+      <tbody>
+        {% for linha in linhas %}
+        <tr>
+          <td class="nome"><a class="ps-link" href="{% url 'comercial:atividades' %}?vista=feitas&amp;quem={{ linha.pessoa.pk }}">{{ linha.pessoa.nome }}</a></td>
+          {% for n in linha.por_tipo %}<td>{{ n }}</td>{% endfor %}
+          <td class="nome">{{ linha.total }}</td>
+          <td>{{ linha.pendentes }}</td>
+          <td>{% if linha.atrasadas %}<span class="ps-selo alerta">{{ linha.atrasadas }}</span>{% else %}0{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="ps-ajuda">Feitas conta as atividades concluídas no período. Pendentes e atrasadas são as de agora.</p>
+</section>
+{% endblock %}

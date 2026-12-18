@@ -1,0 +1,76 @@
+{% extends "app.html" %}
+{% load ps %}
+{% block titulo %}Contatos · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}Contatos{% endblock %}
+{% block sub %}<p>Quem recebe a comunicação de marketing</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'marketing:contatos_importar' %}">Importar planilha</a>
+  <a class="ps-botao" href="{% url 'marketing:contato_novo' %}">Novo contato</a>
+{% endblock %}
+{% block conteudo %}
+{% include "marketing/_abas.html" with aba_mkt="contatos" %}
+
+{% if fora %}
+<section class="ps-cartao lilas" aria-labelledby="fora-titulo">
+  <div class="ps-cartao-cabeca">
+    <h2 id="fora-titulo">{{ fora }} {% if fora == 1 %}pessoa do cadastro ainda não é contato{% else %}pessoas do cadastro ainda não são contatos{% endif %}</h2>
+    <a class="ps-botao escuro pequeno" href="{% url 'marketing:contatos_do_cadastro' %}">Trazer do cadastro</a>
+  </div>
+</section>
+{% endif %}
+
+<section class="ps-cartao">
+  <form class="ps-filtros" method="get">
+    <input type="hidden" name="aba" value="{{ aba }}">
+    <div class="ps-campo larga">
+      <label for="busca">Buscar</label>
+      <input class="ps-entrada" id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome, e-mail ou empresa">
+    </div>
+    {% if etiquetas %}
+    <div class="ps-campo">
+      <label for="etiqueta">Etiqueta</label>
+      <select class="ps-selecao" id="etiqueta" name="etiqueta">
+        <option value="">Todas</option>
+        {% for e in etiquetas %}<option value="{{ e.pk }}"{% if e.pk == etiqueta %} selected{% endif %}>{{ e.nome }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <button class="ps-botao secundario" type="submit">Filtrar</button>
+    {% if busca or etiqueta %}<a class="ps-link" href="{% url 'marketing:contatos' %}?aba={{ aba }}">Limpar filtros</a>{% endif %}
+  </form>
+
+  <nav class="ps-abas" aria-label="Situação">
+    {% for a in abas %}
+    <a href="{% consulta aba=a.chave pagina='' %}"{% if a.ativa %} aria-current="page"{% endif %}>{{ a.rotulo }} <span>{{ a.quantos }}</span></a>
+    {% endfor %}
+  </nav>
+
+  {% if pagina.object_list %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Contato</th><th>Empresa</th><th>Etiquetas</th><th>Origem</th><th>Situação</th></tr></thead>
+      <tbody>
+        {% for c in pagina %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'marketing:contato' c.pk %}">{{ c.nome|default:c.email }}</a>{% if c.nome %}<span class="menor">{{ c.email }}</span>{% endif %}</td>
+          <td>{{ c.empresa_nome|default:"—" }}{% if c.cargo %}<span class="menor">{{ c.cargo }}</span>{% endif %}</td>
+          <td><span class="ps-etiquetas">{% for m in c.marcacoes.all %}<span class="ps-selo">{{ m.etiqueta.nome }}</span>{% empty %}—{% endfor %}</span></td>
+          <td>{{ c.get_origem_display }}</td>
+          <td>{% include "marketing/_situacao_contato.html" with contato=c %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginas.html" %}
+  <div class="ps-linha-acoes">
+    <a class="ps-link" href="{% url 'marketing:contatos_devolvidos' %}">Informar e-mails devolvidos</a>
+    <form method="post" action="{% url 'marketing:contatos_exportar' %}{% consulta pagina='' %}">
+      {% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">Exportar esta lista (CSV)</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="ps-vazio">{% if busca or etiqueta %}Nenhum contato com esse filtro.{% else %}Nenhum contato aqui ainda. Cadastre, importe uma planilha ou traga as pessoas do cadastro.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

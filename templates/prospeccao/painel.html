@@ -1,0 +1,80 @@
+{% extends "app.html" %}
+{% block titulo %}Prospecção · Prospecsell{% endblock %}
+{% block cabeca %}Prospecção{% endblock %}
+{% block sub %}<p>{% include "prospeccao/_situacao.html" %} · Empresas e decisores trazidos da Speedio para o cadastro</p>{% endblock %}
+{% block acoes %}{% if admin %}<a class="ps-botao secundario" href="{% url 'prospeccao:conexao' %}">Conexão e teto</a>{% endif %}{% endblock %}
+{% block conteudo %}
+{% include "prospeccao/_abas.html" with aba_pro="painel" %}
+{% if not con.ativa %}{% include "prospeccao/_desligada.html" %}{% endif %}
+
+<section class="ps-blocos" aria-label="Uso do mês">
+  <div class="ps-bloco indigo"><span>Consultas no mês</span><strong>{{ uso.usadas }}</strong><small>de {{ uso.teto }} do teto</small></div>
+  <div class="ps-bloco girassol"><span>Ainda cabem</span><strong>{{ uso.restam }}</strong><small>consultas por CNPJ neste mês</small></div>
+  <div class="ps-bloco branco"><span>Na fila</span><strong>{{ fila }}</strong><small>{% if fila == 1 %}empresa esperando{% else %}empresas esperando{% endif %}</small></div>
+</section>
+
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="pedir-titulo">
+    <h2 id="pedir-titulo">Buscar empresas por CNPJ</h2>
+    <p>Cada CNPJ vira uma empresa no cadastro, ou completa a que já existe: só os campos vazios são preenchidos. Decisor com e-mail entra como pessoa da empresa.</p>
+    <form class="ps-form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% include "_campo.html" with campo=form.cnpjs %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.planilha %}
+        {% include "_campo.html" with campo=form.nome %}
+        {% include "_campo.html" with campo=form.responsavel %}
+      </div>
+      {% include "_caixa.html" with campo=form.criar_negocio %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit"{% if not con.ativa %} disabled{% endif %}>Pôr na fila</button></div>
+    </form>
+  </section>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="credito-titulo">
+      <h2 id="credito-titulo">Sobre os créditos</h2>
+      <ul class="ps-lista">
+        <li><strong>Consulta por CNPJ</strong><span>Pode gastar um crédito da sua conta na Speedio. Por isso conta para o teto do mês.</span></li>
+        <li><strong>Lista montada na Speedio</strong><span>Trazer as empresas de uma lista de lá não gasta crédito de consulta, segundo a documentação dela.</span></li>
+        <li><strong>Quem já foi consultado</strong><span>Fica de fora das levas novas. Para atualizar uma empresa, use o botão na página dela.</span></li>
+      </ul>
+    </section>
+    {% if fila and con.ativa %}
+    <section class="ps-cartao" aria-labelledby="fila-titulo">
+      <h2 id="fila-titulo">Fila</h2>
+      <p>A fila anda sozinha com o agendador, 20 empresas por vez. No seu computador, chame por aqui.</p>
+      <form method="post" action="{% url 'prospeccao:fila' %}">
+        {% csrf_token %}<button class="ps-botao escuro pequeno" type="submit">Andar a fila agora</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+
+<section class="ps-cartao" aria-labelledby="levas-titulo">
+  <h2 id="levas-titulo">Últimas levas</h2>
+  {% if lotes %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Leva</th><th>Empresas</th><th>Feitas</th><th>Novas</th><th>Pessoas</th><th>Na fila</th><th>Sem resultado</th></tr></thead>
+      <tbody>
+        {% for l in lotes %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'prospeccao:lote' l.pk %}">{{ l.nome }}</a><span class="menor">{{ l.get_origem_display }} · {{ l.criado_em|date:"d/m/Y" }}{% if l.criado_por %} · {{ l.criado_por.primeiro_nome }}{% endif %}</span></td>
+          <td data-rotulo="Empresas">{{ l.numeros.total|default:0 }}</td>
+          <td data-rotulo="Feitas" class="nome">{{ l.numeros.feitas|default:0 }}</td>
+          <td data-rotulo="Novas">{{ l.numeros.novas|default:0 }}</td>
+          <td data-rotulo="Pessoas">{{ l.numeros.pessoas|default:0 }}</td>
+          <td data-rotulo="Na fila">{{ l.numeros.fila|default:0 }}</td>
+          <td data-rotulo="Sem resultado">{{ l.numeros.nao_achou|default:0|add:l.numeros.falharam }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="ps-vazio">Nenhuma leva ainda. Cole os CNPJs ou traga uma lista montada na Speedio.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}E-mail do fluxo · {{ fluxo.nome }} · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/marketing_email.js' %}" defer></script>{% endblock %}
+{% block cabeca %}{% if passo %}Editar e-mail do fluxo{% else %}Novo e-mail do fluxo{% endif %}{% endblock %}
+{% block sub %}<p>Fluxo {{ fluxo.nome }}. O e-mail sai para cada contato quando ele chega a este passo.</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:fluxo' fluxo.pk %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-editor">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" novalidate data-email>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% for erro in form.blocos.errors %}<div class="ps-erros" role="alert"><p>{{ erro }}</p></div>{% endfor %}
+      {% include "_campo.html" with campo=form.assunto %}
+      {% include "_campo.html" with campo=form.pre_cabecalho %}
+      {% include "marketing/_editor_blocos.html" %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar e-mail</button></div>
+    </form>
+    {{ blocos|json_script:"ps-blocos-atuais" }}
+  </section>
+
+  {% include "marketing/_previa_editor.html" %}
+</div>
+{% endblock %}

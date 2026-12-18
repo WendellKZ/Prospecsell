@@ -1,0 +1,40 @@
+{% extends "app.html" %}
+{% block titulo %}Pessoas · Prospecsell{% endblock %}
+{% block cabeca %}Empresas{% endblock %}
+{% block sub %}<p>Com quem se fala em cada empresa</p>{% endblock %}
+{% block acoes %}<a class="ps-botao" href="{% url 'comercial:empresa_nova' %}">Nova empresa</a>{% endblock %}
+{% block conteudo %}
+{% include "comercial/_abas_cadastro.html" with aba_cadastro="pessoas" %}
+
+<section class="ps-cartao">
+  <form class="ps-filtros" method="get">
+    <div class="ps-campo larga">
+      <label for="busca">Buscar</label>
+      <input class="ps-entrada" id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome, e-mail, cargo ou empresa">
+    </div>
+    <button class="ps-botao secundario" type="submit">Buscar</button>
+    {% if busca %}<a class="ps-link" href="{% url 'comercial:pessoas' %}">Limpar busca</a>{% endif %}
+  </form>
+
+  {% if pagina.object_list %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Pessoa</th><th>Empresa</th><th>E-mail</th><th>Telefone</th></tr></thead>
+      <tbody>
+        {% for p in pagina %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'comercial:pessoa_editar' p.pk %}">{{ p.nome }}</a>{% if p.cargo %}<span class="menor">{{ p.cargo }}</span>{% endif %}</td>
+          <td><a class="ps-link" href="{% url 'comercial:empresa' p.empresa_id %}">{{ p.empresa.nome }}</a></td>
+          <td>{{ p.email|default:"—" }}</td>
+          <td>{{ p.telefone|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginas.html" %}
+  {% else %}
+  <p class="ps-vazio">{% if busca %}Nenhuma pessoa com essa busca.{% else %}Nenhuma pessoa cadastrada. As pessoas entram pela página de cada empresa.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

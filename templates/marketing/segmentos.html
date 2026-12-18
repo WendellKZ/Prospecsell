@@ -1,0 +1,29 @@
+{% extends "app.html" %}
+{% block titulo %}Segmentos · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}Segmentos{% endblock %}
+{% block sub %}<p>Grupos de contatos escolhidos por regras. A lista se atualiza sozinha.</p>{% endblock %}
+{% block acoes %}<a class="ps-botao" href="{% url 'marketing:segmento_novo' %}">Novo segmento</a>{% endblock %}
+{% block conteudo %}
+{% include "marketing/_abas.html" with aba_mkt="segmentos" %}
+<section class="ps-cartao">
+  {% if segmentos %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Segmento</th><th>Regras</th><th>Contatos</th><th>E-mails</th></tr></thead>
+      <tbody>
+        {% for s in segmentos %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'marketing:segmento' s.pk %}">{{ s.nome }}</a></td>
+          <td>{% if s.frases %}{{ s.frases|join:"; " }}<span class="menor">{{ s.get_combinacao_display }}</span>{% else %}Sem regra: todos os contatos{% endif %}</td>
+          <td data-rotulo="Contatos" class="nome">{{ s.quantos }}</td>
+          <td data-rotulo="E-mails">{{ s.emails }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="ps-vazio">Nenhum segmento ainda. Crie um para enviar e-mail só a quem interessa: por etiqueta, origem, setor da empresa ou pelo que a pessoa abriu.</p>
+  {% endif %}
+</section>
+{% endblock %}

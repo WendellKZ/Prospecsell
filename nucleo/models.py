@@ -18,6 +18,9 @@ class Registro(DaConta):
         REATIVOU = "reativou", "Pessoa reativada"
         CONTA_EDITADA = "conta_editada", "Dados da conta alterados"
         EXPORTOU = "exportou", "Dados exportados"
+        CONFIG = "config", "Configuração alterada"
+        EXCLUIU = "excluiu", "Exclusão"
+        MARKETING = "marketing", "Marketing"
         PLATAFORMA = "plataforma", "Ação da plataforma"
 
     quem = models.ForeignKey(

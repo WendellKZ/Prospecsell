@@ -1,0 +1,5 @@
+<section class="ps-cartao girassol" aria-labelledby="ligar-titulo">
+  <h2 id="ligar-titulo">{% if con.situacao == "erro" %}A conexão com a Speedio precisa ser refeita{% else %}Ligue a Speedio para começar{% endif %}</h2>
+  <p>{% if con.situacao == "erro" %}{{ con.ultimo_erro }}{% else %}A Speedio traz os dados da empresa pelo CNPJ e os decisores. A conta usa os tokens gerados no painel da própria Speedio.{% endif %}</p>
+  {% if admin %}<div><a class="ps-botao escuro pequeno" href="{% url 'prospeccao:conexao' %}">Abrir a conexão</a></div>{% else %}<p>Peça ao administrador da conta para ligar em Configurações › Speedio.</p>{% endif %}
+</section>

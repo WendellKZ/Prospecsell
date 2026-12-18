@@ -1,0 +1,5 @@
+<div class="ps-campo ps-caixa">
+  {{ campo }}
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  {% if campo.help_text %}<p class="ps-ajuda">{{ campo.help_text }}</p>{% endif %}
+</div>

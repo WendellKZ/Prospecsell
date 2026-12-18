@@ -1,0 +1,15 @@
+{% extends "app.html" %}
+{% block titulo %}E-mails devolvidos · Prospecsell{% endblock %}
+{% block cabeca %}E-mails devolvidos{% endblock %}
+{% block sub %}<p>Cole os endereços que o provedor de e-mail avisou que não existem ou recusam mensagens.</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:contatos' %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    {% include "_campo.html" with campo=form.enderecos %}
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">Marcar como devolvidos</button></div>
+  </form>
+</section>
+{% endblock %}

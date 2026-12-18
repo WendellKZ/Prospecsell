@@ -1,0 +1,74 @@
+{% extends "app.html" %}
+{% block titulo %}Speedio · Configurações · Prospecsell{% endblock %}
+{% block cabeca %}Speedio{% endblock %}
+{% block sub %}<p>{% include "prospeccao/_situacao.html" %}{% if con.conectada_em %} · ligada em {{ con.conectada_em|date:"d/m/Y" }}{% if con.conectada_por %} por {{ con.conectada_por.nome|default:con.conectada_por.email }}{% endif %}{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'identidade:configuracoes' %}">Voltar às configurações</a>{% endblock %}
+{% block conteudo %}
+{% if con.situacao == "erro" %}<div class="ps-erros" role="alert"><p>{{ con.ultimo_erro }}</p></div>{% endif %}
+{% if sem_chave %}
+<section class="ps-cartao girassol" aria-labelledby="chave-titulo">
+  <h2 id="chave-titulo">Falta a chave do sistema</h2>
+  <p>Os tokens da Speedio são guardados cifrados, e a chave vem do <strong>PS_SECRET_KEY</strong> do arquivo .env. Hoje o sistema está com a chave de desenvolvimento, que fica no código e não protege nada. Gere uma chave, ponha no .env e reinicie o sistema. Depois disso, não troque a chave: os tokens guardados deixariam de abrir.</p>
+  <pre class="ps-comando">python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"</pre>
+</section>
+{% endif %}
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="tokens-titulo">
+      <h2 id="tokens-titulo">{% if con.situacao == "desligada" %}Ligar a conta{% else %}Trocar os tokens{% endif %}</h2>
+      <ol class="ps-lista numerada">
+        <li><span>Entre na Speedio e abra o painel de administração da sua conta.</span></li>
+        <li><span>Gere o token de integração. Ela mostra dois: o token e o de renovação.</span></li>
+        <li><span>Cole os dois aqui. Eles ficam cifrados e não aparecem mais na tela.</span></li>
+      </ol>
+      <form class="ps-form" method="post" novalidate autocomplete="off">
+        {% csrf_token %}<input type="hidden" name="acao" value="conectar">
+        {% include "_erros.html" with form=conectar %}
+        {% include "_campo.html" with campo=conectar.token %}
+        {% include "_campo.html" with campo=conectar.renovacao %}
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if con.situacao == "desligada" %}Ligar a Speedio{% else %}Guardar os tokens novos{% endif %}</button></div>
+      </form>
+    </section>
+
+    {% if con.situacao != "desligada" %}
+    <section class="ps-cartao vermelho" aria-labelledby="desligar-titulo">
+      <h2 id="desligar-titulo">Desligar</h2>
+      <p>Apaga os tokens daqui. O que já veio da Speedio continua no cadastro.</p>
+      <form method="post" data-confirmar="Desligar a Speedio desta conta?">
+        {% csrf_token %}<input type="hidden" name="acao" value="desligar">
+        <button class="ps-botao perigo pequeno" type="submit">Desligar a Speedio</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="uso-titulo">
+      <h2 id="uso-titulo">Uso do mês</h2>
+      <div class="ps-uso">
+        <progress value="{{ uso.usadas }}" max="{{ uso.teto }}">{{ uso.usadas }}</progress>
+        <span>{{ uso.usadas }} de {{ uso.teto }} consultas por CNPJ</span>
+      </div>
+      {% if con.situacao != "desligada" %}
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="acao" value="testar">
+        <button class="ps-botao escuro pequeno" type="submit">Testar a conexão</button>
+      </form>
+      <p>O teste lê as suas listas da Speedio e não gasta crédito.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="opcoes-titulo">
+      <h2 id="opcoes-titulo">Opções</h2>
+      <form class="ps-form" method="post" novalidate>
+        {% csrf_token %}<input type="hidden" name="acao" value="opcoes">
+        {% include "_erros.html" with form=opcoes %}
+        {% include "_campo.html" with campo=opcoes.teto_mensal %}
+        {% include "_caixa.html" with campo=opcoes.ao_cadastrar %}
+        {% include "_caixa.html" with campo=opcoes.decisores_no_marketing %}
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar opções</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

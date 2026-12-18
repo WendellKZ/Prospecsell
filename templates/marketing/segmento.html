@@ -1,0 +1,65 @@
+{% extends "app.html" %}
+{% block titulo %}{{ segmento.nome }} · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}{{ segmento.nome }}{% endblock %}
+{% block sub %}<p>{{ total }} {% if total == 1 %}contato{% else %}contatos{% endif %} agora · {{ recebem }} podem receber</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'marketing:segmentos' %}">Voltar aos segmentos</a>
+  <a class="ps-botao secundario" href="{% url 'marketing:segmento_editar' segmento.pk %}">Editar</a>
+{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="contatos-titulo">
+    <h2 id="contatos-titulo">Contatos</h2>
+    {% if pagina.object_list %}
+    <div class="ps-rolagem">
+      <table class="ps-tabela empilha">
+        <thead><tr><th>Contato</th><th>Empresa</th><th>Situação</th></tr></thead>
+        <tbody>
+          {% for c in pagina %}
+          <tr>
+            <td><a class="ps-link nome" href="{% url 'marketing:contato' c.pk %}">{{ c.nome|default:c.email }}</a>{% if c.nome %}<span class="menor">{{ c.email }}</span>{% endif %}</td>
+            <td>{{ c.empresa_nome|default:"—" }}</td>
+            <td>{% include "marketing/_situacao_contato.html" with contato=c %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_paginas.html" %}
+    {% else %}
+    <p class="ps-vazio">Nenhum contato cumpre as regras agora.</p>
+    {% endif %}
+  </section>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="regras-titulo">
+      <h2 id="regras-titulo">Regras</h2>
+      {% if frases %}
+      <p>{{ segmento.get_combinacao_display }}:</p>
+      <ul class="ps-lista">{% for frase in frases %}<li><strong>{{ frase }}</strong></li>{% endfor %}</ul>
+      {% else %}
+      <p>Sem regra: o segmento pega todos os contatos.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="emails-titulo">
+      <h2 id="emails-titulo">E-mails para este segmento</h2>
+      {% if emails %}
+      <ul class="ps-lista">
+        {% for c in emails %}<li><a class="ps-link" href="{% url 'marketing:email' c.pk %}">{{ c.nome }}</a><span>{{ c.get_situacao_display }}</span></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="ps-vazio">Nenhum e-mail usa este segmento ainda.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga só o segmento. Os contatos ficam.</p>
+      <form method="post" action="{% url 'marketing:segmento_excluir' segmento.pk %}" data-confirmar="Excluir o segmento {{ segmento.nome }}?">
+        {% csrf_token %}<button class="ps-botao perigo pequeno" type="submit">Excluir o segmento</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

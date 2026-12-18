@@ -1,0 +1,37 @@
+{% extends "app.html" %}
+{% block titulo %}Funis e etapas · Prospecsell{% endblock %}
+{% block cabeca %}Funis e etapas{% endblock %}
+{% block sub %}<p>Cada funil tem as suas etapas: venda nova, renovação, pós-venda</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'identidade:configuracoes' %}">Voltar às configurações</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="funis-titulo">
+    <h2 id="funis-titulo">Funis da conta</h2>
+    <div class="ps-rolagem">
+      <table class="ps-tabela empilha">
+        <thead><tr><th>Funil</th><th>Etapas</th><th>Negócios em andamento</th><th>Situação</th></tr></thead>
+        <tbody>
+          {% for f in funis %}
+          <tr>
+            <td><a class="ps-link nome" href="{% url 'comercial:config_funil' f.pk %}">{{ f.nome }}</a></td>
+            <td data-rotulo="Etapas">{{ f.n_etapas }}</td>
+            <td data-rotulo="Negócios em andamento">{{ f.n_abertos }}</td>
+            <td>{% if f.ativo %}<span class="ps-selo certo">Ativo</span>{% else %}<span class="ps-selo">Inativo</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ps-cartao lilas" aria-labelledby="novo-titulo">
+    <h2 id="novo-titulo">Novo funil</h2>
+    <p>Nasce com as seis etapas de partida. Depois é só renomear, tirar ou acrescentar.</p>
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "_campo.html" with campo=form.nome %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Criar funil</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -15,7 +15,131 @@ Produto próprio, escrito do zero a partir da especificação do projeto.
 - **Painel da plataforma** (`/bastidores/`), só para a equipe do Prospecsell: criar, ajustar, suspender e excluir contas.
 - **Identidade visual própria** ("Bloco de cor"): índigo, girassol e coral, fonte Plus Jakarta Sans.
 
-As próximas fases estão na especificação: empresas, pessoas, negócios e funis; atividades; Speedio; páginas com IA; marketing.
+## Fase 2: empresas, pessoas, negócios e funis
+
+- **Empresas e pessoas**: cadastro com busca, CNPJ validado (numérico e alfanumérico) e único dentro da conta.
+- **Negócios**: valor, fechamento previsto, origem, pessoa principal e responsável; ganhar marca a empresa
+  como cliente, perder pede o motivo, congelar tira do quadro; tudo fica no histórico do negócio.
+- **Funil em quadro**: arrastar o cartão muda a etapa. Se a etapa exige um campo que falta, o cartão fica
+  na coluna e a tela diz o que falta. Negócio além do prazo da etapa ganha o selo de parado.
+- **Carteira**: o vendedor vê só as empresas e os negócios dele; gestor e administrador veem tudo.
+  Marketing vê empresas e pessoas, sem o funil; no contato, vê só os negócios daquela pessoa.
+- **Configuração** (administrador): vários funis, etapas com chance, prazo, roteiro e campos exigidos, e a
+  lista de motivos de perda. Toda conta nova nasce com um funil de seis etapas.
+
+## Fase 3: atividades
+
+- **Atividades**: ligação, reunião, visita, e-mail, mensagem e tarefa, com dia, hora, duração e responsável,
+  ligadas à empresa e, se for o caso, ao negócio e à pessoa.
+- **Agenda** em lista (para hoje, atrasadas e próximas), por dia e por semana, mais a lista das feitas.
+- **Concluir** guarda o resultado e oferece marcar a próxima atividade.
+- **Sem próxima atividade**: negócio aberto sem passo marcado aparece no quadro, no início e na página dele.
+- **Atividades exigidas pela etapa**: a etapa pode pedir, por exemplo, uma reunião feita antes de avançar.
+- **Atividades por vendedor**: a gestão vê o que cada pessoa fez no período.
+- **Resumo do dia por e-mail**: `python manage.py resumo_diario` (ver abaixo).
+
+A próxima fase da especificação são as páginas com IA.
+
+## Marketing: contatos, segmentos, e-mails e fluxos
+
+Abre para o administrador, o gestor e o perfil Marketing, no item **Marketing** da barra lateral.
+
+- **Contatos**: e-mail único por conta, com origem, etiquetas e linha do tempo (entrada, base legal,
+  e-mails enviados, aberturas, cliques, saída, passagem ao funil). Entram pelo cadastro manual, por
+  planilha CSV ou vindo das pessoas do cadastro comercial ("Trazer do cadastro"). O contato se liga à
+  pessoa do cadastro pelo e-mail.
+- **LGPD**: base legal obrigatória em todo contato, descadastro pelo link do e-mail e pelo cabeçalho que
+  os programas de e-mail usam (um clique), arquivo com os dados do titular, exclusão do contato e
+  registro de quem exportou. Quem saiu ou voltou devolvido fica bloqueado por um resumo do endereço
+  (sem guardar o e-mail): não volta a receber nem por planilha nova.
+- **Segmentos**: regras combinadas (etiqueta, origem, base legal, cargo, domínio, quem abriu ou clicou,
+  setor, porte, estado e situação da empresa, negócio aberto). A tela mostra a contagem antes de salvar.
+- **E-mails**: montados em blocos (título, texto, botão, imagem, divisória), com a prévia ao lado, os
+  dados do contato no texto (`{primeiro_nome}`, `{nome}`, `{empresa}`), teste para o próprio usuário e
+  envio para um segmento ou para todos. O que passa do **teto diário** fica na fila.
+- **Resultado**: entregues, abertura (estimativa), clique, saídas, devolvidos e, por e-mail, quantos
+  **negócios e quanto em vendas** vieram de quem abriu (negócio criado até 90 dias depois da abertura).
+- **Passar ao funil**: cria o negócio com origem "Campanha de marketing" (e a empresa e a pessoa, se
+  faltarem) e avisa o vendedor por e-mail.
+- **Painel**: contatos, entregas, funil de marketing (da base à venda) e de onde vêm os contatos.
+
+### Fila de e-mails
+
+Ao enviar, até 200 e-mails saem na hora; o resto (e o que passou do teto do dia) fica na fila. No seu
+computador, use o botão **Enviar a fila agora** do painel ou:
+
+```
+python manage.py marketing_fila
+```
+
+Em produção, agende esse comando para rodar a cada poucos minutos. Sem servidor de e-mail no `.env`, os
+e-mails aparecem no terminal em vez de sair de verdade. Os links dos e-mails usam o `PS_URL_BASE`.
+
+### Fluxos de automação (parte 2)
+
+Na aba **Fluxos**. Um fluxo tem um começo e uma fila de passos que cada contato percorre sozinho, uma vez.
+
+- **Começo**: contato entrou na base (por qualquer origem ou por uma só), recebeu uma etiqueta, ou está
+  num segmento. Só entra quem pode receber e-mail.
+- **Passos**: enviar e-mail (mesmo editor em blocos), esperar dias, condição (abriu, clicou, tem etiqueta,
+  pontos, sem negócio aberto: quem não cumpre sai do fluxo), pôr e tirar etiqueta, pontuar, passar ao
+  funil e avisar alguém da equipe por e-mail.
+- **Boas-vindas pronto**: o botão "Criar boas-vindas (3 e-mails)" monta um rascunho com três e-mails e as
+  esperas, para revisar e ligar. O `semear` deixa um ligado, que começa quando um contato é cadastrado à mão.
+- **Pontuação**: cada contato tem de 0 a 100 pontos, que mudam pelos passos "Pontuar" e servem de regra
+  de segmento e de condição.
+- Para mudar os passos, pause o fluxo. Quem sai da lista ou volta devolvido sai do fluxo. Os e-mails dos
+  fluxos respeitam o mesmo teto diário e têm os mesmos números (entregues, abertura, clique, negócios).
+- Os fluxos andam junto com a fila: `python manage.py marketing_fila` (agendado em produção) ou o botão
+  **Andar os fluxos e a fila agora** do painel. Quem entra pela tela recebe o primeiro passo na hora.
+- No seu computador (`PS_DEBUG=1`), a página do fluxo tem o botão **Adiantar as esperas**, para ver os
+  próximos e-mails sem esperar os dias.
+
+### O que ainda não tem no Marketing
+
+Pontuação automática por perfil e por interesse (hoje os pontos mudam só pelos fluxos), teste de assunto,
+rastreio de visitas do site, pop-ups e botão de WhatsApp. E dependem de decisão: o **provedor de e-mail em
+massa** e o domínio do remetente (hoje todo e-mail sai pelo servidor do `.env`, com o nome do remetente
+da conta), o aviso automático de e-mail devolvido pelo provedor (hoje: recusa na hora do envio e lista
+colada) e o envio por WhatsApp (por isso o fluxo ainda não tem o passo "enviar WhatsApp").
+
+## Prospecção: Speedio
+
+Item **Prospecção** da barra lateral (administrador e gestor) e cartão **Speedio** na página de cada
+empresa. Escrito a partir da documentação pública da API da Speedio (Atlas, v4).
+
+- **Conexão** (Configurações › Integrações › Speedio, só o administrador): cole o token e o token de
+  renovação gerados no painel da Speedio. Ficam cifrados no banco e não voltam para a tela. O sistema
+  renova o token sozinho (ele vale uma hora; o de renovação só serve uma vez, e o par novo é gravado na
+  hora). **Antes, defina o `PS_SECRET_KEY` no `.env`**: com a chave de desenvolvimento o sistema se recusa
+  a guardar os tokens. Depois não troque essa chave, ou a conexão precisa ser refeita.
+- **Enriquecer agora**, na página da empresa: busca pelo CNPJ e preenche só os campos vazios (razão
+  social, setor, cidade, UF, telefone). O resto (CNAE, natureza jurídica, faturamento estimado, sócios,
+  decisores, telefones e e-mails) fica na ficha da Speedio. Decisor com e-mail vira pessoa da empresa.
+- **Por CNPJ**: cole a lista ou envie uma planilha CSV (CNPJ em qualquer coluna, até 2.000 por leva).
+  Cada CNPJ vira empresa nova ou completa a que já existe. Opcional: responsável pelas empresas novas e
+  um negócio de prospecção para cada uma.
+- **Listas da Speedio**: traz as empresas de uma lista montada na plataforma dela. Segundo a
+  documentação, isso não gasta crédito de consulta.
+- **Teto do mês**: cada consulta por CNPJ conta (pode gastar um crédito lá). Chegou ao teto, a fila
+  espera o mês seguinte. O teto e as opções ficam na tela da conexão: consultar sozinho toda empresa
+  cadastrada com CNPJ, e criar o contato de Marketing dos decisores (legítimo interesse; confirme com o
+  jurídico antes de ligar).
+- **Fila**: 20 empresas por passagem. Anda com `python manage.py speedio_fila` ou pelo botão da tela.
+
+**Não foi testado contra a API de verdade**: os testes usam uma API simulada, montada pela documentação.
+Dois pontos em que a documentação é vaga e podem pedir ajuste no primeiro uso real: o formato da lista
+de listas (o código de cada lista) e o tamanho da página das empresas de uma lista. O cliente
+(`prospeccao/speedio.py`) aceita as variações mais prováveis.
+
+### Um comando para o agendador
+
+```
+python manage.py rotina
+```
+
+Anda os fluxos de marketing, envia a fila de e-mails e anda a fila da Speedio. Em produção, agende a
+cada poucos minutos (o resumo diário, `resumo_diario`, continua à parte, uma vez por dia).
 
 ## Rodar no seu computador (Windows)
 
@@ -39,6 +163,17 @@ da plataforma e as duas contas, como administrador. Rodar o `semear` de novo man
 
 Os e-mails (convite, senha nova) aparecem no terminal enquanto não houver servidor de e-mail no `.env`.
 
+## Resumo do dia por e-mail
+
+```
+python manage.py resumo_diario
+```
+
+Manda a cada pessoa de vendas as atividades de hoje, as atrasadas e os negócios dela sem próxima
+atividade. Rodar duas vezes no mesmo dia não repete o envio. Para sair sozinho toda manhã, agende o
+comando no Agendador de Tarefas do Windows (ou no cron, no servidor). Sem servidor de e-mail no `.env`,
+os e-mails aparecem no terminal.
+
 ## Testes
 
 ```
@@ -56,6 +191,7 @@ responder "não existe"), o Entrar, os convites, os perfis e o painel da platafo
 | `nucleo/` | Base multiempresa: a conta do pedido, o modelo `DaConta`, permissões, registro, fila de tarefas |
 | `identidade/` | Usuário, conta, vínculo (pessoa na conta), convite, Entrar, equipe, configurações |
 | `bastidores/` | Painel da plataforma |
+| `comercial/` | Empresas, pessoas, negócios, funis, etapas e motivos de perda |
 | `inicio/` | Tela inicial |
 | `templates/`, `static/ps/` | Telas, folha de estilo, script e fonte |
 
@@ -71,13 +207,24 @@ responder "não existe"), o Entrar, os convites, os perfis e o painel da platafo
 5. **Cada entidade nova ganha um teste** que tenta ler e alterar o item por outra conta e espera 404.
 6. **Sem estilo ou script inline** nas telas: a política de conteúdo (CSP) só aceita os arquivos de `static/`.
 7. Regra de negócio fica em `servicos.py`; a view só chama.
+8. **Formulário com campo que aponta para dado da conta** (empresa, pessoa, etapa): declare o campo à mão e
+   passe a lista já filtrada (`comercial/forms.py` mostra como). Assim ninguém escolhe item de outra conta
+   nem de fora da carteira.
+9. **Quem vê o quê na área comercial** está em `comercial/acesso.py`. Toda consulta de tela parte de
+   `negocios_visiveis`, `empresas_visiveis` ou `pessoas_visiveis`.
 
 ## O que ficou para depois, de propósito
 
 - **Reforço no banco (row level security do Postgres).** Hoje o isolamento é feito pelo servidor e
   coberto por testes. O reforço entra quando o Postgres de produção for definido.
 - **Worker da fila de tarefas.** As tarefas (`django.tasks`) rodam na hora, dentro do próprio pedido.
-  O worker entra com os conectores (Speedio, e-mail em massa); quem chama `.enqueue()` não muda.
+  O worker entra com os conectores (Speedio, e-mail em massa); quem chama `.enqueue()` não muda. Por
+  isso o envio de marketing sai em lotes de 200 e o resto vai pelo comando `marketing_fila`.
+- **Itens do negócio e venda aberta ao ganhar**: dependem do catálogo de serviços, que entra com a
+  proposta. Hoje, ganhar fecha o negócio e marca a empresa como cliente.
+- **Agenda em grade de horários** e ligação com calendário externo (Google, Outlook): a agenda hoje é
+  uma lista por dia e por semana.
+- **Escolha de empresa por busca** no formulário do negócio: hoje é uma lista; vira busca quando a base crescer.
 - **Publicação** (hospedagem, domínio, arquivos estáticos em produção) e **planos e preços**: os nomes
   dos planos são provisórios.
 

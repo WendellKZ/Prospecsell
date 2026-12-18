@@ -4,5 +4,9 @@ urlpatterns = [
     path("", include("inicio.urls")),
     path("", include("identidade.urls")),
     path("", include("nucleo.urls")),
+    path("", include("comercial.urls")),
+    path("marketing/", include("marketing.urls")),
+    path("prospeccao/", include("prospeccao.urls")),
+    path("m/", include("marketing.urls_publicas")),
     path("bastidores/", include("bastidores.urls")),
 ]

@@ -1,0 +1,4 @@
+<nav class="ps-abas" aria-label="Cadastro">
+  <a href="{% url 'comercial:empresas' %}"{% if aba_cadastro == "empresas" %} aria-current="page"{% endif %}>Empresas</a>
+  <a href="{% url 'comercial:pessoas' %}"{% if aba_cadastro == "pessoas" %} aria-current="page"{% endif %}>Pessoas</a>
+</nav>

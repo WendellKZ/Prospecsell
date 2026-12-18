@@ -106,13 +106,33 @@ class Command(BaseCommand):
 
         ana = pessoa("ana@aurora.local", "Ana Ribeiro")
         vincular(ana, aurora, Vinculo.Perfil.ADMIN)
-        vincular(pessoa("bruno@aurora.local", "Bruno Tavares"), aurora, Vinculo.Perfil.GESTOR)
-        vincular(pessoa("carla@aurora.local", "Carla Nogueira"), aurora, Vinculo.Perfil.VENDEDOR)
+        bruno = pessoa("bruno@aurora.local", "Bruno Tavares")
+        vincular(bruno, aurora, Vinculo.Perfil.GESTOR)
+        carla = pessoa("carla@aurora.local", "Carla Nogueira")
+        vincular(carla, aurora, Vinculo.Perfil.VENDEDOR)
         vincular(pessoa("diego@aurora.local", "Diego Faria"), aurora, Vinculo.Perfil.MARKETING)
 
-        vincular(pessoa("elisa@boreal.local", "Elisa Prado"), boreal, Vinculo.Perfil.ADMIN)
+        elisa = pessoa("elisa@boreal.local", "Elisa Prado")
+        vincular(elisa, boreal, Vinculo.Perfil.ADMIN)
         # A Ana está nas duas contas, para testar a troca de conta.
         vincular(ana, boreal, Vinculo.Perfil.VENDEDOR)
+
+        # Empresas, pessoas e negócios inventados, só em conta que ainda não tem empresa.
+        from comercial.demonstracao import semear_atividades, semear_conta
+
+        semear_conta(aurora, admin=ana, gestor=bruno, vendedor=carla)
+        semear_conta(boreal, admin=elisa, vendedor=ana)
+        # Atividades de demonstração, só em conta que ainda não tem nenhuma.
+        semear_atividades(aurora)
+        semear_atividades(boreal)
+        # Contatos, segmentos e e-mails de demonstração, só em conta que ainda não tem contatos.
+        from marketing.demonstracao import semear_fluxos, semear_marketing
+
+        semear_marketing(aurora, admin=ana)
+        semear_marketing(boreal, admin=elisa)
+        # Um fluxo de boas-vindas ligado, só em conta que ainda não tem fluxo.
+        semear_fluxos(aurora, admin=ana)
+        semear_fluxos(boreal, admin=elisa)
 
         linhas = [
             "Prospecsell: acessos de demonstração (só para desenvolvimento)",

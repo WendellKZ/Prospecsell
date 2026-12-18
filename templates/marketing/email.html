@@ -1,0 +1,144 @@
+{% extends "app.html" %}
+{% load comercial ps %}
+{% block titulo %}{{ campanha.nome }} · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}{{ campanha.nome }}{% endblock %}
+{% block sub %}<p>{% if campanha.automatica %}<span class="ps-selo escuro">E-mail de fluxo</span>{% else %}{% include "marketing/_situacao_email.html" %}{% endif %} · Assunto: {{ campanha.assunto }}</p>{% endblock %}
+{% block acoes %}
+  {% if passo %}<a class="ps-botao secundario" href="{% url 'marketing:fluxo' passo.fluxo_id %}">Voltar ao fluxo</a>{% else %}<a class="ps-botao secundario" href="{% url 'marketing:emails' %}">Voltar aos e-mails</a>{% endif %}
+  {% if campanha.rascunho %}
+  <a class="ps-botao secundario" href="{% url 'marketing:email_editar' campanha.pk %}">Editar</a>
+  <a class="ps-botao" href="{% url 'marketing:email_enviar' campanha.pk %}">Enviar</a>
+  {% endif %}
+{% endblock %}
+{% block conteudo %}
+{% if not campanha.rascunho %}
+<section class="ps-blocos cinco" aria-label="Resultado do e-mail">
+  <div class="ps-bloco indigo">
+    <span>Entregues</span>
+    <strong>{{ numeros.enviados }}</strong>
+    <small>de {{ numeros.total }} · {{ campanha.publico_nome }}</small>
+  </div>
+  <div class="ps-bloco girassol">
+    <span>Abertura</span>
+    <strong>{{ numeros.taxa_abertura }}%</strong>
+    <small>{{ numeros.abertos }} abriram (estimativa)</small>
+  </div>
+  <div class="ps-bloco coral">
+    <span>Clique</span>
+    <strong>{{ numeros.taxa_clique }}%</strong>
+    <small>{{ numeros.clicados }} clicaram</small>
+  </div>
+  <div class="ps-bloco branco">
+    <span>Negócios gerados</span>
+    <strong>{{ gerados.negocios }}</strong>
+    <small>{{ gerados.ganhos }} ganhos</small>
+  </div>
+  <div class="ps-bloco lilas">
+    <span>Vendas</span>
+    <strong>{{ gerados.vendas|dinheiro_curto }}</strong>
+    <small>dos negócios ganhos</small>
+  </div>
+</section>
+{% endif %}
+
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    {% if campanha.rascunho %}
+    <section class="ps-cartao" aria-labelledby="publico-titulo">
+      <h2 id="publico-titulo">Para quem vai</h2>
+      <dl class="ps-dados">
+        <div><dt>Público</dt><dd>{{ campanha.segmento.nome|default:"Todos os contatos" }}</dd></div>
+        <div><dt>Recebem</dt><dd>{{ publico.recebem }}</dd></div>
+        <div><dt>Ficam de fora</dt><dd>{{ publico.sairam }} saíram · {{ publico.devolvidos }} devolvidos</dd></div>
+      </dl>
+      {% if faltas %}
+      <div class="ps-erros" role="alert">{% for falta in faltas %}<p>{{ falta }}</p>{% endfor %}</div>
+      {% endif %}
+      <div class="ps-linha-acoes comeco">
+        <form method="post" action="{% url 'marketing:email_acao' campanha.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="teste">
+          <button class="ps-botao secundario pequeno" type="submit">Enviar um teste para mim</button>
+        </form>
+        <form method="post" action="{% url 'marketing:email_acao' campanha.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="duplicar">
+          <button class="ps-botao secundario pequeno" type="submit">Duplicar</button>
+        </form>
+      </div>
+      <p>O teste vai para {{ request.user.email }}, com os dados de um contato de exemplo.</p>
+    </section>
+
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga este rascunho.</p>
+      <form method="post" action="{% url 'marketing:email_acao' campanha.pk %}" data-confirmar="Excluir o rascunho {{ campanha.nome }}?">
+        {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+        <button class="ps-botao perigo pequeno" type="submit">Excluir o rascunho</button>
+      </form>
+    </section>
+    {% else %}
+    <section class="ps-cartao" aria-labelledby="envio-titulo">
+      <h2 id="envio-titulo">Envio</h2>
+      <dl class="ps-dados">
+        <div><dt>Começou em</dt><dd>{{ campanha.iniciada_em|date:"d/m/Y" }} às {{ campanha.iniciada_em|date:"H\hi" }}</dd></div>
+        <div><dt>Na fila</dt><dd>{{ numeros.fila }}</dd></div>
+        <div><dt>Devolvidos</dt><dd>{{ numeros.devolvidos }}</dd></div>
+        <div><dt>Falharam</dt><dd>{{ numeros.falharam }}</dd></div>
+        <div><dt>Não enviados</dt><dd>{{ numeros.pulados }}</dd></div>
+        <div><dt>Descadastraram</dt><dd>{{ numeros.sairam }}</dd></div>
+      </dl>
+      <p>Negócio gerado: criado até {{ janela }} dias depois de a pessoa abrir ou clicar neste e-mail. A abertura é uma estimativa, porque alguns programas de e-mail abrem a mensagem sozinhos.</p>
+      <div class="ps-linha-acoes comeco">
+        {% if campanha.situacao == "enviando" and not campanha.automatica %}
+        <form method="post" action="{% url 'marketing:email_acao' campanha.pk %}" data-confirmar="Cancelar o envio? O que está na fila não sai.">
+          {% csrf_token %}<input type="hidden" name="acao" value="cancelar">
+          <button class="ps-botao secundario pequeno" type="submit">Cancelar o envio</button>
+        </form>
+        {% endif %}
+        {% if numeros.falharam %}
+        <form method="post" action="{% url 'marketing:email_acao' campanha.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="tentar_de_novo">
+          <button class="ps-botao secundario pequeno" type="submit">Tentar de novo os que falharam</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'marketing:email_acao' campanha.pk %}">
+          {% csrf_token %}<input type="hidden" name="acao" value="duplicar">
+          <button class="ps-botao secundario pequeno" type="submit">Duplicar para enviar de novo</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="quem-titulo">
+      <h2 id="quem-titulo">Quem recebeu</h2>
+      <nav class="ps-abas" aria-label="Filtro">
+        {% for f in filtros %}<a href="{% consulta ver=f.chave pagina='' %}"{% if f.ativa %} aria-current="page"{% endif %}>{{ f.rotulo }}</a>{% endfor %}
+      </nav>
+      {% if pagina.object_list %}
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead><tr><th>Contato</th><th>Envio</th><th>Abriu</th><th>Clicou</th></tr></thead>
+          <tbody>
+            {% for e in pagina %}
+            <tr>
+              <td><a class="ps-link nome" href="{% url 'marketing:contato' e.contato_id %}">{{ e.contato.nome|default:e.contato.email }}</a><span class="menor">{{ e.contato.email }}</span></td>
+              <td>{{ e.get_situacao_display }}{% if e.erro %}<span class="menor">{{ e.erro }}</span>{% endif %}</td>
+              <td data-rotulo="Abriu">{% if e.aberto_em %}{{ e.aberto_em|date:"d/m H\hi" }}{% else %}—{% endif %}</td>
+              <td data-rotulo="Clicou">{% if e.clicado_em %}{{ e.cliques }}×{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "_paginas.html" %}
+      {% else %}
+      <p class="ps-vazio">Ninguém neste filtro.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <section class="ps-cartao lilas ps-previa-caixa" aria-labelledby="previa-titulo">
+    <h2 id="previa-titulo">Prévia</h2>
+    <iframe class="ps-previa" title="Prévia do e-mail" sandbox src="{% url 'marketing:email_previa' campanha.pk %}"></iframe>
+  </section>
+</div>
+{% endblock %}

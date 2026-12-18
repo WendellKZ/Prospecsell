@@ -1,0 +1,100 @@
+{% extends "app.html" %}
+{% load comercial static %}
+{% block titulo %}Funil · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/funil.js' %}" defer></script>{% endblock %}
+{% block cabeca %}Funil{% endblock %}
+{% block sub %}{% if funil %}<p>{{ funil.nome }} · {{ resumo.quantos }} {% if resumo.quantos == 1 %}negócio aberto{% else %}negócios abertos{% endif %}</p>{% endif %}{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'comercial:negocios' %}">Ver em lista</a>
+  {% if funil %}<a class="ps-botao" href="{% url 'comercial:negocio_novo' %}?funil={{ funil.pk }}">Novo negócio</a>{% endif %}
+{% endblock %}
+{% block conteudo %}
+{% if sem_funil %}
+<p class="ps-vazio">A conta ainda não tem funil ativo. O administrador cria um em Configurações, Funis e etapas.</p>
+{% else %}
+<section class="ps-blocos cinco" aria-label="Resumo do funil">
+  <div class="ps-bloco indigo">
+    <span>Em aberto</span>
+    <strong>{{ resumo.em_aberto|dinheiro_curto }}</strong>
+    <small>{{ resumo.quantos }} {% if resumo.quantos == 1 %}negócio{% else %}negócios{% endif %}</small>
+  </div>
+  <div class="ps-bloco girassol">
+    <span>Previsão</span>
+    <strong>{{ resumo.previsao|dinheiro_curto }}</strong>
+    <small>pela chance de cada etapa</small>
+  </div>
+  <div class="ps-bloco branco">
+    <span>Ganhos no mês</span>
+    <strong>{{ resumo.ganhos|dinheiro_curto }}</strong>
+    <small>{{ resumo.ganhos_quantos }} {% if resumo.ganhos_quantos == 1 %}negócio{% else %}negócios{% endif %}</small>
+  </div>
+  <div class="ps-bloco coral">
+    <span>Parados</span>
+    <strong>{{ resumo.parados }}</strong>
+    <small>além do prazo da etapa</small>
+  </div>
+  <div class="ps-bloco lilas">
+    <span>Sem próxima atividade</span>
+    <strong>{{ resumo.sem_proxima }}</strong>
+    <small>negócios sem passo marcado</small>
+  </div>
+</section>
+
+{% if funis|length > 1 or gere %}
+<form class="ps-filtros" method="get">
+  {% if funis|length > 1 %}
+  <div class="ps-campo">
+    <label for="filtro-funil">Funil</label>
+    <select class="ps-selecao" id="filtro-funil" name="funil">
+      {% for f in funis %}<option value="{{ f.pk }}"{% if f.pk == funil.pk %} selected{% endif %}>{{ f.nome }}{% if not f.ativo %} (inativo){% endif %}</option>{% endfor %}
+    </select>
+  </div>
+  {% else %}<input type="hidden" name="funil" value="{{ funil.pk }}">{% endif %}
+  {% if gere %}
+  <div class="ps-campo">
+    <label for="filtro-responsavel">Responsável</label>
+    <select class="ps-selecao" id="filtro-responsavel" name="responsavel">
+      <option value="">Todos</option>
+      {% for v in vendedores %}<option value="{{ v.pk }}"{% if responsavel == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.nome }}</option>{% endfor %}
+      <option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>
+    </select>
+  </div>
+  {% endif %}
+  <button class="ps-botao secundario" type="submit">Filtrar</button>
+</form>
+{% endif %}
+
+<p class="ps-aviso error" data-quadro-aviso role="alert" hidden></p>
+
+<div class="ps-quadro" data-quadro data-csrf="{{ csrf_token }}">
+  {% for coluna in colunas %}
+  <section class="ps-coluna" data-etapa="{{ coluna.etapa.pk }}" aria-labelledby="etapa-{{ coluna.etapa.pk }}">
+    <div class="ps-coluna-cabeca">
+      <h2 id="etapa-{{ coluna.etapa.pk }}">{{ coluna.etapa.nome }} <span>{{ coluna.quantos }}</span></h2>
+      <p>{{ coluna.soma|dinheiro_curto }} · {{ coluna.etapa.probabilidade }}%</p>
+    </div>
+    {% for n in coluna.negocios %}
+    <a class="ps-negocio" href="{% url 'comercial:negocio' n.pk %}" draggable="true"
+       data-negocio="{{ n.pk }}" data-mover="{% url 'comercial:negocio_mover' n.pk %}" data-titulo="{{ n.titulo }}">
+      <strong>{{ n.titulo }}</strong>
+      <span class="empresa">{{ n.empresa.nome }}</span>
+      {% if n.parado %}<span><span class="ps-selo alerta">parado há {{ n.dias_na_etapa }} dias</span></span>{% endif %}
+      {% if n.proxima %}<span class="ps-proxima{% if n.proxima.atrasada %} atrasada{% endif %}">{{ n.proxima.get_tipo_display }} · {{ n.proxima.inicio|date:"d/m" }}{% if n.proxima.atrasada %} · atrasada{% endif %}</span>
+      {% else %}<span><span class="ps-selo girassol">sem próxima atividade</span></span>{% endif %}
+      <span class="ps-negocio-pe">
+        <b>{{ n.valor|dinheiro_curto }}</b>
+        <span class="ps-letras" title="{{ n.responsavel.nome|default:'Sem responsável' }}">{{ n.responsavel.iniciais|default:"—" }}</span>
+      </span>
+    </a>
+    {% empty %}
+    <p class="ps-coluna-vazia">Nenhum negócio aqui.</p>
+    {% endfor %}
+    {% if coluna.escondidos %}
+    <a class="ps-coluna-mais" href="{% url 'comercial:negocios' %}?funil={{ funil.pk }}">e mais {{ coluna.escondidos }} na lista</a>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+<p class="ps-ajuda">Arraste o cartão para mudar de etapa. No celular, abra o negócio e use Mover.</p>
+{% endif %}
+{% endblock %}

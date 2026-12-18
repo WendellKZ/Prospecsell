@@ -1,0 +1,148 @@
+{% extends "app.html" %}
+{% load comercial prospeccao %}
+{% block titulo %}{{ empresa.nome }} · Prospecsell{% endblock %}
+{% block cabeca %}{{ empresa.nome }}{% endblock %}
+{% block sub %}<p>{% include "comercial/_situacao_empresa.html" %}{% if empresa.local %} · {{ empresa.local }}{% endif %}{% if empresa.setor %} · {{ empresa.setor }}{% endif %}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'comercial:empresa_editar' empresa.pk %}">Editar</a>
+  {% if vende %}<a class="ps-botao" href="{% url 'comercial:negocio_novo' %}?empresa={{ empresa.pk }}">Novo negócio</a>{% endif %}
+{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <div class="ps-pilha">
+    {% if vende %}
+    <section class="ps-cartao" aria-labelledby="abertos-titulo">
+      <h2 id="abertos-titulo">Negócios em andamento</h2>
+      {% if abertos %}
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead><tr><th>Negócio</th><th>Etapa</th><th>Valor</th><th>Responsável</th><th>Situação</th></tr></thead>
+          <tbody>
+            {% for n in abertos %}
+            <tr>
+              <td><a class="ps-link nome" href="{% url 'comercial:negocio' n.pk %}">{{ n.titulo }}</a></td>
+              <td>{{ n.etapa.nome }}<span class="menor">{{ n.funil.nome }}</span></td>
+              <td class="nome">{{ n.valor|dinheiro }}</td>
+              <td>{{ n.responsavel.nome|default:"Sem responsável" }}</td>
+              <td>{% include "comercial/_situacao.html" with negocio=n %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="ps-vazio">Nenhum negócio em andamento com esta empresa.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="atividades-titulo">
+      <div class="ps-cartao-cabeca">
+        <h2 id="atividades-titulo">Atividades</h2>
+        <a class="ps-botao secundario pequeno" href="{% url 'comercial:atividade_nova' %}?empresa={{ empresa.pk }}">Nova atividade</a>
+      </div>
+      {% if pendentes %}
+      <ul class="ps-agenda">{% for a in pendentes %}{% include "comercial/_atividade.html" with mostra_dia=True sem_empresa=True mostra_quem=True %}{% endfor %}</ul>
+      {% endif %}
+      {% if feitas %}
+      <details class="ps-detalhe"{% if not pendentes %} open{% endif %}>
+        <summary>Feitas ({{ feitas|length }} mais recentes)</summary>
+        <ul class="ps-agenda">{% for a in feitas %}{% include "comercial/_atividade.html" with mostra_dia=True sem_empresa=True mostra_quem=True %}{% endfor %}</ul>
+      </details>
+      {% endif %}
+      {% if not pendentes and not feitas %}<p class="ps-vazio">Nenhuma atividade com esta empresa ainda.</p>{% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="fechados-titulo">
+      <h2 id="fechados-titulo">Negócios fechados</h2>
+      {% if fechados %}
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead><tr><th>Negócio</th><th>Valor</th><th>Fechado em</th><th>Resultado</th></tr></thead>
+          <tbody>
+            {% for n in fechados %}
+            <tr>
+              <td><a class="ps-link nome" href="{% url 'comercial:negocio' n.pk %}">{{ n.titulo }}</a></td>
+              <td class="nome">{{ n.valor|dinheiro }}</td>
+              <td>{{ n.fechado_em|date:"d/m/Y" }}</td>
+              <td>{% include "comercial/_situacao.html" with negocio=n %}{% if n.motivo_perda %}<span class="menor">{{ n.motivo_perda.nome }}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="ps-vazio">Nenhum negócio fechado ainda.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="ps-cartao" aria-labelledby="pessoas-titulo">
+      <div class="ps-cartao-cabeca">
+        <h2 id="pessoas-titulo">Pessoas</h2>
+        <a class="ps-botao secundario pequeno" href="{% url 'comercial:pessoa_nova' empresa.pk %}">Nova pessoa</a>
+      </div>
+      {% if pessoas %}
+      <div class="ps-rolagem">
+        <table class="ps-tabela empilha">
+          <thead><tr><th>Pessoa</th><th>E-mail</th><th>Telefone</th><th class="fim">Ações</th></tr></thead>
+          <tbody>
+            {% for p in pessoas %}
+            <tr>
+              <td><span class="nome">{{ p.nome }}</span>{% if p.cargo %}<span class="menor">{{ p.cargo }}</span>{% endif %}</td>
+              <td>{{ p.email|default:"—" }}</td>
+              <td>{{ p.telefone|default:"—" }}</td>
+              <td class="fim">
+                <div class="ps-linha-acoes">
+                  <a class="ps-botao secundario pequeno" href="{% url 'comercial:pessoa_editar' p.pk %}">Editar</a>
+                  <form method="post" action="{% url 'comercial:pessoa_excluir' p.pk %}" data-confirmar="Excluir {{ p.nome }}?">
+                    {% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">Excluir</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="ps-vazio">Nenhuma pessoa cadastrada. Cadastre com quem se fala nesta empresa.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao lilas" aria-labelledby="dados-titulo">
+      <h2 id="dados-titulo">Dados</h2>
+      <dl class="ps-dados">
+        {% if empresa.razao_social %}<div><dt>Razão social</dt><dd>{{ empresa.razao_social }}</dd></div>{% endif %}
+        <div><dt>CNPJ</dt><dd>{{ empresa.cnpj|cnpj|default:"—" }}</dd></div>
+        <div><dt>Porte</dt><dd>{{ empresa.get_porte_display|default:"—" }}</dd></div>
+        <div><dt>Setor</dt><dd>{{ empresa.setor|default:"—" }}</dd></div>
+        <div><dt>Telefone</dt><dd>{{ empresa.telefone|default:"—" }}</dd></div>
+        <div><dt>Site</dt><dd>{{ empresa.site|default:"—" }}</dd></div>
+        <div><dt>Responsável</dt><dd>{{ empresa.responsavel.nome|default:"Sem responsável" }}</dd></div>
+        <div><dt>Cadastrada em</dt><dd>{{ empresa.criada_em|date:"d/m/Y" }}</dd></div>
+      </dl>
+    </section>
+
+    {% speedio_da_empresa empresa %}
+
+    {% if empresa.observacoes %}
+    <section class="ps-cartao" aria-labelledby="obs-titulo">
+      <h2 id="obs-titulo">Observações</h2>
+      <p class="ps-pre">{{ empresa.observacoes }}</p>
+    </section>
+    {% endif %}
+
+    {% if gere %}
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga a empresa e as pessoas dela. Empresa com negócio não é excluída.</p>
+      <form method="post" action="{% url 'comercial:empresa_excluir' empresa.pk %}" data-confirmar="Excluir {{ empresa.nome }} e as pessoas dela? Não há como desfazer.">
+        {% csrf_token %}<button class="ps-botao perigo pequeno" type="submit">Excluir a empresa</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+from django.urls import path
+
+from . import views, views_emails, views_fluxos
+
+app_name = "marketing"
+
+urlpatterns = [
+    path("", views.painel, name="painel"),
+    path("fila/", views_emails.fila, name="fila"),
+    path("contatos/", views.contatos, name="contatos"),
+    path("contatos/novo/", views.contato_novo, name="contato_novo"),
+    path("contatos/importar/", views.contatos_importar, name="contatos_importar"),
+    path("contatos/do-cadastro/", views.contatos_do_cadastro, name="contatos_do_cadastro"),
+    path("contatos/devolvidos/", views.contatos_devolvidos, name="contatos_devolvidos"),
+    path("contatos/exportar/", views.contatos_exportar, name="contatos_exportar"),
+    path("contatos/<int:pk>/", views.contato, name="contato"),
+    path("contatos/<int:pk>/editar/", views.contato_editar, name="contato_editar"),
+    path("contatos/<int:pk>/acao/", views.contato_acao, name="contato_acao"),
+    path("contatos/<int:pk>/dados/", views.contato_dados, name="contato_dados"),
+    path("contatos/<int:pk>/funil/", views.contato_funil, name="contato_funil"),
+    path("segmentos/", views.segmentos_lista, name="segmentos"),
+    path("segmentos/novo/", views.segmento_novo, name="segmento_novo"),
+    path("segmentos/contar/", views.segmento_contar, name="segmento_contar"),
+    path("segmentos/<int:pk>/", views.segmento, name="segmento"),
+    path("segmentos/<int:pk>/editar/", views.segmento_editar, name="segmento_editar"),
+    path("segmentos/<int:pk>/excluir/", views.segmento_excluir, name="segmento_excluir"),
+    path("emails/", views_emails.emails, name="emails"),
+    path("emails/novo/", views_emails.email_novo, name="email_novo"),
+    path("emails/previa/", views_emails.email_previa_do_editor, name="email_previa_do_editor"),
+    path("emails/<int:pk>/", views_emails.email, name="email"),
+    path("emails/<int:pk>/editar/", views_emails.email_editar, name="email_editar"),
+    path("emails/<int:pk>/previa/", views_emails.email_previa, name="email_previa"),
+    path("emails/<int:pk>/enviar/", views_emails.email_enviar, name="email_enviar"),
+    path("emails/<int:pk>/acao/", views_emails.email_acao, name="email_acao"),
+    path("fluxos/", views_fluxos.lista, name="fluxos"),
+    path("fluxos/novo/", views_fluxos.novo, name="fluxo_novo"),
+    path("fluxos/boas-vindas/", views_fluxos.novo_de_boas_vindas, name="fluxo_boas_vindas"),
+    path("fluxos/<int:pk>/", views_fluxos.fluxo, name="fluxo"),
+    path("fluxos/<int:pk>/editar/", views_fluxos.editar, name="fluxo_editar"),
+    path("fluxos/<int:pk>/acao/", views_fluxos.acao, name="fluxo_acao"),
+    path("fluxos/<int:pk>/passos/novo/", views_fluxos.passo_novo, name="passo_novo"),
+    path("fluxos/passos/<int:pk>/", views_fluxos.passo_editar, name="passo_editar"),
+    path("fluxos/passos/<int:pk>/acao/", views_fluxos.passo_acao, name="passo_acao"),
+    path("ajustes/", views.ajustes, name="ajustes"),
+]

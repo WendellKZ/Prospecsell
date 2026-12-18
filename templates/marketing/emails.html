@@ -1,0 +1,43 @@
+{% extends "app.html" %}
+{% load comercial ps %}
+{% block titulo %}E-mails · Marketing · Prospecsell{% endblock %}
+{% block cabeca %}E-mails{% endblock %}
+{% block sub %}<p>E-mail marketing: do rascunho ao que cada envio trouxe de negócio</p>{% endblock %}
+{% block acoes %}<a class="ps-botao" href="{% url 'marketing:email_novo' %}">Novo e-mail</a>{% endblock %}
+{% block conteudo %}
+{% include "marketing/_abas.html" with aba_mkt="emails" %}
+<section class="ps-cartao">
+  <nav class="ps-abas" aria-label="Situação">
+    {% for a in abas %}
+    <a href="{% consulta aba=a.chave pagina='' %}"{% if a.ativa %} aria-current="page"{% endif %}>{{ a.rotulo }} <span>{{ a.quantos }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if pagina.object_list %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>E-mail</th><th>Situação</th><th>Entregues</th><th>Abertura</th><th>Clique</th><th>Negócios</th><th>Vendas</th></tr></thead>
+      <tbody>
+        {% for c in pagina %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'marketing:email' c.pk %}">{{ c.nome }}</a><span class="menor">{% if c.rascunho %}{{ c.segmento.nome|default:"Todos os contatos" }}{% else %}{{ c.publico_nome }} · {{ c.iniciada_em|date:"d/m/Y" }}{% endif %}</span></td>
+          <td>{% include "marketing/_situacao_email.html" with campanha=c %}</td>
+          {% if c.rascunho %}
+          <td data-rotulo="Entregues">—</td><td data-rotulo="Abertura">—</td><td data-rotulo="Clique">—</td><td data-rotulo="Negócios">—</td><td data-rotulo="Vendas">—</td>
+          {% else %}
+          <td data-rotulo="Entregues">{{ c.numeros.enviados }}</td>
+          <td data-rotulo="Abertura">{{ c.numeros.taxa_abertura }}%</td>
+          <td data-rotulo="Clique">{{ c.numeros.taxa_clique }}%</td>
+          <td data-rotulo="Negócios">{{ c.gerados.negocios }}</td>
+          <td data-rotulo="Vendas" class="nome">{{ c.gerados.vendas|dinheiro }}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginas.html" %}
+  {% else %}
+  <p class="ps-vazio">Nenhum e-mail aqui ainda. Monte o primeiro em blocos: título, texto, botão e imagem.</p>
+  {% endif %}
+</section>
+{% endblock %}

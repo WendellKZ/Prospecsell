@@ -1,0 +1,59 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}{% if atividade %}Atividade{% else %}Nova atividade{% endif %} · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/negocio_form.js' %}" defer></script>{% endblock %}
+{% block cabeca %}{% if atividade %}{{ atividade.titulo }}{% elif continuacao %}Marcar a próxima{% else %}Nova atividade{% endif %}{% endblock %}
+{% block sub %}{% if atividade %}<p>{{ atividade.get_tipo_display }} · {{ atividade.empresa.nome }} · {% if atividade.feita %}<span class="ps-selo certo">Feita em {{ atividade.feita_em|date:"d/m/Y" }}</span>{% elif atividade.atrasada %}<span class="ps-selo alerta">Atrasada</span>{% else %}<span class="ps-selo girassol">Pendente</span>{% endif %}</p>{% elif continuacao %}<p>Negócio aberto precisa de uma próxima atividade marcada</p>{% else %}<p>Ligação, reunião, visita, e-mail, mensagem ou tarefa</p>{% endif %}{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'comercial:atividades' %}">{% if continuacao %}Agora não{% else %}Voltar às atividades{% endif %}</a>
+  {% if atividade and not atividade.feita %}<a class="ps-botao" href="{% url 'comercial:atividade_concluir' atividade.pk %}">Concluir</a>{% endif %}
+{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.tipo %}
+        {% include "_campo.html" with campo=form.titulo %}
+        {% include "_campo.html" with campo=form.data %}
+        {% include "_campo.html" with campo=form.hora %}
+        {% include "_campo.html" with campo=form.duracao_min %}
+        {% if form.responsavel %}{% include "_campo.html" with campo=form.responsavel %}{% endif %}
+        {% include "_campo.html" with campo=form.negocio %}
+        {% include "_campo.html" with campo=form.empresa %}
+        {% include "_campo.html" with campo=form.pessoa %}
+      </div>
+      <p class="ps-ajuda">Com um negócio escolhido, a empresa é a do negócio.</p>
+      {% include "_campo.html" with campo=form.descricao %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if atividade %}Salvar{% else %}Marcar atividade{% endif %}</button></div>
+    </form>
+    {{ pessoas_por_empresa|json_script:"ps-pessoas" }}
+    {{ empresa_do_negocio|json_script:"ps-negocios" }}
+  </section>
+
+  {% if atividade %}
+  <div class="ps-pilha">
+    {% if atividade.feita %}
+    <section class="ps-cartao lilas" aria-labelledby="resultado-titulo">
+      <h2 id="resultado-titulo">Resultado</h2>
+      <p class="ps-pre">{{ atividade.resultado|default:"Concluída sem anotação." }}</p>
+      <form method="post" action="{% url 'comercial:atividade_acao' atividade.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="reabrir">
+        <button class="ps-botao secundario pequeno" type="submit">Reabrir a atividade</button>
+      </form>
+    </section>
+    {% endif %}
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga a atividade. Se ela foi feita, o melhor é concluir, para ficar no histórico.</p>
+      <form method="post" action="{% url 'comercial:atividade_acao' atividade.pk %}" data-confirmar="Excluir esta atividade?">
+        {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+        <button class="ps-botao perigo pequeno" type="submit">Excluir a atividade</button>
+      </form>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -3,7 +3,8 @@
 # 1 só no seu computador. Em produção, 0.
 PS_DEBUG=1
 
-# Em produção é obrigatória. Gere com:
+# Em produção é obrigatória. No seu computador também, se for ligar a Speedio:
+# os tokens dela são cifrados com esta chave. Depois de ligar, não troque. Gere com:
 #   python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
 PS_SECRET_KEY=
 

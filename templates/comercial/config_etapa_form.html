@@ -1,0 +1,24 @@
+{% extends "app.html" %}
+{% block titulo %}{% if etapa %}{{ etapa.nome }}{% else %}Nova etapa{% endif %} · {{ funil.nome }} · Prospecsell{% endblock %}
+{% block cabeca %}{% if etapa %}Etapa {{ etapa.nome }}{% else %}Nova etapa{% endif %}{% endblock %}
+{% block sub %}<p>Funil {{ funil.nome }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'comercial:config_funil' funil.pk %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.nome %}
+      {% include "_campo.html" with campo=form.probabilidade %}
+      {% include "_campo.html" with campo=form.prazo_dias %}
+      {% include "_campo.html" with campo=form.objetivo %}
+    </div>
+    {% include "_campo.html" with campo=form.o_que_fazer %}
+    {% include "_marcas.html" with campo=form.campos_exigidos %}
+    {% include "_marcas.html" with campo=form.atividades_exigidas %}
+    <p class="ps-ajuda">Quem tentar avançar o negócio sem esses campos ou sem essas atividades concluídas vê o que falta, e o cartão fica na coluna.</p>
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if etapa %}Salvar{% else %}Criar etapa{% endif %}</button></div>
+  </form>
+</section>
+{% endblock %}

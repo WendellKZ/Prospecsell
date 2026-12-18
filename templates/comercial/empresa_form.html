@@ -1,0 +1,28 @@
+{% extends "app.html" %}
+{% block titulo %}{% if empresa %}Editar empresa{% else %}Nova empresa{% endif %} · Prospecsell{% endblock %}
+{% block cabeca %}{% if empresa %}Editar empresa{% else %}Nova empresa{% endif %}{% endblock %}
+{% block sub %}{% if empresa %}<p>{{ empresa.nome }}</p>{% else %}<p>Só o nome é obrigatório. O resto pode entrar depois.</p>{% endif %}{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% if empresa %}{% url 'comercial:empresa' empresa.pk %}{% else %}{% url 'comercial:empresas' %}{% endif %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.nome %}
+      {% include "_campo.html" with campo=form.razao_social %}
+      {% include "_campo.html" with campo=form.cnpj %}
+      {% include "_campo.html" with campo=form.situacao %}
+      {% include "_campo.html" with campo=form.porte %}
+      {% include "_campo.html" with campo=form.setor %}
+      {% include "_campo.html" with campo=form.cidade %}
+      {% include "_campo.html" with campo=form.uf %}
+      {% include "_campo.html" with campo=form.telefone %}
+      {% include "_campo.html" with campo=form.site %}
+      {% if form.responsavel %}{% include "_campo.html" with campo=form.responsavel %}{% endif %}
+    </div>
+    {% include "_campo.html" with campo=form.observacoes %}
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if empresa %}Salvar{% else %}Cadastrar empresa{% endif %}</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "app.html" %}
+{% load ps %}
+{% block titulo %}Atividades · Prospecsell{% endblock %}
+{% block cabeca %}Atividades{% endblock %}
+{% block sub %}<p>Ligações, reuniões, visitas e tarefas{% if not quem %} que estão com você{% elif quem == "todos" %} de toda a equipe{% endif %}</p>{% endblock %}
+{% block acoes %}
+  {% if gere %}<a class="ps-botao secundario" href="{% url 'comercial:atividades_relatorio' %}">Feitas por vendedor</a>{% endif %}
+  <a class="ps-botao" href="{% url 'comercial:atividade_nova' %}{% if vista == 'dia' %}?data={{ dia|date:'Y-m-d' }}{% endif %}">Nova atividade</a>
+{% endblock %}
+{% block conteudo %}
+<nav class="ps-abas" aria-label="Visão">
+  {% for chave, rotulo in vistas %}
+  <a href="{% consulta vista=chave pagina='' %}"{% if chave == vista %} aria-current="page"{% endif %}>{{ rotulo }}</a>
+  {% endfor %}
+</nav>
+
+{% if gere %}
+<form class="ps-filtros" method="get">
+  <input type="hidden" name="vista" value="{{ vista }}">
+  {% if vista == "dia" or vista == "semana" %}<input type="hidden" name="data" value="{{ dia|date:'Y-m-d' }}">{% endif %}
+  <div class="ps-campo">
+    <label for="filtro-quem">De quem</label>
+    <select class="ps-selecao" id="filtro-quem" name="quem">
+      <option value="">Minhas</option>
+      {% for v in vendedores %}{% if v.pk != request.user.pk %}<option value="{{ v.pk }}"{% if quem == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.nome }}</option>{% endif %}{% endfor %}
+      <option value="todos"{% if quem == "todos" %} selected{% endif %}>Toda a equipe</option>
+    </select>
+  </div>
+  <button class="ps-botao secundario" type="submit">Filtrar</button>
+</form>
+{% endif %}
+
+{% if vista == "lista" %}
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="hoje-titulo">
+      <h2 id="hoje-titulo">Para hoje · {{ hoje|length }}</h2>
+      {% if hoje %}
+      <ul class="ps-agenda">{% for a in hoje %}{% include "comercial/_atividade.html" %}{% endfor %}</ul>
+      {% else %}
+      <p class="ps-vazio">Nada marcado para hoje.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="proximas-titulo">
+      <h2 id="proximas-titulo">Próximas</h2>
+      {% if proximas %}
+      <ul class="ps-agenda">{% for a in proximas %}{% include "comercial/_atividade.html" with mostra_dia=True %}{% endfor %}</ul>
+      {% else %}
+      <p class="ps-vazio">Nenhuma atividade marcada para os próximos dias.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="ps-cartao{% if atrasadas %} vermelho{% endif %}" aria-labelledby="atrasadas-titulo">
+    <h2 id="atrasadas-titulo">Atrasadas · {{ atrasadas|length }}</h2>
+    {% if atrasadas %}
+    <ul class="ps-agenda">{% for a in atrasadas %}{% include "comercial/_atividade.html" with mostra_dia=True %}{% endfor %}</ul>
+    {% else %}
+    <p class="ps-vazio">Nenhuma atividade atrasada.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% elif vista == "dia" %}
+<section class="ps-cartao" aria-labelledby="dia-titulo">
+  <div class="ps-navega">
+    <strong id="dia-titulo">{{ dia|date:"l, j \d\e F" }}</strong>
+    <a class="ps-botao secundario pequeno" href="{% consulta data=anterior|date:'Y-m-d' %}">Dia anterior</a>
+    {% if dia != dia_de_hoje %}<a class="ps-botao secundario pequeno" href="{% consulta data='' %}">Hoje</a>{% endif %}
+    <a class="ps-botao secundario pequeno" href="{% consulta data=seguinte|date:'Y-m-d' %}">Dia seguinte</a>
+  </div>
+  {% if do_dia %}
+  <ul class="ps-agenda">{% for a in do_dia %}{% include "comercial/_atividade.html" %}{% endfor %}</ul>
+  {% else %}
+  <p class="ps-vazio">Nada marcado neste dia.</p>
+  {% endif %}
+</section>
+
+{% elif vista == "semana" %}
+<div class="ps-navega">
+  <strong>{{ segunda|date:"j/m" }} a {{ domingo|date:"j/m/Y" }}</strong>
+  <a class="ps-botao secundario pequeno" href="{% consulta data=anterior|date:'Y-m-d' %}">Semana anterior</a>
+  <a class="ps-botao secundario pequeno" href="{% consulta data='' %}">Esta semana</a>
+  <a class="ps-botao secundario pequeno" href="{% consulta data=seguinte|date:'Y-m-d' %}">Semana seguinte</a>
+</div>
+<div class="ps-semana">
+  {% for d in dias %}
+  <section class="ps-dia{% if d.hoje %} hoje{% endif %}" aria-label="{{ d.nome }}, {{ d.dia|date:'j/m' }}">
+    <h2><a href="{% consulta vista='dia' data=d.dia|date:'Y-m-d' %}">{{ d.nome }}</a> <span>{{ d.dia|date:"j/m" }}</span></h2>
+    {% for a in d.atividades %}
+    <a class="ps-compromisso{% if a.feita %} feita{% elif a.atrasada %} atrasada{% endif %}" href="{% if a.feita %}{% url 'comercial:atividade' a.pk %}{% else %}{% url 'comercial:atividade_concluir' a.pk %}{% endif %}">
+      <b>{{ a.inicio|time:"H:i" }} · {{ a.get_tipo_display }}</b>
+      <span>{{ a.titulo }}</span>
+      <span>{{ a.empresa.nome }}</span>
+    </a>
+    {% empty %}
+    <p>Livre</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
+{% else %}
+<section class="ps-cartao" aria-labelledby="feitas-titulo">
+  <h2 id="feitas-titulo">Feitas</h2>
+  {% if pagina.object_list %}
+  <ul class="ps-agenda">{% for a in pagina %}{% include "comercial/_atividade.html" with mostra_dia=True %}{% endfor %}</ul>
+  {% include "_paginas.html" %}
+  {% else %}
+  <p class="ps-vazio">Nenhuma atividade concluída ainda.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "app.html" %}
+{% block titulo %}Concluir atividade · Prospecsell{% endblock %}
+{% block cabeca %}Concluir atividade{% endblock %}
+{% block sub %}<p>{{ atividade.get_tipo_display }}: {{ atividade.titulo }} · {{ atividade.empresa.nome }} · {{ atividade.inicio|date:"d/m/Y H:i" }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'comercial:atividade' atividade.pk %}">Editar em vez de concluir</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  {% if atividade.negocio %}<p>Negócio: <a class="ps-link" href="{% url 'comercial:negocio' atividade.negocio_id %}">{{ atividade.negocio.titulo }}</a></p>{% endif %}
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    {% include "_campo.html" with campo=form.resultado %}
+    <div class="ps-form-pe">
+      <button class="ps-botao" type="submit" name="depois" value="proxima">Concluir e marcar a próxima</button>
+      <button class="ps-botao secundario" type="submit" name="depois" value="">Só concluir</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

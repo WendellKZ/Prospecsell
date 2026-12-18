@@ -1,0 +1,13 @@
+<li class="ps-atividade{% if a.feita %} feita{% elif a.atrasada %} atrasada{% endif %}">
+  <div class="quando"><b>{{ a.inicio|time:"H:i" }}</b>{% if mostra_dia %}<span>{{ a.inicio|date:"d/m" }}</span>{% endif %}</div>
+  <div class="o-que">
+    {% if a.pode %}<a class="ps-link" href="{% url 'comercial:atividade' a.pk %}">{{ a.titulo }}</a>{% else %}<strong>{{ a.titulo }}</strong>{% endif %}
+    <span>{{ a.get_tipo_display }}{% if a.duracao_min %} de {{ a.duracao_min }} min{% endif %}{% if a.negocio and not sem_negocio %} · <a class="ps-link" href="{% url 'comercial:negocio' a.negocio_id %}">{{ a.negocio.titulo }}</a>{% endif %}{% if not sem_empresa %} · {{ a.empresa.nome }}{% endif %}{% if mostra_quem %} · {{ a.responsavel.nome|default:"Sem responsável" }}{% endif %}</span>
+    {% if a.feita %}<span>Feita em {{ a.feita_em|date:"d/m/Y" }}{% if a.resultado %}: {{ a.resultado }}{% endif %}</span>{% endif %}
+  </div>
+  <div class="acao">
+    {% if a.feita %}<span class="ps-selo certo">Feita</span>
+    {% elif a.pode %}<a class="ps-botao secundario pequeno" href="{% url 'comercial:atividade_concluir' a.pk %}">Concluir</a>
+    {% elif a.atrasada %}<span class="ps-selo alerta">Atrasada</span>{% endif %}
+  </div>
+</li>

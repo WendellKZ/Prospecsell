@@ -1,0 +1,53 @@
+<section class="ps-cartao" aria-labelledby="speedio-titulo">
+  <div class="ps-cartao-cabeca">
+    <h2 id="speedio-titulo">Speedio</h2>
+    {% if ficha %}<span class="ps-selo">{{ ficha.atualizada_em|date:"d/m/Y" }}</span>{% endif %}
+  </div>
+  {% if ficha %}
+  {% with d=ficha.dados %}
+  <dl class="ps-dados">
+    {% if d.cnae %}<div><dt>Atividade (CNAE)</dt><dd>{{ d.cnae }}</dd></div>{% endif %}
+    {% if d.natureza %}<div><dt>Natureza jurídica</dt><dd>{{ d.natureza }}</dd></div>{% endif %}
+    {% if d.fundada_em %}<div><dt>Fundada em</dt><dd>{{ d.fundada_em }}</dd></div>{% endif %}
+    {% if d.faturamento_empresa or d.faturamento_cnpj %}<div><dt>Faturamento estimado</dt><dd>{{ d.faturamento_empresa|default:d.faturamento_cnpj }}</dd></div>{% endif %}
+    {% if d.total_cnpjs %}<div><dt>CNPJs do grupo</dt><dd>{{ d.total_cnpjs }}</dd></div>{% endif %}
+    {% if d.bairro or d.cep %}<div><dt>Endereço</dt><dd>{{ d.bairro }}{% if d.bairro and d.cep %} · {% endif %}{{ d.cep }}</dd></div>{% endif %}
+    {% if d.divida_ativa %}<div><dt>Dívida ativa (PGFN)</dt><dd>{{ d.divida_ativa }}</dd></div>{% endif %}
+  </dl>
+  {% if d.telefones or d.emails %}
+  <details class="ps-detalhe">
+    <summary>Telefones e e-mails da empresa</summary>
+    <ul class="ps-lista">{% for t in d.telefones %}<li><span>{{ t }}</span></li>{% endfor %}{% for e in d.emails %}<li><span>{{ e }}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if d.decisores %}
+  <details class="ps-detalhe">
+    <summary>Decisores ({{ d.decisores|length }})</summary>
+    <ul class="ps-lista">
+      {% for p in d.decisores %}
+      <li><strong>{{ p.nome }}</strong><span>{{ p.cargo }}{% if p.departamento %} · {{ p.departamento }}{% endif %}{% if p.email %} · {{ p.email }}{% endif %}{% if p.linkedin %} · <a class="ps-link" href="{{ p.linkedin }}" rel="noopener noreferrer" target="_blank">LinkedIn</a>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% if d.socios %}
+  <details class="ps-detalhe">
+    <summary>Sócios ({{ d.socios|length }})</summary>
+    <ul class="ps-lista">{% for s in d.socios %}<li><strong>{{ s.nome }}</strong><span>{{ s.cargo }}{% if s.desde %} · desde {{ s.desde }}{% endif %}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% endwith %}
+  {% elif not ligada %}
+  <p class="ps-vazio">A Speedio não está ligada nesta conta. O administrador liga em Configurações.</p>
+  {% elif not empresa.cnpj %}
+  <p class="ps-vazio">Informe o CNPJ da empresa para buscar os dados e os decisores na Speedio.</p>
+  {% else %}
+  <p>Busca os dados da empresa e os decisores pelo CNPJ. Só preenche o que está vazio.</p>
+  {% endif %}
+  {% if ligada and empresa.cnpj and pode %}
+  <form method="post" action="{% url 'prospeccao:enriquecer' empresa.pk %}"{% if ficha %} data-confirmar="Consultar a Speedio de novo? Pode gastar um crédito."{% endif %}>
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <button class="ps-botao secundario pequeno" type="submit">{% if ficha %}Atualizar pela Speedio{% else %}Enriquecer agora{% endif %}</button>
+  </form>
+  {% endif %}
+</section>

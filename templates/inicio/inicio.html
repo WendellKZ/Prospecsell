@@ -1,14 +1,98 @@
 {% extends "app.html" %}
-{% load humanize %}
+{% load humanize comercial %}
 {% block titulo %}Início · Prospecsell{% endblock %}
 {% block cabeca %}Olá, {{ request.user.primeiro_nome }}{% endblock %}
 {% block sub %}<p>Conta {{ request.conta.nome }}</p>{% endblock %}
 {% block acoes %}
-  {% if request.vinculo.perfil == "admin" %}
-  <a class="ps-botao" href="{% url 'identidade:equipe' %}">Convidar pessoas</a>
+  {% if vende %}
+  <a class="ps-botao secundario" href="{% url 'comercial:funil' %}">Abrir o funil</a>
+  <a class="ps-botao" href="{% url 'comercial:negocio_novo' %}">Novo negócio</a>
+  {% elif request.vinculo.perfil == "marketing" %}
+  <a class="ps-botao secundario" href="{% url 'comercial:empresas' %}">Abrir as empresas</a>
+  <a class="ps-botao" href="{% url 'marketing:painel' %}">Abrir o marketing</a>
   {% endif %}
 {% endblock %}
 {% block conteudo %}
+{% if vende %}
+<section class="ps-blocos cinco" aria-label="Resumo {% if gestao %}da conta{% else %}da sua carteira{% endif %}">
+  <div class="ps-bloco indigo">
+    <span>Em aberto</span>
+    <strong>{{ resumo.em_aberto|dinheiro_curto }}</strong>
+    <small>{{ resumo.quantos }} {% if resumo.quantos == 1 %}negócio{% else %}negócios{% endif %}{% if not gestao %} na sua carteira{% endif %}</small>
+  </div>
+  <div class="ps-bloco girassol">
+    <span>Previsão</span>
+    <strong>{{ resumo.previsao|dinheiro_curto }}</strong>
+    <small>pela chance de cada etapa</small>
+  </div>
+  <div class="ps-bloco branco">
+    <span>Ganhos no mês</span>
+    <strong>{{ resumo.ganhos|dinheiro_curto }}</strong>
+    <small>{{ resumo.ganhos_quantos }} {% if resumo.ganhos_quantos == 1 %}negócio{% else %}negócios{% endif %}</small>
+  </div>
+  <div class="ps-bloco coral">
+    <span>Parados</span>
+    <strong>{{ resumo.parados }}</strong>
+    <small>além do prazo da etapa</small>
+  </div>
+  <div class="ps-bloco lilas">
+    <span>Sem próxima atividade</span>
+    <strong>{{ resumo.sem_proxima }}</strong>
+    <small>negócios sem passo marcado</small>
+  </div>
+</section>
+
+<div class="ps-colunas iguais">
+  <section class="ps-cartao" aria-labelledby="hoje-titulo">
+    <div class="ps-cartao-cabeca">
+      <h2 id="hoje-titulo">Suas atividades de hoje</h2>
+      <a class="ps-link" href="{% url 'comercial:atividades' %}">Abrir a agenda</a>
+    </div>
+    {% if para_hoje %}
+    <ul class="ps-agenda">{% for a in para_hoje %}{% include "comercial/_atividade.html" %}{% endfor %}</ul>
+    {% else %}
+    <p class="ps-vazio">Nada marcado para hoje.</p>
+    {% endif %}
+  </section>
+
+  <section class="ps-cartao{% if atrasadas %} vermelho{% endif %}" aria-labelledby="atrasadas-titulo">
+    <h2 id="atrasadas-titulo">Suas atividades atrasadas</h2>
+    {% if atrasadas %}
+    <ul class="ps-agenda">{% for a in atrasadas %}{% include "comercial/_atividade.html" with mostra_dia=True %}{% endfor %}</ul>
+    {% else %}
+    <p class="ps-vazio">Nenhuma atividade atrasada.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="ps-colunas iguais">
+  <section class="ps-cartao" aria-labelledby="parados-titulo">
+    <h2 id="parados-titulo">Parados há mais tempo</h2>
+    {% if parados %}
+    <ul class="ps-lista">
+      {% for n in parados %}
+      <li><a class="ps-link" href="{% url 'comercial:negocio' n.pk %}">{{ n.titulo }}</a><span>{{ n.empresa.nome }} · {{ n.etapa.nome }} há {{ n.dias_na_etapa }} dias</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ps-vazio">Nenhum negócio passou do prazo da etapa.</p>
+    {% endif %}
+  </section>
+
+  <section class="ps-cartao" aria-labelledby="fechar-titulo">
+    <h2 id="fechar-titulo">Próximos fechamentos previstos</h2>
+    {% if a_fechar %}
+    <ul class="ps-lista">
+      {% for n in a_fechar %}
+      <li><a class="ps-link" href="{% url 'comercial:negocio' n.pk %}">{{ n.titulo }}</a><span>{{ n.empresa.nome }} · {{ n.fechamento_previsto|date:"d/m/Y" }} · {{ n.valor|dinheiro_curto }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ps-vazio">Nenhum negócio aberto com data prevista.</p>
+    {% endif %}
+  </section>
+</div>
+{% else %}
 <section class="ps-blocos" aria-label="Resumo da conta">
   <div class="ps-bloco indigo">
     <span>Pessoas na conta</span>
@@ -16,11 +100,6 @@
     <small>de {{ lugares.limite }} do plano</small>
   </div>
   <div class="ps-bloco girassol">
-    <span>Convites pendentes</span>
-    <strong>{{ lugares.pendentes }}</strong>
-    <small>{% if lugares.pendentes %}esperando resposta{% else %}nenhum em aberto{% endif %}</small>
-  </div>
-  <div class="ps-bloco branco">
     <span>Plano</span>
     <strong>{{ request.conta.get_plano_display }}</strong>
     <small>até {{ request.conta.limite_contatos|intcomma }} contatos</small>
@@ -31,11 +110,12 @@
     <small>nesta conta</small>
   </div>
 </section>
+{% endif %}
 
 <div class="ps-colunas{% if not gestao %} iguais{% endif %}">
   <section class="ps-cartao lilas" aria-labelledby="proximos-titulo">
     <h2 id="proximos-titulo">O que vem a seguir</h2>
-    <p>A base da conta está pronta: pessoas, perfis e dados separados por empresa. Os módulos entram nesta ordem.</p>
+    <p>Empresas, negócios, funis e atividades já estão no ar. Os próximos módulos entram nesta ordem.</p>
     <ol class="ps-lista">
       {% for nome, texto in proximos %}
       <li><strong>{{ nome }}</strong><span>{{ texto }}</span></li>

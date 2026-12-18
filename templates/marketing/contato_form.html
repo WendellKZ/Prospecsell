@@ -1,0 +1,23 @@
+{% extends "app.html" %}
+{% block titulo %}{% if contato %}Editar contato{% else %}Novo contato{% endif %} · Prospecsell{% endblock %}
+{% block cabeca %}{% if contato %}Editar contato{% else %}Novo contato{% endif %}{% endblock %}
+{% block sub %}<p>{% if contato %}{{ contato.email }}{% else %}{{ aviso }}{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% if contato %}{% url 'marketing:contato' contato.pk %}{% else %}{% url 'marketing:contatos' %}{% endif %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<section class="ps-cartao">
+  <form class="ps-form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_erros.html" %}
+    <div class="ps-grade-2">
+      {% include "_campo.html" with campo=form.email %}
+      {% include "_campo.html" with campo=form.nome %}
+      {% include "_campo.html" with campo=form.telefone %}
+      {% include "_campo.html" with campo=form.cargo %}
+      {% include "_campo.html" with campo=form.empresa_nome %}
+      {% include "_campo.html" with campo=form.base_legal %}
+    </div>
+    {% include "_campo.html" with campo=form.base_legal_detalhe %}
+    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if contato %}Salvar{% else %}Cadastrar contato{% endif %}</button></div>
+  </form>
+</section>
+{% endblock %}

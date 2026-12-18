@@ -379,7 +379,7 @@ class ConfiguracoesTests(Base):
         self.assertEqual(resposta.status_code, 200)
         self.assertIn("attachment", resposta["Content-Disposition"])
         dados = json.loads(resposta.content)
-        emails = {p["email"] for p in dados["pessoas"]}
+        emails = {p["email"] for p in dados["equipe"]}
         self.assertEqual(emails, {"ana@aurora.test", "bruno@aurora.test", "carla@aurora.test"})
         self.assertNotIn("boreal", resposta.content.decode())
 

@@ -1,0 +1,8 @@
+<nav class="ps-abas" aria-label="Marketing">
+  <a href="{% url 'marketing:painel' %}"{% if aba_mkt == "painel" %} aria-current="page"{% endif %}>Painel</a>
+  <a href="{% url 'marketing:contatos' %}"{% if aba_mkt == "contatos" %} aria-current="page"{% endif %}>Contatos</a>
+  <a href="{% url 'marketing:segmentos' %}"{% if aba_mkt == "segmentos" %} aria-current="page"{% endif %}>Segmentos</a>
+  <a href="{% url 'marketing:emails' %}"{% if aba_mkt == "emails" %} aria-current="page"{% endif %}>E-mails</a>
+  <a href="{% url 'marketing:fluxos' %}"{% if aba_mkt == "fluxos" %} aria-current="page"{% endif %}>Fluxos</a>
+  {% if request.vinculo.perfil != "gestor" %}<a href="{% url 'marketing:ajustes' %}"{% if aba_mkt == "ajustes" %} aria-current="page"{% endif %}>Ajustes</a>{% endif %}
+</nav>

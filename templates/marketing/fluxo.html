@@ -1,0 +1,121 @@
+{% extends "app.html" %}
+{% load comercial %}
+{% block titulo %}{{ fluxo.nome }} · Fluxos · Prospecsell{% endblock %}
+{% block cabeca %}{{ fluxo.nome }}{% endblock %}
+{% block sub %}<p>{% include "marketing/_situacao_fluxo.html" %} · {{ fluxo.gatilho_em_texto }}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'marketing:fluxos' %}">Voltar aos fluxos</a>
+  {% if fluxo.ativo %}
+  <form method="post" action="{% url 'marketing:fluxo_acao' fluxo.pk %}">
+    {% csrf_token %}<input type="hidden" name="acao" value="pausar">
+    <button class="ps-botao" type="submit">Pausar</button>
+  </form>
+  {% else %}
+  <a class="ps-botao secundario" href="{% url 'marketing:fluxo_editar' fluxo.pk %}">Editar o começo</a>
+  <form method="post" action="{% url 'marketing:fluxo_acao' fluxo.pk %}">
+    {% csrf_token %}<input type="hidden" name="acao" value="ativar">
+    <button class="ps-botao" type="submit">Ligar o fluxo</button>
+  </form>
+  {% endif %}
+{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos cinco" aria-label="Resultado do fluxo">
+  <div class="ps-bloco indigo"><span>Em andamento</span><strong>{{ numeros.ativas }}</strong><small>{% if numeros.ativas == 1 %}contato{% else %}contatos{% endif %} no meio do fluxo</small></div>
+  <div class="ps-bloco girassol"><span>Concluíram</span><strong>{{ numeros.concluidas }}</strong><small>chegaram ao fim</small></div>
+  <div class="ps-bloco branco"><span>Saíram</span><strong>{{ numeros.sairam }}</strong><small>por condição ou descadastro</small></div>
+  <div class="ps-bloco coral"><span>E-mails entregues</span><strong>{{ entregues }}</strong><small>somando os passos</small></div>
+  <div class="ps-bloco lilas"><span>Negócios gerados</span><strong>{{ negocios }}</strong><small>{{ vendas|dinheiro_curto }} em vendas</small></div>
+</section>
+
+{% if faltas and passos %}
+<div class="ps-erros" role="alert">{% for falta in faltas %}<p>{{ falta }}</p>{% endfor %}</div>
+{% endif %}
+
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="passos-titulo">
+    <h2 id="passos-titulo">Passos</h2>
+    {% if fluxo.ativo %}<p>O fluxo está ligado. Para mudar os passos, pause primeiro.</p>{% endif %}
+    <ol class="ps-passos">
+      <li class="comeco">
+        <span class="ps-passo-numero" aria-hidden="true">●</span>
+        <div><strong>Começo</strong><span>{{ fluxo.gatilho_em_texto }}</span></div>
+      </li>
+      {% for p in passos %}
+      <li class="{{ p.tipo }}">
+        <span class="ps-passo-numero" aria-hidden="true">{{ forloop.counter }}</span>
+        <div>
+          <strong>{{ p.get_tipo_display }}</strong>
+          <span>{{ p.em_texto }}</span>
+          {% if p.numeros %}<span class="menor"><a class="ps-link" href="{% url 'marketing:email' p.campanha_id %}">{{ p.numeros.enviados }} entregues · {{ p.numeros.taxa_abertura }}% abriram · {{ p.numeros.taxa_clique }}% clicaram</a>{% if p.numeros.fila %} · {{ p.numeros.fila }} na fila{% endif %}</span>{% endif %}
+          {% if p.esperando %}<span class="menor">{{ p.esperando }} {% if p.esperando == 1 %}contato esperando{% else %}contatos esperando{% endif %} aqui</span>{% endif %}
+        </div>
+        {% if not fluxo.ativo %}
+        <div class="ps-linha-acoes">
+          <a class="ps-botao secundario pequeno" href="{% url 'marketing:passo_editar' p.pk %}">Editar</a>
+          <form method="post" action="{% url 'marketing:passo_acao' p.pk %}" class="ps-ordem">
+            {% csrf_token %}
+            <button class="ps-botao secundario pequeno" type="submit" name="acao" value="subir" aria-label="Subir o passo {{ forloop.counter }}"{% if forloop.first %} disabled{% endif %}>↑</button>
+            <button class="ps-botao secundario pequeno" type="submit" name="acao" value="descer" aria-label="Descer o passo {{ forloop.counter }}"{% if forloop.last %} disabled{% endif %}>↓</button>
+          </form>
+          <form method="post" action="{% url 'marketing:passo_acao' p.pk %}" data-confirmar="Excluir o passo {{ forloop.counter }}?">
+            {% csrf_token %}<button class="ps-botao secundario pequeno" type="submit" name="acao" value="excluir" aria-label="Excluir o passo {{ forloop.counter }}">×</button>
+          </form>
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+      <li class="fim">
+        <span class="ps-passo-numero" aria-hidden="true">■</span>
+        <div><strong>Fim</strong><span>O contato conclui o fluxo. Cada contato passa por ele uma vez só.</span></div>
+      </li>
+    </ol>
+    {% if not fluxo.ativo %}
+    <div class="ps-linha-acoes comeco ps-incluir">
+      <span>Incluir no fim:</span>
+      {% for tipo, rotulo in tipos %}<a class="ps-botao secundario pequeno" href="{% url 'marketing:passo_novo' fluxo.pk %}?tipo={{ tipo }}">{{ rotulo }}</a>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="quem-titulo">
+      <h2 id="quem-titulo">Quem está no fluxo</h2>
+      {% if pagina.object_list %}
+      <ul class="ps-lista">
+        {% for i in pagina %}
+        <li>
+          <a class="ps-link" href="{% url 'marketing:contato' i.contato_id %}">{{ i.contato.nome|default:i.contato.email }}</a>
+          <span>{% if i.situacao == "ativa" %}Passo {{ i.posicao|add:1 }} de {{ total_de_passos }} · anda em {{ i.proxima_em|date:"d/m/Y" }} às {{ i.proxima_em|date:"H\hi" }}{% else %}{{ i.get_situacao_display }}{% if i.motivo %}: {{ i.motivo }}{% endif %}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% include "_paginas.html" %}
+      {% else %}
+      <p class="ps-vazio">{% if fluxo.ativo %}Ninguém entrou ainda.{% else %}Ligue o fluxo para os contatos começarem a entrar.{% endif %}</p>
+      {% endif %}
+    </section>
+
+    {% if em_teste and fluxo.ativo and numeros.ativas %}
+    <section class="ps-cartao lilas" aria-labelledby="teste-titulo">
+      <h2 id="teste-titulo">Testar sem esperar</h2>
+      <p>Só aparece no seu computador (modo de desenvolvimento). Faz quem está numa espera andar agora, para você ver os próximos e-mails sem esperar os dias.</p>
+      <form method="post" action="{% url 'marketing:fluxo_acao' fluxo.pk %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="adiantar">
+        <button class="ps-botao escuro pequeno" type="submit">Adiantar as esperas</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if not fluxo.ativo %}
+    <section class="ps-cartao vermelho" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo">Excluir</h2>
+      <p>Apaga o fluxo e os passos. Os contatos ficam; os e-mails que já saíram continuam no histórico deles.</p>
+      <form method="post" action="{% url 'marketing:fluxo_acao' fluxo.pk %}" data-confirmar="Excluir o fluxo {{ fluxo.nome }}?">
+        {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+        <button class="ps-botao perigo pequeno" type="submit">Excluir o fluxo</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

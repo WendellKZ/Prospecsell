@@ -1,0 +1,31 @@
+{% extends "app.html" %}
+{% block titulo %}Importar contatos · Prospecsell{% endblock %}
+{% block cabeca %}Importar contatos{% endblock %}
+{% block sub %}<p>{{ aviso }}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'marketing:contatos' %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% include "_campo.html" with campo=form.planilha %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.base_legal %}
+        {% include "_campo.html" with campo=form.etiqueta %}
+      </div>
+      {% include "_campo.html" with campo=form.base_legal_detalhe %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Importar</button></div>
+    </form>
+  </section>
+  <section class="ps-cartao lilas" aria-labelledby="como-titulo">
+    <h2 id="como-titulo">Como a planilha é lida</h2>
+    <ul class="ps-lista">
+      <li><strong>Arquivo CSV</strong><span>Separado por vírgula ou ponto e vírgula, com os títulos na primeira linha. Até 5.000 linhas e 2 MB.</span></li>
+      <li><strong>Contato que já existe</strong><span>Não é trocado: só os campos vazios dele são completados.</span></li>
+      <li><strong>Quem já saiu ou voltou devolvido</strong><span>Entra na base, mas continua sem receber.</span></li>
+      <li><strong>E-mail inválido ou repetido</strong><span>A linha é pulada e contada no aviso final.</span></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "app.html" %}
+{% load comercial ps %}
+{% block titulo %}Empresas · Prospecsell{% endblock %}
+{% block cabeca %}Empresas{% endblock %}
+{% block sub %}<p>Quem compra: prospects, clientes e ex-clientes</p>{% endblock %}
+{% block acoes %}<a class="ps-botao" href="{% url 'comercial:empresa_nova' %}">Nova empresa</a>{% endblock %}
+{% block conteudo %}
+{% include "comercial/_abas_cadastro.html" with aba_cadastro="empresas" %}
+
+<section class="ps-cartao">
+  <form class="ps-filtros" method="get">
+    <input type="hidden" name="aba" value="{{ aba }}">
+    <div class="ps-campo larga">
+      <label for="busca">Buscar</label>
+      <input class="ps-entrada" id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome, razão social, CNPJ ou cidade">
+    </div>
+    <button class="ps-botao secundario" type="submit">Buscar</button>
+    {% if busca %}<a class="ps-link" href="{% url 'comercial:empresas' %}?aba={{ aba }}">Limpar busca</a>{% endif %}
+  </form>
+
+  <nav class="ps-abas" aria-label="Situação">
+    {% for a in abas %}
+    <a href="{% consulta aba=a.chave pagina='' %}"{% if a.ativa %} aria-current="page"{% endif %}>{{ a.rotulo }} <span>{{ a.quantos }}</span></a>
+    {% endfor %}
+  </nav>
+
+  {% if pagina.object_list %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Empresa</th><th>Cidade</th><th>Situação</th><th>Responsável</th>{% if vende %}<th>Negócios abertos</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for e in pagina %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'comercial:empresa' e.pk %}">{{ e.nome }}</a>{% if e.cnpj %}<span class="menor">{{ e.cnpj|cnpj }}</span>{% endif %}</td>
+          <td>{{ e.local|default:"—" }}</td>
+          <td>{% include "comercial/_situacao_empresa.html" with empresa=e %}</td>
+          <td>{{ e.responsavel.nome|default:"Sem responsável" }}</td>
+          {% if vende %}<td data-rotulo="Negócios abertos">{{ e.abertos }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginas.html" %}
+  {% else %}
+  <p class="ps-vazio">{% if busca %}Nenhuma empresa com essa busca.{% else %}Nenhuma empresa aqui ainda. Cadastre a primeira.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

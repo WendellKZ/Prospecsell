@@ -1,0 +1,11 @@
+{{ form.blocos }}
+<fieldset class="ps-regras">
+  <legend>Conteúdo</legend>
+  <p class="ps-ajuda">Nos textos e no assunto, use {primeiro_nome}, {nome} e {empresa} para pôr o dado de cada contato.</p>
+  <div data-blocos></div>
+  <noscript><p class="ps-erro">Para montar o e-mail, ligue o JavaScript do navegador.</p></noscript>
+  <div class="ps-linha-acoes comeco ps-incluir">
+    <span>Incluir:</span>
+    {% for tipo, rotulo in tipos.items %}<button class="ps-botao secundario pequeno" type="button" data-novo-bloco="{{ tipo }}">{{ rotulo }}</button>{% endfor %}
+  </div>
+</fieldset>
