@@ -15,7 +15,7 @@
   <link rel="icon" href="data:,">
 </head>
 <body class="pg">
-{% if exemplo %}<p class="pg-aviso">Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado.</p>{% endif %}
+{% if exemplo %}<p class="pg-aviso">{{ aviso|default:"Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado." }}</p>{% endif %}
 <main>
 {% for bloco in blocos %}
   {% if bloco.tipo == "topo" %}
@@ -127,7 +127,7 @@
         <button class="pg-botao largo" type="{% if exemplo %}button{% else %}submit{% endif %}">{{ formulario.texto_botao }}</button>
         {% if conta %}<p class="pg-nota">Seus dados ficam com {{ conta.nome }} e são usados para responder a este pedido.</p>{% endif %}
       </form>
-      {% elif exemplo %}
+      {% elif exemplo and not aviso %}
       <p class="pg-nota">Escolha o formulário em "Ajustes da página" para ele aparecer aqui.</p>
       {% endif %}
     </div>

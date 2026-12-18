@@ -65,6 +65,41 @@
       </dl>
     </section>
 
+    <section class="ps-cartao" id="aprovacao" aria-labelledby="aprovacao-titulo">
+      <h2 id="aprovacao-titulo">Aprovação antes de publicar</h2>
+      <p class="ps-ajuda">Gera um link reservado do rascunho de agora, para mandar a quem aprova (cliente ou gestor). A pessoa vê a página sem login e responde "Aprovo" ou "Peço ajustes". O link vale {{ validade_da_aprovacao }} dias e mostra sempre a versão do momento em que foi criado.</p>
+      <form class="ps-form" method="post" action="{% url 'paginas:aprovacao_nova' pagina.pk %}">
+        {% csrf_token %}
+        <div class="ps-grade-2">
+          <div class="ps-campo"><label for="aprovacao-para">Para quem (opcional)</label><input class="ps-entrada" id="aprovacao-para" type="text" name="para" maxlength="120" placeholder="Nome de quem vai aprovar"></div>
+          <div class="ps-campo"><label for="aprovacao-recado">Recado (opcional)</label><input class="ps-entrada" id="aprovacao-recado" type="text" name="recado" maxlength="300" placeholder="Ex.: confira o título e a oferta"></div>
+        </div>
+        <div class="ps-form-pe"><button class="ps-botao secundario" type="submit">Gerar link de aprovação</button></div>
+      </form>
+      {% if aprovacoes %}
+      <ul class="ps-lista ps-aprovacoes">
+        {% for a in aprovacoes %}
+        <li>
+          <strong>
+            {% if a.situacao == "aprovada" %}<span class="ps-selo certo">Aprovada</span>{% elif a.situacao == "ajustes" %}<span class="ps-selo alerta">Ajustes pedidos</span>{% elif a.situacao == "cancelada" %}<span class="ps-selo">Cancelado</span>{% elif a.vencida %}<span class="ps-selo">Venceu sem resposta</span>{% else %}<span class="ps-selo girassol">Aguardando resposta</span>{% endif %}
+            {% if a.respondido_por %}{{ a.respondido_por }}{% elif a.para %}{{ a.para }}{% else %}Sem nome{% endif %}
+          </strong>
+          <span>Criado em {{ a.criado_em|date:"d/m/Y H:i" }}{% if a.criado_por %} por {{ a.criado_por.nome|default:a.criado_por.email }}{% endif %}{% if a.respondido_em %} · respondido em {{ a.respondido_em|date:"d/m/Y H:i" }}{% elif a.aguarda %} · vale até {{ a.expira_em|date:"d/m/Y" }}{% endif %}{% if a.situacao == "aprovada" and not a.atual %} · <b>o rascunho mudou depois desta aprovação</b>{% endif %}</span>
+          {% if a.comentario %}<blockquote class="ps-citacao">{{ a.comentario|linebreaksbr }}</blockquote>{% endif %}
+          {% if a.aguarda %}
+          <div class="ps-form em-linha">
+            <div class="ps-campo"><label for="aprovacao-link-{{ a.pk }}" class="ps-so-leitor">Link de aprovação{% if a.para %} para {{ a.para }}{% endif %}</label><input class="ps-entrada" id="aprovacao-link-{{ a.pk }}" type="text" readonly value="{{ a.link }}"></div>
+            <button class="ps-botao secundario" type="button" data-copiar="aprovacao-link-{{ a.pk }}">Copiar</button>
+            <a class="ps-botao secundario" href="{{ a.link }}" target="_blank" rel="noopener">Abrir</a>
+          </div>
+          <form method="post" action="{% url 'paginas:aprovacao_cancelar' pagina.pk a.pk %}" data-confirmar="Cancelar este link? Quem abrir vai ver que ele não vale mais.">{% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">Cancelar o link</button></form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
     {% if pagina.no_ar %}
     <section class="ps-cartao" aria-labelledby="divulgar-titulo">
       <h2 id="divulgar-titulo">Links para divulgar</h2>

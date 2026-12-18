@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Aprovação da página {{ pagina.nome }} · {{ conta.nome }}{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_previa.js' %}" defer></script>{% endblock %}
+{% block corpo %}
+<div class="ps-aprovacao">
+  <header class="ps-aprovacao-topo">
+    <div>
+      <p class="ps-aprovacao-conta">{{ conta.nome }}</p>
+      <h1>Aprovação da página</h1>
+      <p>{{ pagina.nome }} · versão de {{ aprovacao.criado_em|date:"d/m/Y \à\s H:i" }}{% if aprovacao.criado_por %} · enviada por {{ aprovacao.criado_por.nome|default:aprovacao.criado_por.email }}{% endif %}</p>
+    </div>
+    {% if vale %}
+    <div class="ps-abas" role="group" aria-label="Largura da página">
+      <button type="button" class="ps-botao secundario pequeno" data-largura="celular" aria-pressed="false">Celular</button>
+      <button type="button" class="ps-botao secundario pequeno" data-largura="computador" aria-pressed="true">Computador</button>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if not vale %}
+  <section class="ps-cartao ps-aprovacao-fim" role="status">
+    <h2>Este link não vale mais</h2>
+    <p>{% if aprovacao.situacao == "cancelada" %}Ele foi cancelado por quem enviou.{% else %}O prazo dele terminou em {{ aprovacao.expira_em|date:"d/m/Y" }}.{% endif %} Peça um link novo a {{ aprovacao.criado_por.nome|default:conta.nome }}.</p>
+  </section>
+  {% else %}
+  <div class="ps-aprovacao-corpo">
+    <div class="ps-aprovacao-quadro">
+      <iframe class="ps-previa" title="A página como o visitante vai ver" sandbox="allow-same-origin" src="{% url 'paginas_publico:aprovar_pagina' aprovacao.chave %}"></iframe>
+    </div>
+    <aside class="ps-pilha">
+      {% if aprovacao.recado %}
+      <section class="ps-cartao lilas" aria-labelledby="recado-titulo">
+        <h2 id="recado-titulo">Recado de quem enviou</h2>
+        <p>{{ aprovacao.recado }}</p>
+      </section>
+      {% endif %}
+      <section class="ps-cartao" aria-labelledby="resposta-titulo">
+        {% if aguarda %}
+        <h2 id="resposta-titulo">Sua resposta</h2>
+        <p class="ps-ajuda">Veja a página ao lado, também na largura do celular. A resposta vale para esta versão; se ela mudar, você recebe um link novo.</p>
+        <form class="ps-form" method="post" novalidate>
+          {% csrf_token %}
+          {% if erro %}<div class="ps-erros" role="alert"><p>{{ erro }}</p></div>{% endif %}
+          <div class="ps-campo">
+            <label for="aprovacao-nome">Seu nome</label>
+            <input class="ps-entrada" id="aprovacao-nome" type="text" name="nome" maxlength="120" value="{{ nome|default:aprovacao.para }}" autocomplete="name" required>
+          </div>
+          <div class="ps-campo">
+            <label for="aprovacao-comentario">Comentário</label>
+            <textarea class="ps-entrada ps-texto" id="aprovacao-comentario" name="comentario" rows="5" maxlength="2000" aria-describedby="aprovacao-comentario-dica">{{ comentario }}</textarea>
+            <p class="ps-ajuda" id="aprovacao-comentario-dica">Opcional para aprovar. Para pedir ajustes, diga o que mudar.</p>
+          </div>
+          <div class="ps-linha-acoes comeco">
+            <button class="ps-botao" type="submit" name="decisao" value="aprovar">Aprovo esta página</button>
+            <button class="ps-botao secundario" type="submit" name="decisao" value="ajustes">Peço ajustes</button>
+          </div>
+        </form>
+        {% else %}
+        <h2 id="resposta-titulo">Resposta registrada</h2>
+        <p role="status">{% if aprovacao.situacao == "aprovada" %}<span class="ps-selo certo">Aprovada</span>{% else %}<span class="ps-selo girassol">Ajustes pedidos</span>{% endif %} por {{ aprovacao.respondido_por }}, em {{ aprovacao.respondido_em|date:"d/m/Y \à\s H:i" }}.</p>
+        {% if aprovacao.comentario %}<blockquote class="ps-citacao">{{ aprovacao.comentario|linebreaksbr }}</blockquote>{% endif %}
+        <p class="ps-ajuda">{{ aprovacao.criado_por.nome|default:conta.nome }} já foi avisado. Este link aceita uma resposta só.</p>
+        {% endif %}
+      </section>
+      <p class="ps-ajuda">Nesta tela o formulário e os links da página ficam desligados, e a visita não entra nos números.</p>
+    </aside>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -8,13 +8,17 @@ from django.http import Http404, HttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csp import csp_override
 from django.views.decorators.http import require_GET, require_POST
 
 from identidade.models import Conta
+from identidade.servicos import RegraQuebrada
 from nucleo.contexto import usar_conta
 
 from . import cores as regras_de_cor
+from . import aprovacao as regras_da_aprovacao
+from . import blocos as regras_dos_blocos
 from . import enviada, politica, servicos
 from .forms import EnvioForm, nova_ficha
 from .models import Imagem, Pagina
@@ -151,3 +155,86 @@ def enviar(request, conta, endereco):
         contexto = _contexto_publico(pagina, pagina.publicados, envio=envio, exemplo=False)
         contexto["com_erro"] = True
         return render(request, "paginas/publico/pagina.html", contexto, status=400)
+
+
+# --- link de aprovação -------------------------------------------------------------------
+
+AVISO_DA_APROVACAO = "Versão para aprovação. O formulário e os links ficam desligados."
+RESPOSTAS_POR_JANELA = 10
+
+
+def _aprovacao(chave):
+    achada = regras_da_aprovacao.achar(chave)
+    if achada is None or achada.conta.situacao != Conta.Situacao.ATIVA:
+        raise Http404
+    return achada
+
+
+def _reservada(resposta):
+    """Página que só quem tem o link deve ver: fora do Google, sem guardar cópia e sem passar o endereço adiante.
+
+    O endereço (que carrega o segredo) só é informado a pedidos para este mesmo site. Não usar
+    "no-referrer" aqui: com ele o navegador manda a origem vazia no envio da resposta, e a
+    proteção do formulário recusa o envio.
+    """
+    resposta["X-Robots-Tag"] = "noindex, nofollow"
+    resposta["Referrer-Policy"] = "same-origin"
+    resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+def aprovar(request, chave):
+    """A tela de quem recebeu o link: o rascunho num quadro e, ao lado, a resposta."""
+    achada = _aprovacao(chave)
+    if request.method not in ("GET", "POST"):
+        raise Http404
+    with usar_conta(achada.conta):
+        erro = ""
+        if request.method == "POST":
+            contagem = f"ps-aprovacao-respostas:{_rede(request)}"
+            if cache.get(contagem, 0) >= RESPOSTAS_POR_JANELA:
+                erro = "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo."
+            else:
+                cache.set(contagem, cache.get(contagem, 0) + 1, JANELA_SEGUNDOS)
+                decisao = request.POST.get("decisao")
+                try:
+                    if decisao not in ("aprovar", "ajustes"):
+                        raise RegraQuebrada("Escolha aprovar ou pedir ajustes.")
+                    regras_da_aprovacao.responder(
+                        achada, decisao == "aprovar", request.POST.get("nome", ""), request.POST.get("comentario", "")
+                    )
+                    return _reservada(redirect(achada.caminho()))
+                except RegraQuebrada as recusa:
+                    erro = str(recusa)
+        vale = regras_da_aprovacao.vale(achada)
+        contexto = {
+            "aprovacao": achada,
+            "pagina": achada.pagina,
+            "conta": achada.conta,
+            "vale": vale,
+            "aguarda": regras_da_aprovacao.aguarda(achada),
+            "erro": erro,
+            "nome": request.POST.get("nome", "")[:120],
+            "comentario": request.POST.get("comentario", "")[:2000],
+        }
+        resposta = render(request, "paginas/publico/aprovacao.html", contexto, status=400 if erro else (200 if vale else 410))
+    return _reservada(resposta)
+
+
+@require_GET
+@xframe_options_sameorigin
+def aprovar_pagina(request, chave):
+    """O rascunho que vai dentro do quadro: o retrato guardado no link, com o envio desligado."""
+    achada = _aprovacao(chave)
+    if not regras_da_aprovacao.vale(achada):
+        raise Http404
+    with usar_conta(achada.conta):
+        pagina = regras_da_aprovacao.pagina_do_retrato(achada)
+        if pagina.enviada:
+            html = enviada.montar(pagina.html, previa=True, aviso=AVISO_DA_APROVACAO)
+            resposta = politica.aplicar(HttpResponse(html), politica.DA_PREVIA_ENVIADA)
+        else:
+            blocos = [b for b in pagina.blocos if regras_dos_blocos.preenchido(b)]
+            contexto = _contexto_publico(pagina, blocos, aviso=AVISO_DA_APROVACAO)
+            resposta = politica.aplicar(render(request, "paginas/publico/pagina.html", contexto), politica.DA_PREVIA)
+    return _reservada(resposta)

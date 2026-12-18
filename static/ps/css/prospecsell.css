@@ -706,3 +706,25 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
 .ps-solta { position: absolute; left: 0; right: 0; height: 6px; background: var(--indigo); box-shadow: 0 0 0 2px var(--branco); pointer-events: none; }
 .ps-solta::after { content: "A imagem vem para cá"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 999px; background: var(--indigo); box-shadow: 0 0 0 2px var(--branco); color: var(--branco); font-size: 13px; font-weight: 800; white-space: nowrap; }
 .ps-bloco-email.em-foco { box-shadow: 0 0 0 3px var(--coral); }
+
+/* Páginas: link de aprovação. A tela de quem recebe o link (sem login) e a lista na tela da página. */
+.ps-aprovacao { max-width: 1480px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.ps-aprovacao-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.ps-aprovacao-topo h1 { font-size: 28px; font-weight: 800; margin: 2px 0 4px; }
+.ps-aprovacao-topo p { margin: 0; color: var(--suave); }
+.ps-aprovacao-conta { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; }
+.ps-aprovacao-topo .ps-botao[aria-pressed="true"] { background: var(--indigo); color: var(--branco); }
+.ps-aprovacao-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.ps-aprovacao-quadro { background: var(--lilas); border-radius: var(--raio-g); padding: 12px; }
+.ps-aprovacao-quadro .ps-previa { display: block; margin: 0 auto; height: calc(100vh - 190px); min-height: 480px; }
+.ps-aprovacao-fim { max-width: 560px; }
+.ps-aprovacao .ps-linha-acoes { flex-wrap: wrap; }
+.ps-aprovacao .ps-linha-acoes .ps-botao { flex: 1 1 auto; }
+.ps-citacao { margin: 8px 0 0; padding: 10px 14px; border-left: 4px solid var(--lilas-2); background: var(--fundo); border-radius: 0 var(--raio-p) var(--raio-p) 0; overflow-wrap: anywhere; }
+.ps-aprovacoes li { display: flex; flex-direction: column; gap: 8px; }
+.ps-aprovacoes .ps-form.em-linha { margin: 0; }
+@media (max-width: 980px) {
+  .ps-aprovacao { padding: 16px; }
+  .ps-aprovacao-corpo { grid-template-columns: minmax(0, 1fr); }
+  .ps-aprovacao-quadro .ps-previa { height: 70vh; }
+}

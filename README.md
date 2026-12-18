@@ -162,6 +162,15 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
     script mesmo que algo escape da limpeza, e só deixa o formulário enviar para o próprio site.
   Para mudar o conteúdo, edita-se o arquivo e envia-se de novo em "Editar ou trocar o arquivo". Não
   funcionam nessas páginas: animação, carrossel e pixel de outras ferramentas (dependem de script).
+- **Link de aprovação** (`paginas/aprovacao.py`): na tela da página, "Gerar link de aprovação" cria um
+  endereço reservado (`/p/aprovar-<segredo>/`) com o rascunho de agora, para mandar a quem aprova
+  (cliente ou gestor). A pessoa abre sem login, vê a página num quadro (também na largura do celular) e
+  responde "Aprovo esta página" ou "Peço ajustes", com nome e comentário. O link mostra sempre a versão
+  do momento em que foi criado, vale 14 dias, aceita uma resposta e pode ser cancelado. Nessa tela o
+  formulário e os links da página ficam desligados, a visita não é contada e o Google não indexa. A
+  resposta aparece na tela da página, entra na lista do assistente ("aguarda aprovação", "pediram
+  ajustes", "o rascunho mudou depois da aprovação") e é avisada por e-mail a quem criou o link, se houver
+  servidor de e-mail. Publicar sem a aprovação não é impedido: o sistema só avisa.
 - **Prévia ao vivo nas telas do assistente**: em "Nova página" e em "Refazer com o assistente", a página
   aparece ao lado e muda enquanto a pessoa responde (texto, tom, cores, logo, formulário). A prévia fica
   parada na tela enquanto o formulário rola, não pula para o topo a cada atualização e pode ser vista na

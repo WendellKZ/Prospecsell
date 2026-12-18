@@ -264,7 +264,15 @@ def tem_fluxo_da_etiqueta(formulario):
 
 
 def analise(pagina, blocos=None):
-    """A nota e os conselhos da página, já com os números da conta."""
+    """A nota e os conselhos da página, já com os números da conta e a situação da aprovação."""
+    from . import aprovacao
+
+    resultado = _analise(pagina, blocos)
+    # Com "blocos", a análise é de uma versão que ainda está na tela: a aprovação não entra.
+    return aprovacao.anotar(pagina, resultado) if blocos is None and pagina.pk else resultado
+
+
+def _analise(pagina, blocos=None):
     if pagina.enviada:
         return conselheiro.analisar_enviada(
             pagina,

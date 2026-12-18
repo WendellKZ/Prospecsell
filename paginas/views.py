@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csp import csp_override
 from django.views.decorators.http import require_POST
@@ -13,13 +14,13 @@ from django.views.decorators.http import require_POST
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 
-from . import assistente, cores, enviada, imagens, politica, servicos
+from . import aprovacao, assistente, cores, enviada, imagens, politica, servicos
 from . import blocos as regras
 from .acesso import PERFIS
 from .forms import (
     AssistenteForm, EnviadaEdicaoForm, EnviadaForm, EnvioForm, FormularioForm, PaginaForm, RespostasForm, nova_ficha,
 )
-from .models import CAMPOS, Formulario, Imagem, Pagina, Resposta
+from .models import CAMPOS, Aprovacao, Formulario, Imagem, Pagina, Resposta
 
 POR_PAGINA = 25
 
@@ -36,7 +37,7 @@ def _taxa(valor):
     return None if valor is None else f"{valor * 100:.1f}".replace(".", ",") + "%"
 
 
-def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, posicoes=None):
+def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, posicoes=None, aviso=None):
     """O que o template da página pública precisa. Usado no ar e nas prévias.
 
     "posicoes" só vem da prévia do editor: o número de cada bloco na lista da tela, para o
@@ -59,6 +60,8 @@ def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, pos
         "formulario": formulario,
         "envio": envio or (EnvioForm(formulario, initial=inicial) if formulario else None),
         "exemplo": exemplo,
+        # Texto da faixa da prévia quando quem vê é de fora (link de aprovação).
+        "aviso": aviso,
     }
 
 
@@ -188,10 +191,45 @@ def pagina(request, pk):
             else [],
             "respostas": pagina.respostas.select_related("contato")[:8],
             "link": link,
+            "aprovacoes": _aprovacoes(request, pagina),
+            "validade_da_aprovacao": aprovacao.VALIDADE_DIAS,
             "divulgar": servicos.links_de_divulgacao(link),
             "origens": servicos.origens(pagina),
         },
     )
+
+
+def _aprovacoes(request, pagina):
+    lista = aprovacao.da_pagina(pagina)
+    for item in lista:
+        item.link = request.build_absolute_uri(item.caminho())
+    return lista
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def aprovacao_nova(request, pk):
+    """Cria o link para alguém de fora ver o rascunho de agora e responder."""
+    pagina = _pagina(pk)
+    try:
+        aprovacao.criar(pagina, request.user, para=request.POST.get("para", ""), recado=request.POST.get("recado", ""))
+        messages.success(request, "Link de aprovação criado. Copie e envie a quem vai aprovar.")
+    except RegraQuebrada as erro:
+        messages.error(request, str(erro))
+    return redirect(reverse("paginas:pagina", args=[pagina.pk]) + "#aprovacao")
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def aprovacao_cancelar(request, pk, aprovacao_pk):
+    pagina = _pagina(pk)
+    item = get_object_or_404(Aprovacao, pk=aprovacao_pk, pagina=pagina)
+    try:
+        aprovacao.cancelar(item, request.user)
+        messages.success(request, "Link cancelado. Quem abrir vê que ele não vale mais.")
+    except RegraQuebrada as erro:
+        messages.error(request, str(erro))
+    return redirect(reverse("paginas:pagina", args=[pagina.pk]) + "#aprovacao")
 
 
 @exige_perfil(*PERFIS)
@@ -335,8 +373,17 @@ def pagina_acao(request, pk):
     acao = request.POST.get("acao")
     try:
         if acao == "publicar":
+            situacao, pedido = aprovacao.estado(pagina)
             servicos.publicar(pagina, request.user)
             messages.success(request, "Página no ar.")
+            if situacao in ("aguardando", "ajustes", "aprovada_antes"):
+                quem = pedido.respondido_por or pedido.para or "quem recebeu o link"
+                recado = {
+                    "aguardando": f"A página foi ao ar sem a resposta de {quem} ao link de aprovação.",
+                    "ajustes": f"A página foi ao ar com um pedido de ajustes de {quem} em aberto.",
+                    "aprovada_antes": f"A versão que foi ao ar é diferente da que {quem} aprovou.",
+                }[situacao]
+                messages.warning(request, recado)
         elif acao == "pausar":
             servicos.pausar(pagina, request.user)
             messages.success(request, "Página fora do ar. O link mostra \"página não encontrada\" até você publicar de novo.")

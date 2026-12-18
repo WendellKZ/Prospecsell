@@ -659,21 +659,27 @@ def formulario_sugerido(nome, notas):
 
 # --- mostrar -----------------------------------------------------------------------------
 
-AVISO_DA_PREVIA = (
-    '<p style="margin:0;padding:8px 16px;background:#ffc53d;color:#1c1a2b;font:700 14px/1.4 system-ui,sans-serif;text-align:center">'
-    "Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado.</p>"
-)
+AVISO_DA_PREVIA = "Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado."
+
+
+def _faixa(aviso=None):
+    """A faixa amarela no alto da prévia. O texto muda quando quem vê é de fora (link de aprovação)."""
+    return (
+        '<p style="margin:0;padding:8px 16px;background:#ffc53d;color:#1c1a2b;font:700 14px/1.4 system-ui,sans-serif;text-align:center">'
+        + _html.escape(aviso or AVISO_DA_PREVIA, quote=False) + "</p>"
+    )
 ISCA = (
     '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">'
     '<label>Deixe em branco <input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>'
 )
 
 
-def montar(html, destino="", ocultos=None, previa=False):
+def montar(html, destino="", ocultos=None, previa=False, aviso=None):
     """O HTML guardado, pronto para o navegador: com o destino do formulário e os campos escondidos.
 
     "ocultos" é um dicionário nome -> valor (a ficha com a hora, a origem da visita e a proteção
-    do envio). Na prévia não entram, e o formulário fica sem destino.
+    do envio). Na prévia não entram, e o formulário fica sem destino. "aviso" troca o texto da
+    faixa da prévia.
     """
     campos = ""
     if not previa:
@@ -682,7 +688,7 @@ def montar(html, destino="", ocultos=None, previa=False):
             for nome, valor in (ocultos or {}).items()
         )
     return (
-        html.replace(MARCA_AVISO, AVISO_DA_PREVIA if previa else "")
+        html.replace(MARCA_AVISO, _faixa(aviso) if previa else "")
         .replace(MARCA_CAMPOS, campos)
         .replace(MARCA_ENVIAR, _html.escape(destino, quote=True))
     )

@@ -213,6 +213,47 @@ class Pagina(DaConta):
         return reverse("paginas_publico:pagina", args=[self.conta.identificador, self.endereco])
 
 
+class Aprovacao(DaConta):
+    """Um link para alguém de fora ver o rascunho e responder, antes de a página ir ao ar.
+
+    Guarda o retrato do rascunho no momento em que o link foi criado: quem aprova responde
+    sobre aquela versão, mesmo que o rascunho mude depois (ver paginas/aprovacao.py).
+    """
+
+    class Situacao(models.TextChoices):
+        AGUARDANDO = "aguardando", "Aguardando resposta"
+        APROVADA = "aprovada", "Aprovada"
+        AJUSTES = "ajustes", "Pediu ajustes"
+        CANCELADA = "cancelada", "Cancelado"
+
+    pagina = models.ForeignKey(Pagina, on_delete=models.CASCADE, related_name="aprovacoes")
+    # O segredo do link: sorteado, comprido e sem relação com o número da página.
+    chave = models.CharField(max_length=64, unique=True)
+    retrato = models.JSONField(default=dict)
+    para = models.CharField("para quem", max_length=120, blank=True)
+    recado = models.CharField("recado", max_length=300, blank=True)
+    situacao = models.CharField(max_length=10, choices=Situacao.choices, default=Situacao.AGUARDANDO)
+    expira_em = models.DateTimeField()
+    respondido_por = models.CharField(max_length=120, blank=True)
+    comentario = models.TextField(blank=True)
+    respondido_em = models.DateTimeField(null=True, blank=True)
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "aprovação"
+        verbose_name_plural = "aprovações"
+        ordering = ["-criado_em", "-pk"]
+
+    def __str__(self):
+        return f"Aprovação de {self.pagina.nome}"
+
+    def caminho(self):
+        return reverse("paginas_publico:aprovar", args=[self.chave])
+
+
 class NumerosDoDia(DaConta):
     """Visitas e envios de uma página, somados por dia. Não guarda nada do visitante."""
 
