@@ -11,19 +11,23 @@
   {% if pagina.descricao_busca %}<meta property="og:description" content="{{ pagina.descricao_busca }}">{% endif %}
   <link rel="preload" href="{% static 'ps/fontes/plus-jakarta-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'ps/css/pagina.css' %}">
+  <link rel="stylesheet" href="{% url 'paginas_publico:cores' cor botao %}">
   <link rel="icon" href="data:,">
 </head>
-<body class="pg tema-{{ pagina.tema }}">
+<body class="pg">
 {% if exemplo %}<p class="pg-aviso">Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado.</p>{% endif %}
 <main>
 {% for bloco in blocos %}
   {% if bloco.tipo == "topo" %}
-  <header class="pg-topo">
+  <header class="pg-topo{% if bloco.imagem %} com-imagem{% endif %}">
     <div class="pg-largura">
-      {% if conta %}<p class="pg-marca">{{ conta.nome }}</p>{% endif %}
-      <h1>{{ bloco.titulo }}</h1>
-      {% for p in bloco.subtitulo_paragrafos %}<p class="pg-sub">{{ p|linebreaksbr }}</p>{% endfor %}
-      {% if bloco.botao %}<a class="pg-botao" href="#formulario">{{ bloco.botao }}</a>{% endif %}
+      <div class="pg-topo-texto">
+        {% if logo %}<img class="pg-logo" src="{{ logo }}" alt="{{ conta.nome }}">{% elif conta %}<p class="pg-marca">{{ conta.nome }}</p>{% endif %}
+        <h1>{{ bloco.titulo }}</h1>
+        {% for p in bloco.subtitulo_paragrafos %}<p class="pg-sub">{{ p|linebreaksbr }}</p>{% endfor %}
+        {% if bloco.botao %}<a class="pg-botao" href="#formulario">{{ bloco.botao }}</a>{% endif %}
+      </div>
+      {% if bloco.imagem %}<img class="pg-topo-imagem" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}">{% endif %}
     </div>
   </header>
 
@@ -64,6 +68,17 @@
     <img class="pg-imagem" src="{{ bloco.src }}" alt="{{ bloco.alt }}" loading="lazy">
   </div></section>
 
+  {% elif bloco.tipo == "midia" %}
+  <section class="pg-secao"><div class="pg-largura">
+    <div class="pg-midia{% if bloco.inversa %} inversa{% endif %}">
+      <img src="{{ bloco.imagem }}" alt="{{ bloco.alt }}" loading="lazy">
+      <div>
+        <h2>{{ bloco.titulo }}</h2>
+        {% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}
+      </div>
+    </div>
+  </div></section>
+
   {% elif bloco.tipo == "perguntas" %}
   <section class="pg-secao"><div class="pg-largura estreita">
     {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
@@ -85,6 +100,7 @@
       <div class="pg-sucesso" role="status">
         <h2>Pronto</h2>
         <p>{{ formulario.mensagem_sucesso }}</p>
+        {% if formulario.sucesso_link %}<a class="pg-botao" href="{{ formulario.sucesso_link }}" rel="noopener">{{ formulario.sucesso_botao }}</a>{% endif %}
       </div>
       {% elif formulario and envio %}
       {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
@@ -100,7 +116,7 @@
         </div>
         {% endfor %}
         <div class="pg-isca" aria-hidden="true"><label for="{{ envio.site.id_for_label }}">Deixe em branco</label>{{ envio.site }}</div>
-        {{ envio.ficha }}
+        {{ envio.ficha }}{% for campo in envio.ocultos %}{{ campo }}{% endfor %}
         <div class="pg-aceite">
           {{ envio.consentimento }}
           <label for="{{ envio.consentimento.id_for_label }}">{{ envio.consentimento.label }}</label>

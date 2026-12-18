@@ -1,8 +1,9 @@
-"""O assistente de páginas: monta uma landing page a partir de quatro respostas.
+"""O assistente de páginas: monta uma landing page a partir das respostas da pessoa.
 
 Não usa serviço externo. Combina modelos de página por objetivo com o que a pessoa
-informou (para quem é, o que oferece e o tom). O que só ela sabe fica entre colchetes,
-como texto de exemplo, e a página não vai ao ar enquanto houver colchetes.
+informou: o que oferece, para quem, o tom, o problema que resolve, os benefícios e um
+depoimento. O que ela não informou e só ela sabe fica entre colchetes, como texto de
+exemplo, e a página não vai ao ar enquanto houver colchetes.
 """
 
 from django.utils.text import slugify
@@ -276,23 +277,117 @@ def sugerir_formulario(objetivo, oferta, tom, conta_nome):
     }
 
 
-def montar(objetivo, oferta, publico="", tom=T.DIRETO, conta_nome=""):
+def _linhas(texto):
+    if isinstance(texto, (list, tuple)):
+        texto = "\n".join(texto)
+    return [" ".join(l.split()).lstrip("-•* ").strip() for l in (texto or "").splitlines() if l.strip(" -•*")]
+
+
+def _encaixar(blocos, objetivo, publico, problema, beneficios, depoimento, autor):
+    """Põe nos blocos o que a pessoa já respondeu, no lugar dos textos de exemplo."""
+    beneficios = _linhas(beneficios)[:6]
+    for bloco in blocos:
+        if bloco["tipo"] == "beneficios" and beneficios:
+            falta = [f"[Mais um benefício, com um resultado concreto]"] * max(0, 3 - len(beneficios))
+            bloco["itens"] = beneficios + falta
+        elif bloco["tipo"] == "texto" and bloco.get("titulo") == "Para quem é" and problema:
+            para = f"Esta página foi pensada para {publico}. " if publico else ""
+            bloco["texto"] = f"{para}É para quem {problema.rstrip('.')}."
+    if problema and not any(b["tipo"] == "texto" and b.get("titulo") == "Para quem é" for b in blocos):
+        para = f"Esta página foi pensada para {publico}. " if publico else ""
+        blocos.insert(1, {"tipo": "texto", "titulo": "Para quem é", "texto": f"{para}É para quem {problema.rstrip('.')}."})
+    if depoimento:
+        prova = {"tipo": "prova", "texto": depoimento.strip(), "autor": " ".join((autor or "").split())}
+        atual = next((n for n, b in enumerate(blocos) if b["tipo"] == "prova"), None)
+        if atual is not None:
+            blocos[atual] = prova
+        else:
+            antes = next((n for n, b in enumerate(blocos) if b["tipo"] == "formulario"), len(blocos))
+            blocos.insert(antes, prova)
+    return blocos
+
+
+def montar(objetivo, oferta, publico="", tom=T.DIRETO, conta_nome="", problema="", beneficios="", depoimento="", autor=""):
     """A página pronta para o editor: blocos, textos de busca e o endereço sugerido."""
     receita = RECEITAS[objetivo]
     oferta_limpa = _frase(oferta)
     publico = " ".join((publico or "").split()).rstrip(".")
+    problema = " ".join((problema or "").split())
     titulos = ideias_de_titulo(objetivo, oferta, publico, tom)
     botao = receita["botoes"][tom]
     subtitulo = receita["subtitulos"][tom]
-    blocos = [{"tipo": "topo", "titulo": titulos[0], "subtitulo": subtitulo, "botao": botao}]
+    blocos = [{"tipo": "topo", "titulo": titulos[0], "subtitulo": subtitulo, "botao": botao, "imagem": "", "alt": ""}]
     blocos += _corpo(objetivo, publico, botao)
-
-    sufixo = f" | {conta_nome}" if conta_nome else ""
-    base = oferta_limpa or Pagina.Objetivo(objetivo).label
-    titulo_busca = (base[: 60 - len(sufixo)] + sufixo) if len(sufixo) < 30 else base[:60]
+    blocos = _encaixar(blocos, objetivo, publico, problema, beneficios, depoimento, autor)
     return {
         "blocos": blocos,
-        "titulo_busca": titulo_busca[:70],
-        "descricao_busca": f"{base}. {subtitulo}"[:155],
+        **textos_de_busca(objetivo, oferta, tom, conta_nome),
         "endereco": slugify(oferta_limpa)[:60].strip("-") or "pagina",
     }
+
+
+COMPLEMENTO_DE_BUSCA = {
+    O.MATERIAL: "material para receber por e-mail",
+    O.DEMONSTRACAO: "agende uma demonstração",
+    O.ORCAMENTO: "peça o seu orçamento",
+    O.EVENTO: "inscrições abertas",
+    O.NOVIDADES: "novidades por e-mail",
+}
+
+
+def textos_de_busca(objetivo, oferta, tom=T.DIRETO, conta_nome=""):
+    """O título e a descrição para o Google, no tamanho certo."""
+    base = _frase(oferta) or Pagina.Objetivo(objetivo).label
+    sufixo = f" | {conta_nome}" if conta_nome and len(conta_nome) < 27 else ""
+    titulo = base[: 60 - len(sufixo)] + sufixo
+    if len(titulo) < 30:  # curto demais para o Google: completa com o que a página oferece
+        titulo = f"{base}: {COMPLEMENTO_DE_BUSCA[objetivo]}"[: 60 - len(sufixo)] + sufixo
+    descricao = f"{base}. {RECEITAS[objetivo]['subtitulos'][tom]}"
+    if len(descricao) < 70:  # curta demais para o Google
+        descricao += " Leva menos de um minuto."
+    return {"titulo_busca": titulo[:70], "descricao_busca": descricao[:155]}
+
+
+def respostas_da_pagina(pagina):
+    """O que a página já tem, para refazer o rascunho sem digitar tudo de novo."""
+    from . import blocos as regras
+
+    def sem_exemplo(texto):
+        return "" if regras.EXEMPLO.search(texto or "") else (texto or "")
+
+    beneficios = next((b.get("itens") or [] for b in pagina.blocos if b.get("tipo") == "beneficios"), [])
+    prova = next((b for b in pagina.blocos if b.get("tipo") == "prova"), {})
+    return {
+        "objetivo": pagina.objetivo,
+        "oferta": pagina.oferta,
+        "publico": pagina.publico,
+        "tom": pagina.tom,
+        "problema": pagina.problema,
+        "beneficios": "\n".join(i for i in beneficios if sem_exemplo(i)),
+        "depoimento": sem_exemplo(prova.get("texto")),
+        "autor": sem_exemplo(prova.get("autor")),
+    }
+
+
+def bloco_modelo(objetivo, tipo, publico="", tom=T.DIRETO):
+    """Um bloco pronto do tipo pedido, como o assistente faria para o objetivo."""
+    receita = RECEITAS[objetivo]
+    botao = receita["botoes"][tom]
+    do_objetivo = next((b for b in _corpo(objetivo, publico, botao) if b["tipo"] == tipo), None)
+    if do_objetivo:
+        return do_objetivo
+    return {
+        "beneficios": {
+            "tipo": "beneficios",
+            "titulo": "O que você ganha",
+            "itens": ["[O primeiro benefício, com um resultado concreto]", "[O segundo benefício]", "[O terceiro benefício]"],
+        },
+        "prova": {"tipo": "prova", "texto": "[Depoimento de um cliente, com a autorização dele]", "autor": "[Nome, cargo e empresa]"},
+        "perguntas": {
+            "tipo": "perguntas",
+            "titulo": "Perguntas frequentes",
+            "itens": ["Tem algum custo? | [Responda aqui]", "O que acontece depois que eu preencho? | [Responda aqui]"],
+        },
+        "formulario": {"tipo": "formulario", "titulo": "", "texto": ""},
+        "chamada": {"tipo": "chamada", "titulo": "Pronto para começar?", "botao": botao},
+    }[tipo]

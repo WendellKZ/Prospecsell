@@ -108,19 +108,31 @@ colada) e o envio por WhatsApp (por isso o fluxo ainda não tem o passo "enviar 
 Menu **Páginas**, para os perfis administrador, gestor e marketing (app `paginas`).
 
 - **Assistente** (`paginas/assistente.py`): a pessoa informa o objetivo (entregar material, agendar
-  demonstração, receber orçamento, inscrever em evento ou assinar novidades), o que oferece, para quem é
-  e o tom. O assistente monta a página em blocos, escreve título, subtítulo e botão, sugere outros títulos
-  e cria o formulário recomendado para o objetivo. O que só a empresa sabe (benefícios, depoimento,
-  prazos) fica **entre colchetes**, e a página não vai ao ar enquanto houver colchetes.
+  demonstração, receber orçamento, inscrever em evento ou assinar novidades), o que oferece, para quem é,
+  o tom e, se quiser, o problema que resolve, os benefícios e um depoimento. O assistente monta a página
+  em blocos, escreve título, subtítulo e botão, sugere outros títulos (com o botão "Usar") e cria o
+  formulário recomendado. O que não foi informado e só a empresa sabe fica **entre colchetes**, e a
+  página não vai ao ar enquanto houver colchetes. "Refazer com o assistente" monta o rascunho de novo
+  com respostas novas, sem mexer no que está no ar.
 - **Nota e conselhos** (`paginas/conselheiro.py`): cada página recebe uma nota de 0 a 100 e a lista do
-  que mudar, do que mais pesa ao detalhe (título, botão, tamanho do formulário, benefícios, prova, texto
-  para o Google, leitura no celular). Com 50 visitas ou mais, entram os números: a conversão da página
-  contra a média das outras páginas da conta.
+  que mudar, do que mais pesa ao detalhe: estrutura (título, botão, formulário, benefícios, prova, texto
+  para o Google), escrita (maiúsculas e exclamações demais, adjetivo sem prova, título que fala da
+  empresa, frase longa, botões com textos diferentes) e cores (botão que some no fundo). O que o
+  assistente sabe resolver sozinho tem um botão que **aplica a sugestão no rascunho**. Com 50 visitas ou
+  mais, entram os números: a conversão da página contra a média das outras páginas da conta.
 - **É um motor de regras próprio**, não uma IA generativa: roda dentro do sistema, sem serviço externo,
   sem custo por uso, e nenhum dado sai do Prospecsell. Os modelos de texto estão no código e podem ser
   ampliados. Uma IA generativa pode ser ligada depois, como opção.
-- **Editor em blocos com prévia ao lado**: topo, texto, benefícios, como funciona, números, depoimento,
-  imagem, perguntas frequentes, formulário e chamada final. Cinco cores de página.
+- **Cores livres** (`paginas/cores.py`): cor da página e cor do botão, cada uma escolhida numa grade de
+  cores e numa faixa de tons (do mais claro ao mais escuro), ou em "Outra cor". O sistema escolhe a cor
+  do texto por cima, sempre com contraste de 4,5 ou mais. As cores viram um arquivo de estilo
+  (`/p/cores/<cor>-<botão>.css`), porque as páginas não usam estilo embutido.
+- **Imagens** (`paginas/imagens.py`, aba Imagens): a conta envia JPG, PNG ou WebP de até 8 MB, pelo
+  editor ou pela aba. Cada imagem é reaberta e regravada em WebP com até 2.000 pontos de lado, sem os
+  dados escondidos da foto. Servem de logo, de imagem do topo e nos blocos Imagem e Imagem com texto.
+  Ficam guardadas no banco (até 80 por conta) e não podem ser excluídas enquanto uma página usa.
+- **Editor em blocos com prévia ao lado**: topo (com imagem opcional), texto, benefícios, como funciona,
+  números, depoimento, imagem, imagem com texto, perguntas frequentes, formulário e chamada final.
 - **Rascunho e no ar**: salvar muda só o rascunho. O visitante vê a última versão publicada, até você
   publicar de novo. Dá para tirar do ar, duplicar e descartar as mudanças.
 - **Página pública** em `/p/<identificador da conta>/<endereço>/`, com estilo próprio
@@ -131,14 +143,22 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
   página", base legal consentimento), ganha a etiqueta do formulário e pode disparar um fluxo. Quem não
   marca tem o pedido guardado nas respostas, mas não entra nos contatos. Quem tinha saído da lista só
   volta se marcar a caixa.
+- **Depois do envio**: a mensagem do formulário e, opcional, um botão (por exemplo, "Baixar o guia" com
+  o endereço do arquivo). É o jeito mais simples de entregar o material prometido.
+- **Origem dos envios**: a página lê `utm_source`, `utm_medium` e `utm_campaign` do link e guarda com a
+  resposta. A tela da página dá os links prontos por canal (e-mail, WhatsApp, Instagram, anúncio) e
+  mostra de onde vieram os envios.
 - **Contra robôs**: campo-isca, tempo mínimo entre abrir e enviar, e limite de envios por endereço de rede.
 - **LGPD**: as respostas entram na exportação dos dados do titular e são apagadas junto com o contato.
 
-Para o material chegar sozinho a quem preenche, crie no Marketing um fluxo que comece pela etiqueta do
-formulário, com um e-mail que leve o link. O assistente avisa quando esse fluxo não existe.
+Para o material chegar a quem preenche, use o botão depois do envio ou crie no Marketing um fluxo que
+comece pela etiqueta do formulário, com um e-mail que leve o link. O assistente avisa quando não há
+nenhum dos dois.
 
 O que ainda não tem: teste de duas versões da mesma página, formulário para embutir em outro site,
-domínio próprio por conta, envio de imagens (hoje a imagem entra por endereço https) e pop-ups.
+domínio próprio por conta, vídeo, pop-ups e botão de WhatsApp. As imagens ficam no banco de dados: serve
+bem para começar; com muitas contas, o caminho é um serviço de arquivos, e a troca fica só em
+`paginas/imagens.py` e na rota `/p/i/`.
 
 ## Prospecção: Speedio
 

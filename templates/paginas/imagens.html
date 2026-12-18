@@ -1,0 +1,36 @@
+{% extends "app.html" %}
+{% block titulo %}Imagens · Páginas · Prospecsell{% endblock %}
+{% block cabeca %}Imagens{% endblock %}
+{% block sub %}<p>A biblioteca da conta: logo, fotos e figuras para usar nas páginas</p>{% endblock %}
+{% block conteudo %}
+{% include "paginas/_abas.html" with aba_pg="imagens" %}
+<section class="ps-cartao" aria-labelledby="enviar-titulo">
+  <h2 id="enviar-titulo">Enviar imagem</h2>
+  <form class="ps-form em-linha" method="post" action="{% url 'paginas:imagem_enviar' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="ps-campo">
+      <label for="imagem-arquivo">Arquivo JPG, PNG ou WebP, até 8 MB</label>
+      <input class="ps-entrada" id="imagem-arquivo" type="file" name="imagem" accept="image/jpeg,image/png,image/webp" required>
+    </div>
+    <button class="ps-botao" type="submit">Enviar</button>
+  </form>
+  <p class="ps-ajuda">A imagem é regravada ao chegar: fica com até 2.000 pontos de lado, mais leve para a página, e sem os dados escondidos da foto (local e aparelho). Use só imagens que a empresa pode usar.</p>
+</section>
+<section class="ps-cartao" aria-labelledby="biblioteca-titulo">
+  <h2 id="biblioteca-titulo">Biblioteca <span class="ps-selo">{{ imagens|length }} de {{ maximo }} · {{ total_mb }} MB</span></h2>
+  {% if imagens %}
+  <ul class="ps-galeria">
+    {% for imagem in imagens %}
+    <li>
+      <img src="{{ imagem.caminho }}" alt="" loading="lazy" width="{{ imagem.largura }}" height="{{ imagem.altura }}">
+      <strong>{{ imagem.nome }}</strong>
+      <span>{{ imagem.largura }} × {{ imagem.altura }} · {{ imagem.tamanho|filesizeformat }} · {{ imagem.criado_em|date:"d/m/Y" }}</span>
+      <form method="post" action="{% url 'paginas:imagem_excluir' imagem.pk %}" data-confirmar="Excluir a imagem {{ imagem.nome }}?">{% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">Excluir</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="ps-vazio">Nenhuma imagem ainda. Envie o logo da empresa para começar.</p>
+  {% endif %}
+</section>
+{% endblock %}

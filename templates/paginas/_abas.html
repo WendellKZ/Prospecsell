@@ -1,4 +1,5 @@
 <nav class="ps-abas" aria-label="Páginas">
   <a href="{% url 'paginas:paginas' %}"{% if aba_pg == "paginas" %} aria-current="page"{% endif %}>Páginas</a>
   <a href="{% url 'paginas:formularios' %}"{% if aba_pg == "formularios" %} aria-current="page"{% endif %}>Formulários</a>
+  <a href="{% url 'paginas:imagens' %}"{% if aba_pg == "imagens" %} aria-current="page"{% endif %}>Imagens</a>
 </nav>

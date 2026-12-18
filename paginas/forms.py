@@ -8,18 +8,36 @@ from django.core.exceptions import ValidationError
 from nucleo.formularios import Estilo
 
 from . import blocos as regras
-from .models import CAMPOS, Formulario, Pagina
+from . import cores
+from .models import CAMPOS, Formulario, Imagem, Pagina
 
 SAL_DA_FICHA = "prospecsell.paginas.envio"
 # Menos que isto entre abrir a página e enviar: quase sempre é robô.
 SEGUNDOS_MINIMOS = 2
 VALIDADE_DA_FICHA = 60 * 60 * 24
+OCULTOS = ("utm_source", "utm_medium", "utm_campaign")
 
 
-class AssistenteForm(Estilo, forms.Form):
-    """As respostas que o assistente usa para montar a página."""
+class _ComCores:
+    """Os dois campos de cor, conferidos do mesmo jeito em todo formulário."""
 
-    nome = forms.CharField(label="Nome da página", max_length=80, help_text="Só a equipe vê. Ex.: Guia da frota, campanha de janeiro.")
+    def clean_cor(self):
+        return cores.normalizar(self.cleaned_data.get("cor") or cores.COR_PADRAO, "A cor da página")
+
+    def clean_cor_botao(self):
+        return cores.normalizar(self.cleaned_data.get("cor_botao") or cores.BOTAO_PADRAO, "A cor do botão")
+
+
+def _campo_de_cor(rotulo, padrao):
+    return forms.CharField(
+        label=rotulo, max_length=7, required=False, initial=padrao,
+        widget=forms.TextInput(attrs={"data-cor": "", "autocomplete": "off", "spellcheck": "false"}),
+    )
+
+
+class RespostasForm(Estilo, forms.Form):
+    """O que o assistente pergunta para montar (ou refazer) a página."""
+
     objetivo = forms.ChoiceField(label="O que a página precisa conseguir", choices=Pagina.Objetivo.choices)
     oferta = forms.CharField(
         label="O que a página oferece",
@@ -32,8 +50,37 @@ class AssistenteForm(Estilo, forms.Form):
         required=False,
         help_text="No plural e sem artigo. Ex.: donos de pequenas transportadoras.",
     )
+    problema = forms.CharField(
+        label="Que problema resolve",
+        max_length=200,
+        required=False,
+        help_text="Complete a frase \"É para quem...\". Ex.: perde venda por falta de acompanhamento.",
+    )
+    beneficios = forms.CharField(
+        label="Benefícios, um por linha",
+        required=False,
+        max_length=1200,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="De 3 a 6, cada um com um resultado concreto. Em branco, o assistente deixa exemplos para você trocar.",
+    )
+    depoimento = forms.CharField(
+        label="Depoimento de um cliente",
+        required=False,
+        max_length=600,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Opcional. Só com a autorização de quem disse.",
+    )
+    autor = forms.CharField(label="Quem disse", max_length=120, required=False, help_text="Nome, cargo e empresa.")
     tom = forms.ChoiceField(label="Tom dos textos", choices=Pagina.Tom.choices, initial=Pagina.Tom.DIRETO)
-    tema = forms.ChoiceField(label="Cor da página", choices=Pagina.Tema.choices, initial=Pagina.Tema.INDIGO)
+
+
+class AssistenteForm(_ComCores, RespostasForm):
+    """As respostas e as escolhas de aparência de uma página nova."""
+
+    nome = forms.CharField(label="Nome da página", max_length=80, help_text="Só a equipe vê. Ex.: Guia da frota, campanha de janeiro.")
+    cor = _campo_de_cor("Cor da página", cores.COR_PADRAO)
+    cor_botao = _campo_de_cor("Cor do botão", cores.BOTAO_PADRAO)
+    logo = forms.ModelChoiceField(label="Logo", queryset=None, required=False, empty_label="Sem logo (mostra o nome da conta)")
     formulario = forms.ModelChoiceField(
         label="Formulário",
         queryset=None,
@@ -44,10 +91,15 @@ class AssistenteForm(Estilo, forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["formulario"].queryset = Formulario.objects.all()
+        self.fields["logo"].queryset = Imagem.objects.defer("conteudo")
+        self.order_fields(["nome", "objetivo", "oferta", "publico", "problema", "beneficios", "depoimento", "autor", "tom"])
 
 
-class PaginaForm(Estilo, forms.ModelForm):
+class PaginaForm(_ComCores, Estilo, forms.ModelForm):
     formulario = forms.ModelChoiceField(label="Formulário", queryset=None, required=False, empty_label="Escolha o formulário")
+    logo = forms.ModelChoiceField(label="Logo", queryset=None, required=False, empty_label="Sem logo (mostra o nome da conta)")
+    cor = _campo_de_cor("Cor da página", cores.COR_PADRAO)
+    cor_botao = _campo_de_cor("Cor do botão", cores.BOTAO_PADRAO)
     blocos = forms.CharField(widget=forms.HiddenInput, required=False)
     endereco = forms.RegexField(
         label="Endereço",
@@ -59,13 +111,14 @@ class PaginaForm(Estilo, forms.ModelForm):
 
     class Meta:
         model = Pagina
-        fields = ["nome", "endereco", "tema", "titulo_busca", "descricao_busca"]
+        fields = ["nome", "endereco", "cor", "cor_botao", "titulo_busca", "descricao_busca"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["formulario"].queryset = Formulario.objects.all()
         self.fields["formulario"].initial = self.instance.formulario_id
-        self.order_fields(["nome", "endereco", "formulario", "tema", "titulo_busca", "descricao_busca", "blocos"])
+        self.fields["logo"].queryset = Imagem.objects.defer("conteudo")
+        self.fields["logo"].initial = self.instance.logo_id
 
     def clean_endereco(self):
         endereco = self.cleaned_data["endereco"]
@@ -83,6 +136,7 @@ class PaginaForm(Estilo, forms.ModelForm):
     def save(self, commit=True):
         self.instance.blocos = self.cleaned_data["blocos"]
         self.instance.formulario = self.cleaned_data["formulario"]
+        self.instance.logo = self.cleaned_data["logo"]
         return super().save(commit)
 
 
@@ -110,11 +164,23 @@ class FormularioForm(Estilo, forms.ModelForm):
             "texto_consentimento",
             "consentimento_obrigatorio",
             "mensagem_sucesso",
+            "sucesso_botao",
+            "sucesso_link",
             "etiqueta",
         ]
 
+    def clean_sucesso_link(self):
+        link = self.cleaned_data.get("sucesso_link") or ""
+        if link and not link.startswith("https://"):
+            raise ValidationError("O endereço precisa começar com https://.")
+        return link
+
     def clean(self):
         dados = super().clean()
+        if dados.get("sucesso_botao") and not dados.get("sucesso_link") and "sucesso_link" not in self.errors:
+            self.add_error("sucesso_link", "Informe para onde o botão leva.")
+        if dados.get("sucesso_link") and not dados.get("sucesso_botao"):
+            self.add_error("sucesso_botao", "Escreva o texto do botão.")
         campos = dados.get("campos") or []
         dados["campos"] = [c for c in CAMPOS if c in campos]
         dados["obrigatorios"] = [c for c in dados["campos"] if c in (dados.get("obrigatorios") or [])]
@@ -133,6 +199,10 @@ class EnvioForm(forms.Form):
     # Isca: fica fora da tela. Gente não preenche; robô costuma preencher.
     site = forms.CharField(required=False, max_length=200)
     ficha = forms.CharField(widget=forms.HiddenInput)
+    # De onde a visita veio, copiado do link da página (utm_source e companhia).
+    utm_source = forms.CharField(required=False, max_length=80, widget=forms.HiddenInput)
+    utm_medium = forms.CharField(required=False, max_length=80, widget=forms.HiddenInput)
+    utm_campaign = forms.CharField(required=False, max_length=80, widget=forms.HiddenInput)
 
     def __init__(self, formulario, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -152,10 +222,10 @@ class EnvioForm(forms.Form):
         # O nome vem antes do e-mail, como as pessoas esperam.
         antes = [c for c in ordem if c == "nome"]
         depois = [c for c in ordem if c != "nome"]
-        self.order_fields(antes + ["email"] + depois + ["consentimento", "site", "ficha"])
+        self.order_fields(antes + ["email"] + depois + ["consentimento", "site", "ficha"] + list(OCULTOS))
         preenchimento = {"nome": "name", "email": "email", "telefone": "tel", "empresa": "organization", "cargo": "organization-title"}
         for chave, campo in self.fields.items():
-            if chave in ("consentimento", "site", "ficha"):
+            if chave in ("consentimento", "site", "ficha") or chave in OCULTOS:
                 continue
             campo.widget.attrs["class"] = "pg-entrada"
             if chave in preenchimento:
@@ -170,7 +240,19 @@ class EnvioForm(forms.Form):
 
     @property
     def visiveis(self):
-        return [self[c] for c in self.fields if c not in ("consentimento", "site", "ficha")]
+        return [self[c] for c in self.fields if c not in ("consentimento", "site", "ficha") and c not in OCULTOS]
+
+    @property
+    def ocultos(self):
+        return [self[c] for c in OCULTOS]
+
+    def origem(self):
+        limpo = lambda v: " ".join((v or "").split())[:80]  # noqa: E731
+        return {
+            "fonte": limpo(self.cleaned_data.get("utm_source")),
+            "meio": limpo(self.cleaned_data.get("utm_medium")),
+            "campanha": limpo(self.cleaned_data.get("utm_campaign")),
+        }
 
     def clean(self):
         dados = super().clean()

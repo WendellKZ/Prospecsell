@@ -113,6 +113,8 @@ class AcessoTests(BasePaginas):
             reverse("paginas:pagina_editar", args=[self.pagina.pk]),
             reverse("paginas:pagina_previa", args=[self.pagina.pk]),
             reverse("paginas:formularios"),
+            reverse("paginas:imagens"),
+            reverse("paginas:pagina_refazer", args=[self.pagina.pk]),
             reverse("paginas:formulario", args=[self.formulario.pk]),
             reverse("paginas:formulario_editar", args=[self.formulario.pk]),
             self.url(),
@@ -134,7 +136,7 @@ class BlocosTests(BasePaginas):
                 {"tipo": "formulario", "titulo": "", "texto": ""},
             ]
         )
-        self.assertEqual(limpos[0], {"tipo": "topo", "titulo": "Um título", "subtitulo": "Sub", "botao": "Ir"})
+        self.assertEqual(limpos[0], {"tipo": "topo", "titulo": "Um título", "subtitulo": "Sub", "botao": "Ir", "imagem": "", "alt": ""})
         self.assertEqual(limpos[1]["itens"], ["Um", "Dois", "Três"])
         self.assertEqual(regras.preparar(limpos)[2]["pares"], [{"a": "10", "b": "clientes"}])
 
@@ -201,7 +203,7 @@ class AssistenteTests(BasePaginas):
         resposta = self.client.post(
             reverse("paginas:pagina_nova"),
             {"nome": "Orçamento", "objetivo": O.ORCAMENTO, "oferta": "Manutenção de frotas", "publico": "",
-             "tom": "consultivo", "tema": "verde", "formulario": ""},
+             "tom": "consultivo", "cor": "#0f5132", "cor_botao": "#ffc53d", "logo": "", "formulario": ""},
         )
         with usar_conta(self.aurora):
             pagina = Pagina.objects.get(nome="Orçamento")
@@ -282,11 +284,11 @@ class ConselheiroTests(BasePaginas):
     def test_material_sem_fluxo_de_entrega_avisa(self):
         with usar_conta(self.aurora):
             self.assertIs(servicos.tem_fluxo_da_etiqueta(self.formulario), False)
-            self.assertIn("Crie o fluxo que entrega o material", self.titulos(servicos.analise(self.pagina)))
+            self.assertIn("Diga como o material chega", self.titulos(servicos.analise(self.pagina)))
             etiqueta = Etiqueta.objects.create(nome="baixou o guia")
             Fluxo.objects.create(nome="Entrega", gatilho=Fluxo.Gatilho.ETIQUETA, etiqueta=etiqueta, situacao=Fluxo.Situacao.ATIVO)
             self.assertIs(servicos.tem_fluxo_da_etiqueta(self.formulario), True)
-            self.assertNotIn("Crie o fluxo que entrega o material", self.titulos(servicos.analise(self.pagina)))
+            self.assertNotIn("Diga como o material chega", self.titulos(servicos.analise(self.pagina)))
 
     def test_media_da_conta_ignora_a_propria_pagina_e_as_sem_visitas(self):
         with usar_conta(self.aurora):
@@ -306,7 +308,8 @@ class EdicaoTests(BasePaginas):
     def salvar(self, pagina=None, **dados):
         pagina = pagina or self.pagina
         envio = {
-            "nome": pagina.nome, "endereco": pagina.endereco, "tema": "indigo", "formulario": self.formulario.pk,
+            "nome": pagina.nome, "endereco": pagina.endereco, "cor": "#1e1548", "cor_botao": "#ffc53d", "logo": "",
+            "formulario": self.formulario.pk,
             "titulo_busca": pagina.titulo_busca, "descricao_busca": pagina.descricao_busca, "blocos": json.dumps(BLOCOS),
         }
         envio.update(dados)
@@ -321,10 +324,11 @@ class EdicaoTests(BasePaginas):
 
     def test_salvar_muda_o_rascunho_e_nao_o_que_esta_no_ar(self):
         novos = [dict(BLOCOS[0], titulo="Título novo para a página do guia")] + BLOCOS[1:]
-        self.assertRedirects(self.salvar(blocos=json.dumps(novos), tema="coral"), reverse("paginas:pagina", args=[self.pagina.pk]))
+        self.assertRedirects(self.salvar(blocos=json.dumps(novos), cor="FF6B4A"), reverse("paginas:pagina", args=[self.pagina.pk]))
         with usar_conta(self.aurora):
             self.pagina.refresh_from_db()
             self.assertEqual(self.pagina.blocos[0]["titulo"], "Título novo para a página do guia")
+            self.assertEqual(self.pagina.cor, "#ff6b4a")  # a cor vale na hora, com ou sem o "#"
             self.assertEqual(self.pagina.publicados[0]["titulo"], BLOCOS[0]["titulo"])
             self.assertTrue(self.pagina.tem_mudancas)
         self.assertNotContains(self.client.get(self.url()), "Título novo")
@@ -354,7 +358,7 @@ class EdicaoTests(BasePaginas):
     def test_nao_publica_com_texto_de_exemplo(self):
         with usar_conta(self.aurora):
             rascunho = servicos.criar_com_assistente(
-                "Demo", O.DEMONSTRACAO, "Sistema de frotas", "", "direto", "indigo", None, self.mel, self.aurora
+                "Demo", {"objetivo": O.DEMONSTRACAO, "oferta": "Sistema de frotas"}, self.mel, self.aurora
             )
             with self.assertRaisesMessage(RegraQuebrada, "troque os textos de exemplo"):
                 servicos.publicar(rascunho, self.mel)
@@ -385,17 +389,18 @@ class EdicaoTests(BasePaginas):
     def test_previa_do_editor_nao_grava_e_aceita_quadro_da_propria_tela(self):
         blocos = [{"tipo": "topo", "titulo": "Só na prévia", "subtitulo": "", "botao": ""}, {"tipo": "texto", "titulo": "", "texto": ""}]
         resposta = self.client.post(
-            reverse("paginas:previa_do_editor", args=[self.pagina.pk]), {"blocos": json.dumps(blocos), "tema": "verde"}
+            reverse("paginas:previa_do_editor", args=[self.pagina.pk]),
+            {"blocos": json.dumps(blocos), "cor": "#0f5132", "cor_botao": "#ffc53d"},
         )
         self.assertContains(resposta, "Só na prévia")
-        self.assertContains(resposta, "tema-verde")
+        self.assertContains(resposta, "/p/cores/0f5132-ffc53d.css")
         self.assertContains(resposta, "noindex")
         self.assertIn("frame-ancestors 'self'", resposta.headers["Content-Security-Policy"])
         self.assertEqual(resposta.headers["X-Frame-Options"], "SAMEORIGIN")
         with usar_conta(self.aurora):
             self.pagina.refresh_from_db()
             self.assertEqual(self.pagina.blocos, BLOCOS)
-            self.assertEqual(self.pagina.tema, "indigo")
+            self.assertEqual(self.pagina.cor, "#1e1548")
 
     def test_formulario_salva_campos_na_ordem_e_so_obrigatorios_marcados(self):
         resposta = self.client.post(

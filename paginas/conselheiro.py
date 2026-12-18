@@ -5,7 +5,10 @@ visitante apressado olharia: entende a promessa? Sabe o que fazer? O pedido é p
 Com visitas suficientes, entram também os números da própria conta.
 """
 
+import re
+
 from . import blocos as regras
+from . import cores
 from .assistente import RECEITAS
 from .models import Pagina
 
@@ -13,6 +16,13 @@ MINIMO_DE_VISITAS = 50
 TETO_SEM_PUBLICAR = 60
 # Botões que não dizem o que acontece ao clicar.
 BOTOES_VAGOS = {"enviar", "clique aqui", "saiba mais", "ok", "continuar", "submit", "confirmar", "cadastrar"}
+# Adjetivos que prometem sem provar. No título, pedem um número ou um fato no lugar.
+VAGAS = [
+    "melhor", "melhores", "líder", "líderes", "inovador", "inovadora", "inovadores", "revolucionário", "revolucionária",
+    "incrível", "incríveis", "excelência", "qualidade", "soluções", "referência", "único", "única", "número 1", "nº 1",
+]
+COMECOS_DA_EMPRESA = ("nós ", "somos ", "nossa ", "nosso ", "a nossa ", "o nosso ", "na nossa ", "há mais de ")
+FRASE_LONGA = 32
 IMPEDE, IMPORTANTE, MELHORIA = "impede", "importante", "melhoria"
 ORDEM = {IMPEDE: 0, IMPORTANTE: 1, MELHORIA: 2}
 
@@ -31,8 +41,11 @@ class _Analise:
         self.pontos += pontos
         self.certos.append(texto)
 
-    def falta(self, nivel, titulo, texto, ganho=0):
-        self.itens.append({"nivel": nivel, "titulo": titulo, "texto": texto, "ganho": ganho})
+    def falta(self, nivel, titulo, texto, ganho=0, acao="", rotulo=""):
+        """acao: o que o assistente sabe fazer sozinho (ver servicos.aplicar_conselho); rotulo: o texto do botão."""
+        self.itens.append(
+            {"nivel": nivel, "titulo": titulo, "texto": texto, "ganho": ganho, "acao": acao, "rotulo": rotulo}
+        )
 
     def pronto(self):
         self.itens.sort(key=lambda i: (ORDEM[i["nivel"]], -i["ganho"]))
@@ -63,10 +76,10 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     if topo:
         a.certo(15, "A página abre com o topo: título, subtítulo e botão.")
     elif regras.tem(blocos, "topo"):
-        a.falta(IMPORTANTE, "Suba o topo para o começo", "O visitante decide em segundos se fica. O título precisa ser a primeira coisa na tela.", 15)
+        a.falta(IMPORTANTE, "Suba o topo para o começo", "O visitante decide em segundos se fica. O título precisa ser a primeira coisa na tela.", 15, "subir_topo", "Subir o topo")
         topo = next(b for b in blocos if b.get("tipo") == "topo")
     else:
-        a.falta(IMPORTANTE, "Inclua o bloco Topo", "Sem um título forte no começo, o visitante não entende o que a página oferece.", 15)
+        a.falta(IMPORTANTE, "Inclua o bloco Topo", "Sem um título forte no começo, o visitante não entende o que a página oferece.", 15, "incluir_topo", "Incluir o topo")
 
     # 2. Título: curto o bastante para ler de relance, longo o bastante para dizer algo.
     if topo:
@@ -81,16 +94,16 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
         if topo.get("subtitulo"):
             a.certo(5, "O subtítulo completa o título.")
         else:
-            a.falta(MELHORIA, "Escreva o subtítulo", "Uma ou duas frases dizendo o que a pessoa recebe e como. Ele segura quem ficou em dúvida no título.", 5)
+            a.falta(MELHORIA, "Escreva o subtítulo", "Uma ou duas frases dizendo o que a pessoa recebe e como. Ele segura quem ficou em dúvida no título.", 5, "subtitulo", "Escrever o subtítulo")
 
         # 3. Botão do topo.
         botao = (topo.get("botao") or "").strip()
         if not botao:
-            a.falta(IMPORTANTE, "Ponha um botão no topo", "Quem já se convenceu no título precisa de um caminho direto para o formulário.", 15)
+            a.falta(IMPORTANTE, "Ponha um botão no topo", "Quem já se convenceu no título precisa de um caminho direto para o formulário.", 15, "botao_topo", "Pôr o botão")
         else:
             a.certo(10, "O topo tem botão que leva ao formulário.")
             if botao.lower().rstrip("!.") in BOTOES_VAGOS:
-                a.falta(MELHORIA, "Troque o texto do botão", f"\"{botao}\" não diz o que acontece. Use o que a pessoa ganha: \"{RECEITAS[objetivo]['botoes'][pagina.tom or Pagina.Tom.DIRETO]}\".", 5)
+                a.falta(MELHORIA, "Troque o texto do botão", f"\"{botao}\" não diz o que acontece. Use o que a pessoa ganha: \"{RECEITAS[objetivo]['botoes'][pagina.tom or Pagina.Tom.DIRETO]}\".", 5, "botao_topo", "Trocar o texto")
             else:
                 a.certo(5, "O botão diz o que a pessoa ganha ao clicar.")
 
@@ -98,7 +111,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     if formulario is None:
         a.falta(IMPEDE, "Escolha o formulário", "Sem formulário a página não capta ninguém. Escolha um na edição da página.", 15)
     elif not regras.tem(blocos, "formulario"):
-        a.falta(IMPEDE, "Inclua o bloco Formulário", "O formulário foi escolhido, mas não aparece na página. Inclua o bloco onde ele deve ficar.", 15)
+        a.falta(IMPEDE, "Inclua o bloco Formulário", "O formulário foi escolhido, mas não aparece na página. Inclua o bloco onde ele deve ficar.", 15, "incluir_formulario", "Incluir o formulário")
     else:
         a.certo(15, "O formulário está na página.")
         recomendado = 1 + len(RECEITAS[objetivo]["campos"])
@@ -118,7 +131,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     # 5. Benefícios.
     beneficios = [b for b in blocos if b.get("tipo") == "beneficios"]
     if not beneficios:
-        a.falta(IMPORTANTE, "Liste os benefícios", "Um bloco com 3 a 6 benefícios, cada um com um resultado concreto, responde \"o que eu ganho com isso?\".", 10)
+        a.falta(IMPORTANTE, "Liste os benefícios", "Um bloco com 3 a 6 benefícios, cada um com um resultado concreto, responde \"o que eu ganho com isso?\".", 10, "incluir_beneficios", "Incluir o bloco")
     else:
         quantos = len(beneficios[0].get("itens") or [])
         if quantos < 3:
@@ -132,7 +145,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     if regras.tem(blocos, "prova") or regras.tem(blocos, "numeros"):
         a.certo(10, "A página mostra prova: depoimento ou números.")
     else:
-        a.falta(MELHORIA, "Mostre uma prova", "Um depoimento de cliente (com autorização) ou números reais dão confiança a quem ainda não conhece a empresa.", 10)
+        a.falta(MELHORIA, "Mostre uma prova", "Um depoimento de cliente (com autorização) ou números reais dão confiança a quem ainda não conhece a empresa.", 10, "incluir_prova", "Incluir o depoimento")
 
     # 7. Texto para o Google e para a aba do navegador.
     titulo_ok = 30 <= len(pagina.titulo_busca or "") <= 60
@@ -145,7 +158,7 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
             partes.append(f"o título tem {len(pagina.titulo_busca or '')} letras (o ideal é de 30 a 60)")
         if not descricao_ok:
             partes.append(f"a descrição tem {len(pagina.descricao_busca or '')} letras (o ideal é de 70 a 155)")
-        a.falta(MELHORIA, "Ajuste o texto para o Google", "Na edição da página, " + " e ".join(partes) + ". É o que aparece no resultado da busca e ao compartilhar o link.", 5)
+        a.falta(MELHORIA, "Ajuste o texto para o Google", "Na edição da página, " + " e ".join(partes) + ". É o que aparece no resultado da busca e ao compartilhar o link.", 5, "texto_busca", "Escrever para mim")
 
     # 8. Leitura.
     longos = [t for t in regras.textos(blocos) if len(t) > 600]
@@ -156,17 +169,38 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
 
     # Sem pontos: avisos que dependem do caso.
     if objetivo in (Pagina.Objetivo.DEMONSTRACAO, Pagina.Objetivo.ORCAMENTO) and not regras.tem(blocos, "perguntas"):
-        a.falta(MELHORIA, "Responda as dúvidas comuns", "Quem vai pedir uma conversa ou um orçamento quer saber prazo, custo e o que acontece depois. Um bloco de perguntas frequentes resolve.")
-    if any(b.get("tipo") == "imagem" and not b.get("alt") for b in blocos):
+        a.falta(MELHORIA, "Responda as dúvidas comuns", "Quem vai pedir uma conversa ou um orçamento quer saber prazo, custo e o que acontece depois. Um bloco de perguntas frequentes resolve.", 0, "incluir_perguntas", "Incluir as perguntas")
+    if any((b.get("src") or b.get("imagem")) and not b.get("alt") for b in blocos):
         a.falta(MELHORIA, "Descreva as imagens", "Imagem sem descrição não existe para quem usa leitor de tela nem para o Google.")
     if sum(1 for b in blocos if b.get("tipo") in ("topo", "chamada") and b.get("botao")) < 2 and len(blocos) >= 6:
-        a.falta(MELHORIA, "Repita a chamada no fim", "A página é longa. Um bloco Chamada final evita que a pessoa precise rolar de volta para achar o botão.")
+        a.falta(MELHORIA, "Repita a chamada no fim", "A página é longa. Um bloco Chamada final evita que a pessoa precise rolar de volta para achar o botão.", 0, "incluir_chamada", "Incluir a chamada")
     exemplos = regras.exemplos(blocos)
     if exemplos:
         a.falta(IMPEDE, "Troque os textos de exemplo", f"Há {len(exemplos)} trecho(s) entre colchetes, deixados pelo assistente para você completar. O primeiro: {exemplos[0]}")
-    if fluxo_da_etiqueta is False and formulario is not None and objetivo == Pagina.Objetivo.MATERIAL:
+    if formulario is not None and objetivo == Pagina.Objetivo.MATERIAL and not formulario.sucesso_link and fluxo_da_etiqueta is False:
         etiqueta = formulario.etiqueta or "do formulário"
-        a.falta(IMPORTANTE, "Crie o fluxo que entrega o material", f"Nenhum fluxo ligado começa pela etiqueta \"{etiqueta}\". No Marketing, crie um fluxo com esse gatilho e um e-mail com o link do material; senão, ninguém recebe o que a página promete.")
+        a.falta(IMPORTANTE, "Diga como o material chega", f"Hoje ninguém recebe o que a página promete. Ponha o link do material no \"botão depois do envio\" do formulário, ou crie no Marketing um fluxo que comece pela etiqueta \"{etiqueta}\" e mande o link por e-mail.")
+
+    # Escrita: o que tira a força do texto.
+    escritos = list(regras.textos(blocos))
+    gritos = [t for t in escritos if "!!" in t or (sum(c.isalpha() for c in t) >= 12 and sum(c.isupper() for c in t) > 0.7 * sum(c.isalpha() for c in t))]
+    if gritos:
+        a.falta(MELHORIA, "Tire as maiúsculas e as exclamações em excesso", f"Texto todo em maiúsculas ou com \"!!\" parece grito e passa menos confiança. Começa em: {gritos[0][:60]}")
+    if topo:
+        frase = f"{topo.get('titulo', '')} {topo.get('subtitulo', '')}".lower()
+        vagas = [v for v in VAGAS if re.search(rf"(?<!\w){re.escape(v)}(?!\w)", frase)]
+        if vagas:
+            a.falta(MELHORIA, "Troque adjetivo por prova", f"No topo há \"{vagas[0]}\". Todo concorrente diz o mesmo: ponha no lugar um número, um prazo ou o resultado que o cliente tem.")
+        if topo.get("titulo", "").lower().startswith(COMECOS_DA_EMPRESA):
+            a.falta(MELHORIA, "Comece pelo visitante, não pela empresa", "O título fala da empresa. O visitante quer saber o que ele ganha: comece pelo resultado para ele.")
+        chamada = next((b for b in blocos if b.get("tipo") == "chamada"), None)
+        if chamada and topo.get("botao") and chamada.get("botao") and chamada["botao"].strip().lower() != topo["botao"].strip().lower():
+            a.falta(MELHORIA, "Use o mesmo texto nos dois botões", f"O topo diz \"{topo['botao']}\" e a chamada final diz \"{chamada['botao']}\". Com dois textos, parece que são duas ações diferentes.", 0, "igualar_botoes", "Igualar")
+    longas = [f for t in escritos for f in re.split(r"(?<=[.!?])\s+", t) if len(f.split()) > FRASE_LONGA]
+    if longas:
+        a.falta(MELHORIA, "Encurte as frases longas", f"Há frase com mais de {FRASE_LONGA} palavras. Quebre em duas: no celular, frase longa perde o leitor. Começa em: {longas[0][:60]}")
+    for aviso in cores.avisos(pagina.cor, pagina.cor_botao):
+        a.falta(IMPORTANTE, "Ajuste as cores", aviso)
 
     # 9. Os números da própria conta.
     if numeros and numeros.get("visitas", 0) >= MINIMO_DE_VISITAS:

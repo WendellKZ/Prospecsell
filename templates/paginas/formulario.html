@@ -18,7 +18,7 @@
           <strong>{% if r.contato %}<a class="ps-link" href="{% url 'marketing:contato' r.contato.pk %}">{{ r.dados.nome|default:r.dados.email }}</a>{% else %}{{ r.dados.nome|default:r.dados.email }}{% endif %}</strong>
           <form method="post" action="{% url 'paginas:resposta_excluir' r.pk %}" data-confirmar="Excluir esta resposta? Não dá para desfazer.">{% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">Excluir</button></form>
         </div>
-        <span>{{ r.dados.email }} · {{ r.quando|date:"d/m/Y H:i" }}{% if r.pagina %} · {{ r.pagina.nome }}{% endif %}</span>
+        <span>{{ r.dados.email }} · {{ r.quando|date:"d/m/Y H:i" }}{% if r.pagina %} · {{ r.pagina.nome }}{% endif %}{% if r.origem.fonte %} · veio de {{ r.origem.fonte }}{% if r.origem.campanha %} ({{ r.origem.campanha }}){% endif %}{% endif %}</span>
         <span>{% if r.contato_novo %}<span class="ps-selo certo">Contato novo</span>{% elif r.contato %}<span class="ps-selo">Já era contato</span>{% endif %}{% if not r.consentiu %} <span class="ps-selo girassol">Sem consentimento para marketing</span>{% endif %}</span>
         {% if r.linhas %}
         <dl class="ps-dados">{% for rotulo, valor in r.linhas %}<div><dt>{{ rotulo }}</dt><dd>{{ valor|linebreaksbr }}</dd></div>{% endfor %}</dl>
@@ -41,8 +41,8 @@
         <div><dt>Caixa de consentimento</dt><dd>{% if formulario.consentimento_obrigatorio %}Obrigatória{% else %}Opcional{% endif %}</dd></div>
       </dl>
       <p class="ps-ajuda">Consentimento: "{{ formulario.texto_consentimento }}"</p>
-      <p class="ps-ajuda">Depois do envio: "{{ formulario.mensagem_sucesso }}"</p>
-      {% if tem_fluxo == False %}
+      <p class="ps-ajuda">Depois do envio: "{{ formulario.mensagem_sucesso }}"{% if formulario.sucesso_link %} · botão "{{ formulario.sucesso_botao }}"{% endif %}</p>
+      {% if tem_fluxo == False and not formulario.sucesso_link %}
       <p class="ps-aviso">Nenhum fluxo ligado começa pela etiqueta "{{ formulario.etiqueta }}". Para responder sozinho a quem preenche, <a class="ps-link" href="{% url 'marketing:fluxos' %}">crie um fluxo</a> com esse gatilho.</p>
       {% endif %}
     </section>

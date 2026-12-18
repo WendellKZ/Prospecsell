@@ -12,6 +12,9 @@
     <li>
       <strong>{% if item.nivel == "impede" %}<span class="ps-selo alerta">Antes de publicar</span>{% elif item.nivel == "importante" %}<span class="ps-selo girassol">Importante</span>{% else %}<span class="ps-selo">Melhoria</span>{% endif %} {{ item.titulo }}{% if item.ganho %} <small>+{{ item.ganho }}</small>{% endif %}</strong>
       <span>{{ item.texto }}</span>
+      {% if item.acao and not curto %}
+      <form class="ps-conselho-acao" method="post" action="{% url 'paginas:pagina_conselho' pagina.pk %}">{% csrf_token %}<input type="hidden" name="acao" value="{{ item.acao }}"><button class="ps-botao secundario pequeno" type="submit">{{ item.rotulo }}</button></form>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>

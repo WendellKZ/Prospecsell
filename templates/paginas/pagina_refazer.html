@@ -1,0 +1,34 @@
+{% extends "app.html" %}
+{% block titulo %}Refazer {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block cabeca %}Refazer com o assistente{% endblock %}
+{% block sub %}<p>{{ pagina.nome }} · mude as respostas e o assistente monta o rascunho de novo</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" novalidate data-confirmar="Refazer o rascunho? Os textos que você editou no rascunho serão trocados pelos do assistente.">
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% include "_campo.html" with campo=form.objetivo %}
+      {% include "_campo.html" with campo=form.oferta %}
+      {% include "_campo.html" with campo=form.publico %}
+      {% include "_campo.html" with campo=form.problema %}
+      {% include "_campo.html" with campo=form.beneficios %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.depoimento %}
+        {% include "_campo.html" with campo=form.autor %}
+      </div>
+      {% include "_campo.html" with campo=form.tom %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Refazer o rascunho</button></div>
+    </form>
+  </section>
+  <aside class="ps-cartao lilas" aria-labelledby="fica-titulo">
+    <h2 id="fica-titulo">O que muda e o que fica</h2>
+    <ul class="ps-lista">
+      <li><strong>Muda</strong><span>Os blocos e os textos do rascunho, e o título e a descrição para o Google.</span></li>
+      <li><strong>Fica</strong><span>A versão no ar, o formulário, as cores, o logo, a imagem do topo, o endereço e os números.</span></li>
+    </ul>
+    {% if pagina.no_ar %}<p class="ps-ajuda">A página está no ar. O visitante só vê o rascunho novo quando você publicar.</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

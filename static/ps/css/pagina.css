@@ -1,6 +1,6 @@
 /* Prospecsell — landing pages públicas.
    Arquivo próprio: a página do cliente não carrega o estilo do sistema.
-   Sem estilo embutido: a cor vem da classe "tema-..." no <body>. */
+   Sem estilo embutido: as cores de cada página vêm de um segundo arquivo (/p/cores/...css). */
 
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -34,10 +34,7 @@
   --certo: #14532d;
   --certo-fundo: #ddf3e4;
 }
-.pg.tema-coral { --cor: #ff6b4a; --sobre: #1e1548; --sobre-suave: #4a1d14; --acao: #1e1548; --sobre-acao: #ffffff; }
-.pg.tema-verde { --cor: #0f5132; --sobre: #ffffff; --sobre-suave: #c9e6d6; --acao: #ffc53d; --sobre-acao: #1c1a2b; }
-.pg.tema-azul { --cor: #0b3d91; --sobre: #ffffff; --sobre-suave: #cddcf5; --acao: #ffc53d; --sobre-acao: #1c1a2b; }
-.pg.tema-grafite { --cor: #1f2430; --sobre: #ffffff; --sobre-suave: #c9cdd6; --acao: #ff6b4a; --sobre-acao: #1c1a2b; }
+/* As cores de cada página vêm de um arquivo próprio (/p/cores/...css), carregado depois deste. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -65,6 +62,15 @@ body.pg {
 .pg-marca { font-size: 15px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--sobre-suave); }
 .pg-sub { font-size: clamp(18px, 2.4vw, 22px); max-width: 44ch; color: var(--sobre-suave); font-weight: 500; }
 .pg-topo h1 { max-width: 20ch; }
+.pg-topo-texto { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; min-width: 0; }
+.pg-topo.com-imagem .pg-largura { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 48px; align-items: center; }
+.pg-topo-imagem { display: block; width: 100%; height: auto; max-height: 460px; object-fit: cover; border-radius: 20px; }
+.pg-logo { display: block; max-height: 52px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
+
+.pg-midia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: center; }
+.pg-midia img { display: block; width: 100%; height: auto; border-radius: 20px; }
+.pg-midia.inversa img { order: 2; }
+.pg-midia p + p { margin-top: 16px; }
 
 .pg-botao {
   display: inline-flex; align-items: center; justify-content: center;
@@ -143,6 +149,7 @@ textarea.pg-entrada { min-height: 120px; resize: vertical; }
 .pg-nota { font-size: 14px; color: var(--suave); }
 .pg-sucesso { padding: 8px 0; }
 .pg-sucesso h2 { color: var(--certo); margin-bottom: 8px; }
+.pg-sucesso .pg-botao { margin-top: 20px; }
 /* Isca para robôs: fora da tela e fora da leitura. */
 .pg-isca { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
@@ -155,6 +162,10 @@ textarea.pg-entrada { min-height: 120px; resize: vertical; }
   .pg-largura { padding: 0 18px; }
   .pg-cartao { padding: 22px; }
   .pg-topo .pg-botao, .pg-chamada .pg-botao { width: 100%; }
+}
+@media (max-width: 820px) {
+  .pg-topo.com-imagem .pg-largura, .pg-midia { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .pg-midia.inversa img { order: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

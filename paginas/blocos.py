@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 
 # Controles do editor: linha (uma linha), area (parágrafos), itens (um por linha),
-# pares (um por linha, "esquerda | direita") e endereco (https://).
+# pares (um por linha, "esquerda | direita") e imagem (da biblioteca da conta).
 TIPOS = {
     "topo": {
         "nome": "Topo",
@@ -18,6 +18,8 @@ TIPOS = {
             ("titulo", "Título", "linha", "A promessa da página, em uma frase", 120),
             ("subtitulo", "Subtítulo", "area", "Explique em uma ou duas frases o que a pessoa ganha", 300),
             ("botao", "Texto do botão", "linha", "Leva ao formulário. Ex.: Quero receber", 40),
+            ("imagem", "Imagem ao lado (opcional)", "imagem", "Uma foto do produto, da equipe ou do material", 500),
+            ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem", 160),
         ],
     },
     "texto": {
@@ -58,8 +60,17 @@ TIPOS = {
     "imagem": {
         "nome": "Imagem",
         "campos": [
-            ("src", "Endereço da imagem", "endereco", "https://", 500),
+            ("src", "Imagem", "imagem", "Ocupa a largura da página", 500),
             ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem", 160),
+        ],
+    },
+    "midia": {
+        "nome": "Imagem com texto",
+        "campos": [
+            ("imagem", "Imagem", "imagem", "Fica ao lado do texto; os lados se alternam a cada bloco", 500),
+            ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem", 160),
+            ("titulo", "Título", "linha", "", 120),
+            ("texto", "Texto", "area", "Linhas em branco separam parágrafos", 1500),
         ],
     },
     "perguntas": {
@@ -94,6 +105,7 @@ OBRIGATORIOS = {
     "numeros": ["itens"],
     "prova": ["texto"],
     "imagem": ["src"],
+    "midia": ["imagem", "titulo"],
     "perguntas": ["itens"],
     "formulario": [],
     "chamada": ["titulo", "botao"],
@@ -116,6 +128,26 @@ def _linhas(valor):
     return [" ".join(linha.split()) for linha in str(valor or "").splitlines() if linha.strip()]
 
 
+def _imagem(bruto, rotulo, maximo):
+    """Aceita uma imagem da biblioteca desta conta ou, nas páginas antigas, um endereço https."""
+    from .imagens import chave_do_caminho
+    from .models import Imagem
+
+    valor = str(bruto or "").strip()[:maximo]
+    if not valor:
+        return ""
+    chave = chave_do_caminho(valor)
+    if chave:
+        if not Imagem.objects.filter(chave=chave).exists():
+            raise ValidationError(f"{rotulo}: a imagem escolhida não está mais na biblioteca.")
+        return valor
+    try:
+        _url(valor)
+    except ValidationError:
+        raise ValidationError(f"{rotulo}: escolha uma imagem da biblioteca.")
+    return valor
+
+
 def limpar(blocos):
     """Confere a lista vinda do editor e devolve só o que é aceito. Erro vira ValidationError."""
     if not isinstance(blocos, list):
@@ -133,13 +165,8 @@ def limpar(blocos):
             bruto = bloco.get(chave)
             if controle in ("itens", "pares"):
                 valor = [linha[:300] for linha in _linhas(bruto)][:MAXIMO_DE_ITENS]
-            elif controle == "endereco":
-                valor = str(bruto or "").strip()[:maximo]
-                if valor:
-                    try:
-                        _url(valor)
-                    except ValidationError:
-                        raise ValidationError(f"{rotulo}: o endereço precisa começar com https://.")
+            elif controle == "imagem":
+                valor = _imagem(bruto, rotulo, maximo)
             elif controle == "area":
                 valor = "\n".join(linha.rstrip() for linha in str(bruto or "").strip().splitlines())[:maximo]
             else:
@@ -168,9 +195,13 @@ def _par(linha):
 def preparar(blocos):
     """Os blocos prontos para o template: parágrafos separados e pares divididos."""
     prontos = []
+    midias = 0
     for bloco in blocos or []:
         pronto = dict(bloco)
         tipo = bloco.get("tipo")
+        if tipo == "midia":
+            midias += 1
+            pronto["inversa"] = midias % 2 == 0  # a imagem troca de lado a cada bloco
         if tipo in ("numeros", "perguntas"):
             pronto["pares"] = [_par(linha) for linha in bloco.get("itens") or []]
         for chave in ("texto", "subtitulo"):
@@ -186,7 +217,7 @@ def textos(blocos):
     """Todo o texto visível, para as conferências do conselheiro."""
     for bloco in blocos or []:
         for chave, valor in bloco.items():
-            if chave == "tipo":
+            if chave in ("tipo", "src", "imagem"):
                 continue
             if isinstance(valor, list):
                 yield from valor

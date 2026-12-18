@@ -9,6 +9,8 @@
   if (!form || !atuais || !tipos) return;
 
   var TIPOS = JSON.parse(tipos.textContent);
+  var biblioteca = document.getElementById("ps-imagens");
+  var IMAGENS = biblioteca ? JSON.parse(biblioteca.textContent) : []; // [{url, nome}]
   var lista = form.querySelector("[data-blocos]");
   var escondido = form.querySelector('input[name="blocos"]');
   var previa = document.querySelector("form[data-previa]");
@@ -29,6 +31,92 @@
     var valor = bloco[chave];
     if (Array.isArray(valor)) return valor.join("\n");
     return valor || "";
+  }
+
+  // --- campo de imagem: escolhe da biblioteca ou envia uma nova ---------------------------
+
+  function opcao(valor, texto) {
+    var o = document.createElement("option");
+    o.value = valor;
+    o.textContent = texto;
+    return o;
+  }
+
+  function campoDeImagem(id, chave, atual) {
+    var envolve = document.createElement("div");
+    envolve.className = "ps-imagem-campo";
+    var miniatura = document.createElement("img");
+    miniatura.className = "ps-miniatura";
+    miniatura.alt = "";
+    var lado = document.createElement("div");
+    lado.className = "ps-imagem-lado";
+    var escolha = document.createElement("select");
+    escolha.className = "ps-selecao";
+    escolha.id = id;
+    escolha.setAttribute("data-campo", chave);
+    escolha.setAttribute("data-imagem", "");
+    escolha.appendChild(opcao("", "Sem imagem"));
+    IMAGENS.forEach(function (i) { escolha.appendChild(opcao(i.url, i.nome)); });
+    if (atual && !IMAGENS.some(function (i) { return i.url === atual; })) {
+      escolha.appendChild(opcao(atual, "Imagem de outro endereço"));
+    }
+    escolha.value = atual || "";
+
+    function mostrarMiniatura() {
+      miniatura.hidden = !escolha.value;
+      if (escolha.value) miniatura.src = escolha.value;
+    }
+    escolha.addEventListener("change", mostrarMiniatura);
+    mostrarMiniatura();
+
+    var enviar = document.createElement("label");
+    enviar.className = "ps-imagem-enviar ps-botao secundario pequeno";
+    enviar.appendChild(document.createTextNode("Enviar imagem"));
+    var arquivo = document.createElement("input");
+    arquivo.type = "file";
+    arquivo.accept = "image/jpeg,image/png,image/webp";
+    arquivo.setAttribute("aria-label", "Enviar uma imagem do computador");
+    enviar.appendChild(arquivo);
+    var aviso = document.createElement("p");
+    aviso.className = "ps-ajuda";
+    aviso.setAttribute("role", "status");
+
+    arquivo.addEventListener("change", function () {
+      if (!arquivo.files.length) return;
+      var dados = new FormData();
+      dados.append("imagem", arquivo.files[0]);
+      aviso.className = "ps-ajuda";
+      aviso.textContent = "Enviando...";
+      fetch(form.getAttribute("data-enviar-imagem"), {
+        method: "POST",
+        body: dados,
+        credentials: "same-origin",
+        headers: { "X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value, "X-Requested-With": "fetch" }
+      }).then(function (r) {
+        return r.json().then(function (j) { return { ok: r.ok, corpo: j }; });
+      }).then(function (r) {
+        if (!r.ok) throw new Error(r.corpo.erro || "Não foi possível enviar a imagem.");
+        IMAGENS.unshift({ url: r.corpo.url, nome: r.corpo.nome });
+        // A imagem nova entra em todos os campos de imagem e na lista do logo.
+        document.querySelectorAll("select[data-imagem]").forEach(function (s) { s.appendChild(opcao(r.corpo.url, r.corpo.nome)); });
+        var logo = form.querySelector('select[name="logo"]');
+        if (logo) logo.appendChild(opcao(String(r.corpo.id), r.corpo.nome));
+        escolha.value = r.corpo.url;
+        mostrarMiniatura();
+        aviso.textContent = "Imagem enviada.";
+        mudou();
+      }).catch(function (erro) {
+        aviso.className = "ps-erro";
+        aviso.textContent = erro.message || "Não foi possível enviar a imagem.";
+      }).then(function () { arquivo.value = ""; });
+    });
+
+    lado.appendChild(escolha);
+    lado.appendChild(enviar);
+    lado.appendChild(aviso);
+    envolve.appendChild(miniatura);
+    envolve.appendChild(lado);
+    return { envolve: envolve, controle: escolha };
   }
 
   function incluir(bloco, focar) {
@@ -66,21 +154,27 @@
       rotulo.htmlFor = id;
       rotulo.textContent = campo[1];
       var controle;
-      if (campo[2] === "linha" || campo[2] === "endereco") {
-        controle = document.createElement("input");
-        controle.className = "ps-entrada";
-        controle.type = campo[2] === "endereco" ? "url" : "text";
-      } else {
-        controle = document.createElement("textarea");
-        controle.className = "ps-entrada ps-texto";
-        controle.rows = campo[2] === "area" ? 3 : 4;
-      }
-      controle.id = id;
-      controle.maxLength = campo[4];
-      controle.value = valorInicial(bloco, campo[0]);
-      controle.setAttribute("data-campo", campo[0]);
       envolve.appendChild(rotulo);
-      envolve.appendChild(controle);
+      if (campo[2] === "imagem") {
+        var imagem = campoDeImagem(id, campo[0], valorInicial(bloco, campo[0]));
+        controle = imagem.controle;
+        envolve.appendChild(imagem.envolve);
+      } else {
+        if (campo[2] === "linha") {
+          controle = document.createElement("input");
+          controle.className = "ps-entrada";
+          controle.type = "text";
+        } else {
+          controle = document.createElement("textarea");
+          controle.className = "ps-entrada ps-texto";
+          controle.rows = campo[2] === "area" ? 3 : 4;
+        }
+        controle.id = id;
+        controle.maxLength = campo[4];
+        controle.value = valorInicial(bloco, campo[0]);
+        controle.setAttribute("data-campo", campo[0]);
+        envolve.appendChild(controle);
+      }
       if (campo[3]) {
         var dica = document.createElement("p");
         dica.className = "ps-ajuda";
@@ -110,8 +204,9 @@
   function mostrar() {
     if (!previa) return;
     previa.querySelector('[name="blocos"]').value = escondido.value;
-    previa.querySelector('[name="tema"]').value = form.querySelector('[name="tema"]').value;
-    previa.querySelector('[name="formulario"]').value = form.querySelector('[name="formulario"]').value;
+    ["cor", "cor_botao", "logo", "formulario"].forEach(function (nome) {
+      previa.querySelector('[name="' + nome + '"]').value = form.querySelector('[name="' + nome + '"]').value;
+    });
     previa.submit();
   }
 

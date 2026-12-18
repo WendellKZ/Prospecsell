@@ -3,7 +3,8 @@
 import re
 
 from django.core.cache import cache
-from django.http import Http404
+from django.core.exceptions import ValidationError
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csp import csp_override
 from django.views.decorators.http import require_GET, require_POST
@@ -11,15 +12,43 @@ from django.views.decorators.http import require_GET, require_POST
 from identidade.models import Conta
 from nucleo.contexto import usar_conta
 
+from . import cores as regras_de_cor
 from . import politica, servicos
 from .forms import EnvioForm
-from .models import Pagina
+from .models import Imagem, Pagina
 from .views import _contexto_publico
 
 ROBOS = re.compile(r"bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless", re.I)
 # Envios aceitos do mesmo endereço de rede num intervalo: segura robô e clique repetido.
 ENVIOS_POR_JANELA = 8
 JANELA_SEGUNDOS = 10 * 60
+
+
+UM_ANO = "public, max-age=31536000, immutable"
+UTM = ("utm_source", "utm_medium", "utm_campaign")
+
+
+@require_GET
+def cores(request, cor, botao):
+    """O arquivo de estilo com as cores de uma página. O endereço diz as cores: guarda para sempre."""
+    try:
+        estilo = regras_de_cor.estilo(cor, botao)
+    except ValidationError:
+        raise Http404
+    resposta = HttpResponse(estilo, content_type="text/css; charset=utf-8")
+    resposta["Cache-Control"] = UM_ANO
+    return resposta
+
+
+@require_GET
+def imagem(request, chave):
+    """Uma imagem da biblioteca. A chave é sorteada e nunca muda de conteúdo."""
+    achada = Imagem.todas.filter(chave=chave).only("conteudo").first()
+    if achada is None:
+        raise Http404
+    resposta = HttpResponse(bytes(achada.conteudo), content_type="image/webp")
+    resposta["Cache-Control"] = UM_ANO
+    return resposta
 
 
 def _conta(identificador):
@@ -31,7 +60,7 @@ def _conta(identificador):
 
 def _no_ar(endereco):
     pagina = (
-        Pagina.objects.select_related("formulario", "conta")
+        Pagina.objects.select_related("formulario", "conta", "logo")
         .filter(endereco=endereco, situacao=Pagina.Situacao.PUBLICADA)
         .first()
     )
@@ -62,7 +91,8 @@ def pagina(request, conta, endereco):
         enviado = request.GET.get("ok") == "1"
         if not enviado and not ROBOS.search(request.META.get("HTTP_USER_AGENT", "")) and not _da_equipe(request, conta):
             servicos.registrar_visita(pagina)
-        contexto = _contexto_publico(pagina, pagina.publicados, exemplo=False)
+        origem = {campo: request.GET.get(campo, "")[:80] for campo in UTM}
+        contexto = _contexto_publico(pagina, pagina.publicados, exemplo=False, origem=origem)
         contexto["enviado"] = enviado
         return render(request, "paginas/publico/pagina.html", contexto)
 
@@ -87,6 +117,7 @@ def enviar(request, conta, endereco):
                     envio.dados(),
                     consentiu=bool(envio.cleaned_data.get("consentimento")),
                     pagina=pagina,
+                    origem=envio.origem(),
                 )
                 return redirect(pagina.caminho_publico() + "?ok=1#formulario")
         contexto = _contexto_publico(pagina, pagina.publicados, envio=envio, exemplo=False)

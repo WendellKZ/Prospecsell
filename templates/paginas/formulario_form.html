@@ -18,6 +18,10 @@
       {% include "_campo.html" with campo=form.texto_consentimento %}
       {% include "_caixa.html" with campo=form.consentimento_obrigatorio %}
       {% include "_campo.html" with campo=form.mensagem_sucesso %}
+      <div class="ps-grade-2">
+        {% include "_campo.html" with campo=form.sucesso_botao %}
+        {% include "_campo.html" with campo=form.sucesso_link %}
+      </div>
       {% include "_campo.html" with campo=form.etiqueta %}
       <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
     </form>

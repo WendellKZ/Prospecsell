@@ -1,5 +1,7 @@
 {% extends "app.html" %}
+{% load static %}
 {% block titulo %}Nova página · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Nova página{% endblock %}
 {% block sub %}<p>Responda e o assistente monta a página: título, textos, botão e o formulário certo para o objetivo</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:paginas' %}">Cancelar</a>{% endblock %}
@@ -13,10 +15,27 @@
       {% include "_campo.html" with campo=form.objetivo %}
       {% include "_campo.html" with campo=form.oferta %}
       {% include "_campo.html" with campo=form.publico %}
-      <div class="ps-grade-2">
-        {% include "_campo.html" with campo=form.tom %}
-        {% include "_campo.html" with campo=form.tema %}
-      </div>
+      <fieldset class="ps-regras">
+        <legend>Quanto mais você contar, menos sobra para completar depois</legend>
+        {% include "_campo.html" with campo=form.problema %}
+        {% include "_campo.html" with campo=form.beneficios %}
+        <div class="ps-grade-2">
+          {% include "_campo.html" with campo=form.depoimento %}
+          {% include "_campo.html" with campo=form.autor %}
+        </div>
+      </fieldset>
+      <fieldset class="ps-regras">
+        <legend>Aparência</legend>
+        <div class="ps-grade-2">
+          {% include "_campo.html" with campo=form.tom %}
+          {% include "_campo.html" with campo=form.logo %}
+        </div>
+        <div class="ps-grade-2">
+          {% include "paginas/_campo_cor.html" with campo=form.cor %}
+          {% include "paginas/_campo_cor.html" with campo=form.cor_botao %}
+        </div>
+        <p class="ps-ajuda">O logo vem da aba Imagens. Dá para enviar depois e escolher na edição da página.</p>
+      </fieldset>
       {% include "_campo.html" with campo=form.formulario %}
       <div class="ps-form-pe"><button class="ps-botao" type="submit">Montar a página</button></div>
     </form>
@@ -25,8 +44,9 @@
     <h2 id="como-titulo">Como o assistente trabalha</h2>
     <ol class="ps-lista">
       <li><strong>Monta</strong><span>Escolhe os blocos e a ordem para o objetivo, escreve título, subtítulo e botão no tom pedido.</span></li>
-      <li><strong>Deixa o que é seu entre colchetes</strong><span>Benefícios, depoimento e prazos só você sabe. A página não vai ao ar com colchetes.</span></li>
-      <li><strong>Dá nota e sugere</strong><span>A cada salvamento, aponta o que mudar, do que mais pesa ao detalhe.</span></li>
+      <li><strong>Usa o que você contou</strong><span>O problema, os benefícios e o depoimento entram prontos. O que faltar fica entre colchetes, e a página não vai ao ar com colchetes.</span></li>
+      <li><strong>Dá nota, sugere e faz</strong><span>Aponta o que mudar, do que mais pesa ao detalhe. O que ele sabe resolver, resolve com um clique.</span></li>
+      <li><strong>Cuida das cores</strong><span>Você escolhe a cor e o tom; ele escolhe a cor do texto que se lê por cima.</span></li>
       <li><strong>Aprende com os números</strong><span>Com visitas suficientes, compara a conversão desta página com as outras da conta.</span></li>
     </ol>
     <p class="ps-ajuda">O assistente roda dentro do Prospecsell, com regras próprias. Nenhum dado sai do sistema.</p>

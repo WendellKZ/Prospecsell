@@ -1,3 +1,5 @@
 Django>=6.1,<6.2
 # Cifra os tokens de integrações (Speedio) guardados no banco.
 cryptography>=43
+# Confere, encolhe e regrava as imagens enviadas para as páginas.
+Pillow>=11

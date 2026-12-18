@@ -1,9 +1,10 @@
 import json
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csp import csp_override
@@ -12,32 +13,37 @@ from django.views.decorators.http import require_POST
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 
-from . import assistente, politica, servicos
+from . import assistente, cores, imagens, politica, servicos
 from . import blocos as regras
 from .acesso import PERFIS
-from .forms import AssistenteForm, EnvioForm, FormularioForm, PaginaForm, nova_ficha
-from .models import CAMPOS, Formulario, Pagina, Resposta
+from .forms import AssistenteForm, EnvioForm, FormularioForm, PaginaForm, RespostasForm, nova_ficha
+from .models import CAMPOS, Formulario, Imagem, Pagina, Resposta
 
 POR_PAGINA = 25
 
 
 def _pagina(pk):
-    return get_object_or_404(Pagina.objects.select_related("formulario"), pk=pk)
+    return get_object_or_404(Pagina.objects.select_related("formulario", "logo"), pk=pk)
 
 
 def _taxa(valor):
     return None if valor is None else f"{valor * 100:.1f}".replace(".", ",") + "%"
 
 
-def _contexto_publico(pagina, blocos, envio=None, exemplo=True):
+def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None):
     """O que o template da página pública precisa. Usado no ar e nas prévias."""
     formulario = pagina.formulario
+    inicial = {"ficha": nova_ficha(), **(origem or {})}
     return {
         "pagina": pagina,
+        # As cores viram um arquivo de estilo com endereço próprio (ver views_publicas.cores).
+        "cor": cores.normalizar(pagina.cor)[1:],
+        "botao": cores.normalizar(pagina.cor_botao)[1:],
+        "logo": pagina.logo.caminho if pagina.logo_id else "",
         "conta": pagina.conta if pagina.conta_id else None,
         "blocos": regras.preparar(blocos),
         "formulario": formulario,
-        "envio": envio or (EnvioForm(formulario, initial={"ficha": nova_ficha()}) if formulario else None),
+        "envio": envio or (EnvioForm(formulario, initial=inicial) if formulario else None),
         "exemplo": exemplo,
     }
 
@@ -78,22 +84,27 @@ def pagina_nova(request):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         pagina = servicos.criar_com_assistente(
-            nome=d["nome"],
-            objetivo=d["objetivo"],
-            oferta=d["oferta"],
-            publico=d["publico"],
-            tom=d["tom"],
-            tema=d["tema"],
-            formulario=d["formulario"],
-            por=request.user,
-            conta=request.conta,
+            d["nome"], d, request.user, request.conta,
+            formulario=d["formulario"], cor=d["cor"], cor_botao=d["cor_botao"], logo=d["logo"],
         )
-        messages.success(
-            request,
-            "O assistente montou a página. Troque os textos entre colchetes pelo seu conteúdo e publique.",
-        )
+        if regras.exemplos(pagina.blocos):
+            messages.success(request, "O assistente montou a página. Troque os textos entre colchetes pelo seu conteúdo e publique.")
+        else:
+            messages.success(request, "O assistente montou a página com as suas respostas. Confira os textos e publique.")
         return redirect("paginas:pagina_editar", pagina.pk)
-    return render(request, "paginas/pagina_nova.html", {"form": form})
+    return render(request, "paginas/pagina_nova.html", {"form": form, "bases": cores.BASES})
+
+
+@exige_perfil(*PERFIS)
+def pagina_refazer(request, pk):
+    """Monta o rascunho de novo com respostas novas. O que está no ar não muda."""
+    pagina = _pagina(pk)
+    form = RespostasForm(request.POST or None, initial=assistente.respostas_da_pagina(pagina))
+    if request.method == "POST" and form.is_valid():
+        servicos.refazer_com_assistente(pagina, form.cleaned_data, request.conta)
+        messages.success(request, "O assistente refez o rascunho. O que está no ar só muda quando você publicar.")
+        return redirect("paginas:pagina_editar", pagina.pk)
+    return render(request, "paginas/pagina_refazer.html", {"form": form, "pagina": pagina})
 
 
 @exige_perfil(*PERFIS)
@@ -102,6 +113,7 @@ def pagina(request, pk):
     analise = servicos.analise(pagina)
     total = servicos.numeros(pagina)
     mes = servicos.numeros(pagina, dias=30)
+    link = request.build_absolute_uri(pagina.caminho_publico())
     return render(
         request,
         "paginas/pagina.html",
@@ -117,7 +129,9 @@ def pagina(request, pk):
             if pagina.oferta
             else [],
             "respostas": pagina.respostas.select_related("contato")[:8],
-            "link": request.build_absolute_uri(pagina.caminho_publico()),
+            "link": link,
+            "divulgar": servicos.links_de_divulgacao(link),
+            "origens": servicos.origens(pagina),
         },
     )
 
@@ -148,6 +162,8 @@ def pagina_editar(request, pk):
             "blocos": blocos,
             "definicoes": regras.definicoes(),
             "analise": servicos.analise(pagina),
+            "imagens": imagens.da_conta(),
+            "bases": cores.BASES,
         },
     )
 
@@ -163,9 +179,13 @@ def previa_do_editor(request, pk):
         blocos = regras.limpar([b for b in json.loads(request.POST.get("blocos") or "[]") if regras.preenchido(b)])
     except Exception:  # noqa: BLE001 - a prévia nunca quebra a edição
         blocos = []
-    tema = request.POST.get("tema")
-    if tema in Pagina.Tema.values:
-        pagina.tema = tema
+    for campo in ("cor", "cor_botao"):
+        try:
+            setattr(pagina, campo, cores.normalizar(request.POST.get(campo)))
+        except ValidationError:
+            pass  # cor ainda sendo digitada: a prévia segue com a que estava
+    logo = request.POST.get("logo")
+    pagina.logo = Imagem.objects.defer("conteudo").filter(pk=logo).first() if (logo or "").isdigit() else None
     formulario = Formulario.objects.filter(pk=request.POST.get("formulario") or 0).first()
     if formulario:
         pagina.formulario = formulario
@@ -208,6 +228,74 @@ def pagina_acao(request, pk):
     except RegraQuebrada as erro:
         messages.error(request, str(erro))
     return redirect("paginas:pagina", pagina.pk)
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def pagina_conselho(request, pk):
+    """O assistente faz no rascunho o que ele mesmo sugeriu."""
+    pagina = _pagina(pk)
+    try:
+        messages.success(request, servicos.aplicar_conselho(pagina, request.POST.get("acao", ""), request.conta))
+    except RegraQuebrada as erro:
+        messages.error(request, str(erro))
+    return redirect("paginas:pagina", pagina.pk)
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def pagina_titulo(request, pk):
+    pagina = _pagina(pk)
+    try:
+        servicos.usar_titulo(pagina, request.POST.get("titulo", ""))
+        messages.success(request, "Título trocado no rascunho.")
+    except RegraQuebrada as erro:
+        messages.error(request, str(erro))
+    return redirect("paginas:pagina", pagina.pk)
+
+
+# --- imagens -----------------------------------------------------------------------------
+
+
+@exige_perfil(*PERFIS)
+def imagens_lista(request):
+    lista = list(Imagem.objects.defer("conteudo"))
+    total = sum(i.tamanho for i in lista)
+    return render(
+        request,
+        "paginas/imagens.html",
+        {"imagens": lista, "total_mb": f"{total / 1024 / 1024:.1f}".replace(".", ","), "maximo": imagens.MAXIMO_POR_CONTA},
+    )
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def imagem_enviar(request):
+    """Recebe uma imagem. O editor chama por trás (e recebe JSON); a tela de imagens, pelo formulário."""
+    pelo_editor = request.headers.get("X-Requested-With") == "fetch"
+    try:
+        imagem = imagens.guardar(request.FILES.get("imagem"), request.user)
+    except ValidationError as erro:
+        if pelo_editor:
+            return JsonResponse({"erro": " ".join(erro.messages)}, status=400)
+        messages.error(request, " ".join(erro.messages))
+        return redirect("paginas:imagens")
+    if pelo_editor:
+        return JsonResponse({"url": imagem.caminho, "nome": imagem.nome, "id": imagem.pk})
+    messages.success(request, "Imagem guardada.")
+    return redirect("paginas:imagens")
+
+
+@require_POST
+@exige_perfil(*PERFIS)
+def imagem_excluir(request, pk):
+    imagem = get_object_or_404(Imagem.objects.defer("conteudo"), pk=pk)
+    try:
+        imagens.excluir(imagem)
+        messages.success(request, "Imagem excluída.")
+    except ValidationError as erro:
+        messages.error(request, " ".join(erro.messages))
+    return redirect("paginas:imagens")
 
 
 # --- formulários -------------------------------------------------------------------------

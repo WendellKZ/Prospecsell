@@ -1,7 +1,7 @@
 {% extends "app.html" %}
 {% load static %}
 {% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
-{% block scripts %}<script src="{% static 'ps/js/paginas_editor.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_editor.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Editar página{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · {% include "paginas/_situacao.html" %}</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}
@@ -9,14 +9,14 @@
 <div class="ps-editor">
   <div class="ps-pilha">
     <section class="ps-cartao">
-      <form class="ps-form" method="post" novalidate data-pagina id="ps-pagina-form">
+      <form class="ps-form" method="post" novalidate data-pagina id="ps-pagina-form" data-enviar-imagem="{% url 'paginas:imagem_enviar' %}">
         {% csrf_token %}
         {% include "_erros.html" %}
         {% for erro in form.blocos.errors %}<div class="ps-erros" role="alert"><p>{{ erro }}</p></div>{% endfor %}
         {{ form.blocos }}
         <fieldset class="ps-regras">
           <legend>Conteúdo</legend>
-          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário.</p>
+          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário. Nas imagens, escolha uma da biblioteca ou envie do computador (JPG, PNG ou WebP, até 8 MB).</p>
           <div data-blocos></div>
           <noscript><p class="ps-erro">Para montar a página, ligue o JavaScript do navegador.</p></noscript>
           <div class="ps-linha-acoes comeco ps-incluir">
@@ -32,7 +32,11 @@
           </div>
           <div class="ps-grade-2">
             {% include "_campo.html" with campo=form.formulario %}
-            {% include "_campo.html" with campo=form.tema %}
+            {% include "_campo.html" with campo=form.logo %}
+          </div>
+          <div class="ps-grade-2">
+            {% include "paginas/_campo_cor.html" with campo=form.cor %}
+            {% include "paginas/_campo_cor.html" with campo=form.cor_botao %}
           </div>
           {% include "_campo.html" with campo=form.titulo_busca %}
           {% include "_campo.html" with campo=form.descricao_busca %}
@@ -41,6 +45,7 @@
       </form>
       {{ blocos|json_script:"ps-blocos-atuais" }}
       {{ definicoes|json_script:"ps-blocos-tipos" }}
+      {{ imagens|json_script:"ps-imagens" }}
     </section>
     {% include "paginas/_conselhos.html" with curto=True %}
   </div>
@@ -57,7 +62,7 @@
     <iframe class="ps-previa alta" name="ps-previa" title="Prévia da página" sandbox="allow-same-origin"></iframe>
     <form method="post" action="{% url 'paginas:previa_do_editor' pagina.pk %}" target="ps-previa" data-previa hidden>
       {% csrf_token %}
-      <input type="hidden" name="blocos"><input type="hidden" name="tema"><input type="hidden" name="formulario">
+      <input type="hidden" name="blocos"><input type="hidden" name="cor"><input type="hidden" name="cor_botao"><input type="hidden" name="logo"><input type="hidden" name="formulario">
     </form>
   </section>
 </div>

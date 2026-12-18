@@ -1,0 +1,14 @@
+<div class="ps-campo ps-cor" data-seletor-cor>
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  <div class="ps-cor-linha">
+    <span class="ps-cor-amostra" data-cor-amostra aria-hidden="true">Aa</span>
+    {{ campo }}
+    <label class="ps-cor-livre ps-botao secundario pequeno">Outra cor<input type="color" data-cor-livre aria-label="Escolher outra cor: {{ campo.label|lower }}"></label>
+  </div>
+  <div class="ps-cor-grade" role="group" aria-label="{{ campo.label }}: cor">
+    {% for nome, hexa in bases %}<button type="button" class="ps-cor-botao" data-cor-base="{{ hexa }}" aria-label="{{ nome }}" title="{{ nome }}" aria-pressed="false"></button>{% endfor %}
+  </div>
+  <div class="ps-cor-tons" role="group" aria-label="{{ campo.label }}: tom, do mais claro ao mais escuro" data-cor-tons></div>
+  <p class="ps-ajuda" data-cor-leitura>Escolha a cor e depois o tom, do mais claro ao mais escuro.</p>
+  {% for erro in campo.errors %}<p class="ps-erro">{{ erro }}</p>{% endfor %}
+</div>

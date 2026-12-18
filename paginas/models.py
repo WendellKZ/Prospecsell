@@ -38,6 +38,18 @@ class Formulario(DaConta):
         max_length=300,
         default="Recebemos seus dados. Em breve entramos em contato.",
     )
+    sucesso_botao = models.CharField(
+        "botão depois do envio",
+        max_length=40,
+        blank=True,
+        help_text="Opcional. Ex.: Baixar o guia. Aparece junto da mensagem, para quem acabou de enviar.",
+    )
+    sucesso_link = models.URLField(
+        "endereço do botão depois do envio",
+        max_length=500,
+        blank=True,
+        help_text="Para onde o botão leva: o arquivo do material, a agenda, o grupo. Começa com https://.",
+    )
     etiqueta = models.CharField(
         "etiqueta do contato",
         max_length=40,
@@ -63,6 +75,33 @@ class Formulario(DaConta):
         return 1 + len(self.campos_ordenados)
 
 
+class Imagem(DaConta):
+    """Uma imagem da biblioteca da conta, já tratada e guardada em WebP."""
+
+    nome = models.CharField("nome", max_length=120)
+    # Parte do endereço público da imagem. Sorteada: não dá para adivinhar as de outra conta.
+    chave = models.CharField(max_length=24, unique=True)
+    conteudo = models.BinaryField()
+    largura = models.PositiveIntegerField()
+    altura = models.PositiveIntegerField()
+    tamanho = models.PositiveIntegerField()
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "imagens"
+        ordering = ["-criado_em", "-pk"]
+
+    def __str__(self):
+        return self.nome
+
+    @property
+    def caminho(self):
+        return f"/p/i/{self.chave}.webp"
+
+
 class Pagina(DaConta):
     """Uma landing page. O que o visitante vê é sempre a última versão publicada."""
 
@@ -77,13 +116,6 @@ class Pagina(DaConta):
         DIRETO = "direto", "Direto"
         CONSULTIVO = "consultivo", "Consultivo"
         PROXIMO = "proximo", "Próximo"
-
-    class Tema(models.TextChoices):
-        INDIGO = "indigo", "Índigo"
-        CORAL = "coral", "Coral"
-        VERDE = "verde", "Verde"
-        AZUL = "azul", "Azul"
-        GRAFITE = "grafite", "Grafite"
 
     class Situacao(models.TextChoices):
         RASCUNHO = "rascunho", "Rascunho"
@@ -105,7 +137,15 @@ class Pagina(DaConta):
     publico = models.CharField("para quem é", max_length=160, blank=True)
     oferta = models.CharField("o que a página oferece", max_length=200, blank=True)
     tom = models.CharField("tom", max_length=12, choices=Tom.choices, default=Tom.DIRETO)
-    tema = models.CharField("cor da página", max_length=10, choices=Tema.choices, default=Tema.INDIGO)
+    problema = models.CharField(
+        "que problema resolve", max_length=200, blank=True,
+        help_text="Complete a frase \"Para quem...\". Ex.: perde venda por falta de acompanhamento.",
+    )
+    cor = models.CharField("cor da página", max_length=7, default="#1e1548")
+    cor_botao = models.CharField("cor do botão", max_length=7, default="#ffc53d")
+    logo = models.ForeignKey(
+        Imagem, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name="logo",
+    )
     titulo_busca = models.CharField(
         "título no Google e na aba", max_length=70, blank=True, help_text="Entre 30 e 60 letras."
     )
@@ -143,8 +183,12 @@ class Pagina(DaConta):
 
     @property
     def tem_mudancas(self):
-        """Há edição salva que ainda não foi publicada."""
-        return self.situacao != self.Situacao.RASCUNHO and self.blocos != self.publicados
+        """Há edição salva que ainda não foi publicada. Campo vazio a mais ou a menos não conta."""
+
+        def essencia(blocos):
+            return [{c: v for c, v in bloco.items() if v not in ("", [], None)} for bloco in blocos or []]
+
+        return self.situacao != self.Situacao.RASCUNHO and essencia(self.blocos) != essencia(self.publicados)
 
     def caminho_publico(self):
         return reverse("paginas_publico:pagina", args=[self.conta.identificador, self.endereco])
@@ -175,6 +219,8 @@ class Resposta(DaConta):
     dados = models.JSONField(default=dict)
     consentiu = models.BooleanField(default=False)
     contato_novo = models.BooleanField(default=False)
+    # De onde a pessoa veio: {"fonte", "meio", "campanha"}, lidos do link (utm_source e companhia).
+    origem = models.JSONField(default=dict, blank=True)
     quando = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

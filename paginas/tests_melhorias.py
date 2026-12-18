@@ -1,0 +1,448 @@
+"""Cores livres, imagens, o assistente que usa as respostas e aplica os conselhos, e a origem dos envios."""
+
+import io
+import json
+from importlib import import_module
+
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+from django.urls import reverse
+from PIL import Image
+
+from identidade.servicos import RegraQuebrada
+from nucleo.apoio_testes import entrar_em
+from nucleo.contexto import usar_conta
+
+from . import assistente, conselheiro, cores, imagens, servicos
+from . import blocos as regras
+from .models import Formulario, Imagem, Pagina, Resposta
+from .tests import BLOCOS, BasePaginas, O
+
+
+def arquivo_de_imagem(formato="PNG", tamanho=(600, 400), nome="Foto do produto.png", cor=(200, 40, 40), exif=False):
+    saida = io.BytesIO()
+    imagem = Image.new("RGB", tamanho, cor)
+    extras = {}
+    if exif:
+        dados = Image.Exif()
+        dados[0x010F] = "Aparelho Secreto"  # fabricante da câmera
+        extras["exif"] = dados
+    imagem.save(saida, formato, **extras)
+    return SimpleUploadedFile(nome, saida.getvalue(), content_type=f"image/{formato.lower()}")
+
+
+class CoresTests(BasePaginas):
+    def test_normaliza_e_recusa_o_que_nao_e_cor(self):
+        self.assertEqual(cores.normalizar("FFC53D"), "#ffc53d")
+        self.assertEqual(cores.normalizar(" #1E1548 "), "#1e1548")
+        for ruim in ("", "azul", "#fff", "#12345g", "1e1548;}body{display:none"):
+            with self.assertRaises(ValidationError, msg=ruim):
+                cores.normalizar(ruim)
+
+    def test_texto_por_cima_sempre_da_para_ler(self):
+        self.assertEqual(cores.sobre("#1e1548"), "#ffffff")
+        self.assertEqual(cores.sobre("#ffc53d"), cores.TINTA)
+        self.assertEqual(cores.sobre("#1c7ed6"), cores.PRETO)  # tom médio: nem branco nem a tinta chegam a 4,5
+        for _nome, cor in cores.BASES + [("", "#777777"), ("", "#ffffff"), ("", "#000000")]:
+            paleta = cores.paleta(cor, cor)
+            self.assertGreaterEqual(cores.contraste(paleta["sobre"], cor), 4.5, cor)
+            self.assertGreaterEqual(cores.contraste(paleta["sobre-suave"], cor), 4.5, cor)
+            self.assertGreaterEqual(cores.contraste(paleta["sobre-acao"], cor), 4.5, cor)
+
+    def test_arquivo_de_cores_e_publico_guardado_e_recusa_lixo(self):
+        resposta = Client().get("/p/cores/0f5132-ffc53d.css")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta["Content-Type"], "text/css; charset=utf-8")
+        self.assertIn("immutable", resposta["Cache-Control"])
+        texto = resposta.content.decode()
+        self.assertTrue(texto.startswith(".pg{--cor:#0f5132;--sobre:#ffffff;"))
+        self.assertIn("--acao:#ffc53d;--sobre-acao:#1c1a2b;", texto)
+        for ruim in ("zzzzzz-ffc53d", "0f5132-fff", "0f5132%7D-ffc53d"):
+            self.assertEqual(Client().get(f"/p/cores/{ruim}.css").status_code, 404, ruim)
+
+    def test_pagina_publica_carrega_as_cores_dela(self):
+        with usar_conta(self.aurora):
+            self.pagina.cor, self.pagina.cor_botao = "#9c36b5", "#ffffff"
+            self.pagina.save()
+        self.assertContains(Client().get(self.url()), 'href="/p/cores/9c36b5-ffffff.css"')
+
+    def test_cor_invalida_volta_com_erro_no_editor(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        resposta = self.client.post(
+            reverse("paginas:pagina_editar", args=[self.pagina.pk]),
+            {"nome": "Guia", "endereco": "guia", "cor": "roxo", "cor_botao": "#ffc53d", "blocos": json.dumps(BLOCOS)},
+        )
+        self.assertContains(resposta, "A cor da página precisa ser um código")
+
+    def test_conselheiro_avisa_botao_que_some(self):
+        with usar_conta(self.aurora):
+            self.pagina.cor, self.pagina.cor_botao = "#1e1548", "#241a52"
+            self.assertIn("Ajuste as cores", [i["titulo"] for i in conselheiro.analisar(self.pagina)["itens"]])
+            self.pagina.cor_botao = "#fefefe"
+            textos = [i["texto"] for i in conselheiro.analisar(self.pagina)["itens"]]
+            self.assertTrue(any("some no fundo branco" in t for t in textos))
+            self.pagina.cor_botao = "#ffc53d"
+            self.assertNotIn("Ajuste as cores", [i["titulo"] for i in conselheiro.analisar(self.pagina)["itens"]])
+
+    def test_migracao_passa_o_tema_antigo_para_as_cores(self):
+        migracao = import_module("paginas.migrations.0002_cores_imagens_assistente")
+        self.assertEqual(migracao.DOS_TEMAS, cores.DOS_TEMAS)
+        self.assertEqual(migracao.DOS_TEMAS["verde"], ("#0f5132", "#ffc53d"))
+
+
+class ImagensTests(BasePaginas):
+    def setUp(self):
+        super().setUp()
+        entrar_em(self.client, self.mel, self.aurora)
+
+    def enviar_imagem(self, arquivo=None, pelo_editor=True):
+        cabecalhos = {"HTTP_X_REQUESTED_WITH": "fetch"} if pelo_editor else {}
+        return self.client.post(reverse("paginas:imagem_enviar"), {"imagem": arquivo or arquivo_de_imagem()}, **cabecalhos)
+
+    def test_envio_regrava_em_webp_sem_os_dados_da_foto(self):
+        resposta = self.enviar_imagem(arquivo_de_imagem("JPEG", (3000, 1500), "IMG_0042-final.JPG", exif=True))
+        self.assertEqual(resposta.status_code, 200)
+        dados = resposta.json()
+        with usar_conta(self.aurora):
+            guardada = Imagem.objects.get()
+            self.assertEqual(dados, {"url": guardada.caminho, "nome": "IMG 0042 final", "id": guardada.pk})
+            self.assertEqual((guardada.largura, guardada.altura), (2000, 1000))  # encolhida para caber
+            self.assertEqual(guardada.criado_por, self.mel)
+            reaberta = Image.open(io.BytesIO(bytes(guardada.conteudo)))
+            self.assertEqual(reaberta.format, "WEBP")
+            self.assertEqual(len(reaberta.getexif()), 0)
+            self.assertNotIn(b"Aparelho Secreto", bytes(guardada.conteudo))
+
+    def test_imagem_e_publica_pela_chave_e_guardada_pelo_navegador(self):
+        url = self.enviar_imagem().json()["url"]
+        resposta = Client().get(url)
+        self.assertEqual((resposta.status_code, resposta["Content-Type"]), (200, "image/webp"))
+        self.assertIn("immutable", resposta["Cache-Control"])
+        self.assertEqual(resposta["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(Client().get("/p/i/" + "0" * 24 + ".webp").status_code, 404)
+
+    def test_recusa_o_que_nao_e_imagem_e_o_que_passa_do_tamanho(self):
+        casos = [
+            (SimpleUploadedFile("a.png", b"isto nao e uma imagem"), "não é uma imagem"),
+            (SimpleUploadedFile("a.svg", b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "não é uma imagem"),
+            (arquivo_de_imagem("GIF", nome="a.gif"), "JPG, PNG ou WebP"),
+            (SimpleUploadedFile("grande.png", b"x" * (imagens.MAXIMO_DE_ENVIO + 1)), "passa de 8 MB"),
+        ]
+        for arquivo, trecho in casos:
+            resposta = self.enviar_imagem(arquivo)
+            self.assertEqual(resposta.status_code, 400, arquivo.name)
+            self.assertIn(trecho, resposta.json()["erro"])
+        self.assertIn("Escolha a imagem", self.client.post(reverse("paginas:imagem_enviar"), HTTP_X_REQUESTED_WITH="fetch").json()["erro"])
+        with usar_conta(self.aurora):
+            self.assertFalse(Imagem.objects.exists())
+
+    def test_limite_de_imagens_por_conta(self):
+        with usar_conta(self.aurora), self.settings():
+            antes = imagens.MAXIMO_POR_CONTA
+            imagens.MAXIMO_POR_CONTA = 1
+            try:
+                self.assertEqual(self.enviar_imagem().status_code, 200)
+                self.assertIn("já tem 1 imagens", self.enviar_imagem().json()["erro"])
+            finally:
+                imagens.MAXIMO_POR_CONTA = antes
+
+    def test_so_quem_abre_paginas_envia_e_cada_conta_tem_a_sua_biblioteca(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        self.assertEqual(self.enviar_imagem().status_code, 403)
+        entrar_em(self.client, self.mel, self.aurora)
+        self.enviar_imagem()
+        with usar_conta(self.aurora):
+            da_aurora = Imagem.objects.get()
+        entrar_em(self.client, self.elisa, self.boreal)
+        self.assertNotContains(self.client.get(reverse("paginas:imagens")), da_aurora.caminho)
+        self.assertEqual(self.client.post(reverse("paginas:imagem_excluir", args=[da_aurora.pk])).status_code, 404)
+        with usar_conta(self.boreal):
+            with self.assertRaisesMessage(ValidationError, "não está mais na biblioteca"):
+                regras.limpar([{"tipo": "imagem", "src": da_aurora.caminho, "alt": ""}])  # imagem de outra conta
+        with usar_conta(self.aurora):
+            self.assertEqual(regras.limpar([{"tipo": "imagem", "src": da_aurora.caminho, "alt": "Foto"}])[0]["src"], da_aurora.caminho)
+
+    def test_tela_de_imagens_envia_lista_e_nao_exclui_a_que_esta_em_uso(self):
+        self.assertRedirects(self.enviar_imagem(pelo_editor=False), reverse("paginas:imagens"))
+        with usar_conta(self.aurora):
+            imagem = Imagem.objects.get()
+            self.pagina.blocos = [dict(BLOCOS[0], imagem=imagem.caminho, alt="Foto")] + BLOCOS[1:]
+            self.pagina.save()
+        tela = self.client.get(reverse("paginas:imagens"))
+        self.assertContains(tela, imagem.caminho)
+        self.assertContains(tela, "1 de 80")
+        resposta = self.client.post(reverse("paginas:imagem_excluir", args=[imagem.pk]), follow=True)
+        self.assertContains(resposta, "está em uso (Guia da frota)")
+        with usar_conta(self.aurora):
+            self.pagina.blocos = BLOCOS
+            self.pagina.logo = imagem
+            self.pagina.save()
+        self.assertContains(self.client.post(reverse("paginas:imagem_excluir", args=[imagem.pk]), follow=True), "está em uso")
+        with usar_conta(self.aurora):
+            self.pagina.logo = None
+            self.pagina.save()
+        self.client.post(reverse("paginas:imagem_excluir", args=[imagem.pk]))
+        with usar_conta(self.aurora):
+            self.assertFalse(Imagem.objects.exists())
+
+    def test_logo_imagem_do_topo_e_bloco_imagem_com_texto_aparecem_na_pagina(self):
+        with usar_conta(self.aurora):
+            imagem = imagens.guardar(arquivo_de_imagem(), self.mel)
+            blocos = regras.limpar(
+                [
+                    dict(BLOCOS[0], imagem=imagem.caminho, alt="Tela do sistema"),
+                    {"tipo": "midia", "imagem": imagem.caminho, "alt": "Equipe", "titulo": "Feito por gente", "texto": "Um.\n\nDois."},
+                    {"tipo": "midia", "imagem": imagem.caminho, "alt": "", "titulo": "Outro lado", "texto": ""},
+                ]
+                + BLOCOS[1:]
+            )
+            self.pagina.blocos = self.pagina.publicados = blocos
+            self.pagina.logo = imagem
+            self.pagina.save()
+            prontos = regras.preparar(blocos)
+            self.assertEqual([b.get("inversa") for b in prontos if b["tipo"] == "midia"], [False, True])
+            self.assertEqual(imagens.paginas_que_usam(imagem), [self.pagina])
+        html = Client().get(self.url()).content.decode()
+        self.assertIn(f'<img class="pg-logo" src="{imagem.caminho}" alt="Aurora">', html)
+        self.assertIn(f'<img class="pg-topo-imagem" src="{imagem.caminho}" alt="Tela do sistema">', html)
+        self.assertIn('class="pg-topo com-imagem"', html)
+        self.assertIn('class="pg-midia inversa"', html)
+        self.assertNotIn("pg-marca", html)  # com logo, o nome da conta não aparece em texto
+
+    def test_editor_recebe_a_biblioteca_e_a_previa_mostra_o_logo_escolhido(self):
+        with usar_conta(self.aurora):
+            imagem = imagens.guardar(arquivo_de_imagem(), self.mel)
+        editor = self.client.get(reverse("paginas:pagina_editar", args=[self.pagina.pk]))
+        self.assertContains(editor, imagem.caminho)
+        self.assertContains(editor, 'id="ps-imagens"')
+        previa = self.client.post(
+            reverse("paginas:previa_do_editor", args=[self.pagina.pk]),
+            {"blocos": json.dumps(BLOCOS), "cor": "#1e1548", "cor_botao": "#ffc53d", "logo": imagem.pk},
+        )
+        self.assertContains(previa, f'class="pg-logo" src="{imagem.caminho}"')
+
+
+class AssistenteComRespostasTests(BasePaginas):
+    RESPOSTAS = {
+        "objetivo": O.DEMONSTRACAO,
+        "oferta": "sistema de gestão de frotas",
+        "publico": "donos de pequenas transportadoras",
+        "tom": "consultivo",
+        "problema": "perde tempo procurando planilha.",
+        "beneficios": "- Saber onde está cada caminhão\n• Gastar menos com manutenção\n\nFechar o mês em um dia\nMais um\nE outro\nSexto\nSétimo não entra",
+        "depoimento": "Em um mês paramos de perder prazo de revisão.",
+        "autor": "Lia Prado, Rota Sul",
+    }
+
+    def test_respostas_entram_prontas_e_sobram_menos_colchetes(self):
+        completa = assistente.montar(conta_nome="Aurora", **self.RESPOSTAS)["blocos"]
+        vazia = assistente.montar(O.DEMONSTRACAO, "sistema de gestão de frotas", conta_nome="Aurora")["blocos"]
+        beneficios = next(b for b in completa if b["tipo"] == "beneficios")["itens"]
+        self.assertEqual(beneficios[:3], ["Saber onde está cada caminhão", "Gastar menos com manutenção", "Fechar o mês em um dia"])
+        self.assertEqual(len(beneficios), 6)
+        prova = next(b for b in completa if b["tipo"] == "prova")
+        self.assertEqual((prova["texto"], prova["autor"]), ("Em um mês paramos de perder prazo de revisão.", "Lia Prado, Rota Sul"))
+        para_quem = completa[1]
+        self.assertEqual(para_quem["titulo"], "Para quem é")
+        self.assertEqual(para_quem["texto"], "Esta página foi pensada para donos de pequenas transportadoras. É para quem perde tempo procurando planilha.")
+        self.assertLess(len(regras.exemplos(completa)), len(regras.exemplos(vazia)))
+        regras.limpar(completa)
+
+    def test_poucos_beneficios_ganham_exemplo_para_completar_e_material_fica_pronto(self):
+        dois = assistente.montar(O.MATERIAL, "Guia", beneficios="Um\nDois", problema="quer organizar a frota")["blocos"]
+        itens = next(b for b in dois if b["tipo"] == "beneficios")["itens"]
+        self.assertEqual(itens[:2], ["Um", "Dois"])
+        self.assertTrue(regras.EXEMPLO.search(itens[2]))
+        pronto = assistente.montar(O.MATERIAL, "Guia da frota", "gestores", beneficios="Um\nDois\nTrês", problema="quer organizar a frota")
+        self.assertEqual(regras.exemplos(pronto["blocos"]), [])  # com as respostas, o material sai sem colchetes
+
+    def test_texto_para_o_google_sai_no_tamanho_certo(self):
+        for oferta, conta in [("Guia", "Aurora"), ("Guia de organização completa da frota de caminhões e utilitários", "Aurora Demonstração"), ("Frotas", "")]:
+            busca = assistente.textos_de_busca(O.MATERIAL, oferta, "direto", conta)
+            self.assertTrue(30 <= len(busca["titulo_busca"]) <= 60, busca["titulo_busca"])
+            self.assertTrue(70 <= len(busca["descricao_busca"]) <= 155, busca["descricao_busca"])
+
+    def test_tela_nova_pagina_usa_as_respostas_e_as_cores(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        dados = dict(self.RESPOSTAS, nome="Demo", cor="#0B3D91", cor_botao="ff6b4a", logo="", formulario="")
+        resposta = self.client.post(reverse("paginas:pagina_nova"), dados, follow=True)
+        self.assertContains(resposta, "O assistente montou a página")
+        with usar_conta(self.aurora):
+            pagina = Pagina.objects.get(nome="Demo")
+            self.assertEqual((pagina.cor, pagina.cor_botao), ("#0b3d91", "#ff6b4a"))
+            self.assertEqual(pagina.problema, "perde tempo procurando planilha.")
+            self.assertIn("Saber onde está cada caminhão", str(pagina.blocos))
+
+    def test_refazer_troca_o_rascunho_e_mantem_o_que_esta_no_ar_e_a_imagem_do_topo(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        with usar_conta(self.aurora):
+            self.pagina.blocos = [dict(BLOCOS[0], imagem="https://exemplo.test/foto.png", alt="Foto")] + BLOCOS[1:]
+            self.pagina.save()
+        tela = self.client.get(reverse("paginas:pagina_refazer", args=[self.pagina.pk]))
+        self.assertContains(tela, "Guia de organização da frota")
+        self.assertContains(tela, "Ajudou muito.")  # o depoimento atual já vem preenchido
+        self.assertContains(tela, "Um\nDois\nTrês")
+        self.client.post(reverse("paginas:pagina_refazer", args=[self.pagina.pk]), dict(self.RESPOSTAS, objetivo=O.ORCAMENTO))
+        with usar_conta(self.aurora):
+            self.pagina.refresh_from_db()
+            self.assertEqual(self.pagina.objetivo, O.ORCAMENTO)
+            self.assertEqual(self.pagina.publicados, BLOCOS)
+            self.assertTrue(self.pagina.tem_mudancas)
+            self.assertEqual(self.pagina.blocos[0]["imagem"], "https://exemplo.test/foto.png")
+            self.assertTrue(regras.tem(self.pagina.blocos, "passos"))
+            self.assertEqual(self.pagina.endereco, "guia")
+        self.assertNotContains(Client().get(self.url()), "uma proposta para o seu caso")
+
+    def test_usar_titulo_so_aceita_ideia_do_assistente(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        with usar_conta(self.aurora):
+            ideia = assistente.ideias_de_titulo(O.MATERIAL, self.pagina.oferta, "", "direto")[1]
+        self.client.post(reverse("paginas:pagina_titulo", args=[self.pagina.pk]), {"titulo": ideia})
+        resposta = self.client.post(reverse("paginas:pagina_titulo", args=[self.pagina.pk]), {"titulo": "Qualquer coisa"}, follow=True)
+        self.assertContains(resposta, "não está entre as ideias")
+        with usar_conta(self.aurora):
+            self.pagina.refresh_from_db()
+            self.assertEqual(self.pagina.blocos[0]["titulo"], ideia)
+            self.assertEqual(self.pagina.publicados[0]["titulo"], BLOCOS[0]["titulo"])
+
+
+class AplicarConselhoTests(BasePaginas):
+    def aplicar(self, acao, blocos=None, **campos):
+        with usar_conta(self.aurora):
+            pagina = Pagina.objects.get(pk=self.pagina.pk)
+            if blocos is not None:
+                pagina.blocos = blocos
+            for campo, valor in campos.items():
+                setattr(pagina, campo, valor)
+            pagina.save()
+            feito = servicos.aplicar_conselho(pagina, acao, self.aurora)
+            self.assertTrue(feito)
+            regras.limpar(pagina.blocos)  # o que o assistente faz passa na conferência
+            return pagina
+
+    def tipos(self, pagina):
+        return [b["tipo"] for b in pagina.blocos]
+
+    def test_cada_conselho_com_botao_some_depois_de_aplicado(self):
+        """Para todo conselho com ação: aplicar e conferir que o mesmo conselho não volta."""
+        casos = {
+            "Inclua o bloco Topo": {"blocos": BLOCOS[1:]},
+            "Suba o topo para o começo": {"blocos": [BLOCOS[1], BLOCOS[0]] + BLOCOS[2:]},
+            "Escreva o subtítulo": {"blocos": [dict(BLOCOS[0], subtitulo="")] + BLOCOS[1:]},
+            "Ponha um botão no topo": {"blocos": [dict(BLOCOS[0], botao="")] + BLOCOS[1:]},
+            "Troque o texto do botão": {"blocos": [dict(BLOCOS[0], botao="Enviar")] + BLOCOS[1:]},
+            "Inclua o bloco Formulário": {"blocos": BLOCOS[:3]},
+            "Liste os benefícios": {"blocos": [BLOCOS[0]] + BLOCOS[2:]},
+            "Mostre uma prova": {"blocos": BLOCOS[:2] + BLOCOS[3:]},
+            "Ajuste o texto para o Google": {"titulo_busca": "x", "descricao_busca": ""},
+            "Responda as dúvidas comuns": {"objetivo": O.ORCAMENTO},
+            "Repita a chamada no fim": {"blocos": BLOCOS[:3] + [{"tipo": "texto", "titulo": "", "texto": "a"}] * 2 + BLOCOS[3:]},
+            "Use o mesmo texto nos dois botões": {"blocos": BLOCOS + [{"tipo": "chamada", "titulo": "Vamos?", "botao": "Outro texto"}]},
+        }
+        for titulo, mudancas in casos.items():
+            with usar_conta(self.aurora):
+                pagina = Pagina.objects.select_related("formulario").get(pk=self.pagina.pk)
+                pagina.blocos, pagina.objetivo = BLOCOS, O.MATERIAL
+                pagina.titulo_busca, pagina.descricao_busca = self.pagina.titulo_busca, self.pagina.descricao_busca
+                for campo, valor in mudancas.items():
+                    setattr(pagina, campo, valor)
+                pagina.save()
+                item = next((i for i in conselheiro.analisar(pagina)["itens"] if i["titulo"] == titulo), None)
+                self.assertIsNotNone(item, f"o conselho não apareceu: {titulo}")
+                self.assertTrue(item["acao"] and item["rotulo"], titulo)
+                servicos.aplicar_conselho(pagina, item["acao"], self.aurora)
+                regras.limpar(pagina.blocos)
+                self.assertNotIn(titulo, [i["titulo"] for i in conselheiro.analisar(pagina)["itens"]], titulo)
+
+    def test_o_que_e_incluido_fica_no_lugar_certo(self):
+        self.assertEqual(self.tipos(self.aplicar("incluir_beneficios", [BLOCOS[0]] + BLOCOS[2:])), ["topo", "beneficios", "prova", "formulario"])
+        self.assertEqual(self.tipos(self.aplicar("incluir_prova", BLOCOS[:2] + BLOCOS[3:])), ["topo", "beneficios", "prova", "formulario"])
+        com_chamada = self.aplicar("incluir_chamada", BLOCOS)
+        self.assertEqual(com_chamada.blocos[-1], {"tipo": "chamada", "titulo": "Pronto para começar?", "botao": "Quero o guia"})
+        self.assertEqual(self.aplicar("subir_topo", [BLOCOS[1], BLOCOS[0]]).blocos[0]["tipo"], "topo")
+
+    def test_conselho_que_nao_se_aplica_mais_e_recusado_sem_mudar_nada(self):
+        with usar_conta(self.aurora):
+            for acao in ("incluir_topo", "incluir_beneficios", "incluir_formulario", "apagar_tudo", ""):
+                with self.assertRaises(RegraQuebrada, msg=acao):
+                    servicos.aplicar_conselho(self.pagina, acao, self.aurora)
+            self.pagina.refresh_from_db()
+            self.assertEqual(self.pagina.blocos, BLOCOS)
+
+    def test_tela_aplica_pelo_botao_e_so_no_rascunho(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        with usar_conta(self.aurora):
+            self.pagina.blocos = BLOCOS[:2] + BLOCOS[3:]
+            self.pagina.save()
+        tela = self.client.get(reverse("paginas:pagina", args=[self.pagina.pk]))
+        self.assertContains(tela, 'name="acao" value="incluir_prova"')
+        resposta = self.client.post(reverse("paginas:pagina_conselho", args=[self.pagina.pk]), {"acao": "incluir_prova"}, follow=True)
+        self.assertContains(resposta, "Incluí o bloco de depoimento")
+        with usar_conta(self.aurora):
+            self.pagina.refresh_from_db()
+            self.assertTrue(regras.tem(self.pagina.blocos, "prova"))
+            self.assertEqual(self.pagina.publicados, BLOCOS)
+        entrar_em(self.client, self.carla, self.aurora)
+        self.assertEqual(self.client.post(reverse("paginas:pagina_conselho", args=[self.pagina.pk]), {"acao": "incluir_chamada"}).status_code, 403)
+
+
+class EscritaTests(BasePaginas):
+    def titulos(self, topo=None, extras=()):
+        with usar_conta(self.aurora):
+            pagina = Pagina.objects.select_related("formulario").get(pk=self.pagina.pk)
+            pagina.blocos = [dict(BLOCOS[0], **(topo or {}))] + BLOCOS[1:] + list(extras)
+            return [i["titulo"] for i in conselheiro.analisar(pagina)["itens"]]
+
+    def test_pagina_bem_escrita_nao_recebe_reparo_de_texto(self):
+        self.assertEqual(self.titulos(), [])
+
+    def test_gritos_adjetivos_vagos_empresa_no_titulo_e_frase_longa(self):
+        self.assertIn("Tire as maiúsculas e as exclamações em excesso", self.titulos({"titulo": "GUIA COMPLETO DA FROTA PARA VOCÊ"}))
+        self.assertIn("Tire as maiúsculas e as exclamações em excesso", self.titulos({"subtitulo": "Aproveite agora!!"}))
+        self.assertIn("Troque adjetivo por prova", self.titulos({"titulo": "A melhor solução para a sua frota"}))
+        self.assertNotIn("Troque adjetivo por prova", self.titulos({"titulo": "Guia para melhorar a rota da frota"}))  # "melhorar" não é "melhor"
+        self.assertIn("Comece pelo visitante, não pela empresa", self.titulos({"titulo": "Somos especialistas em gestão de frotas"}))
+        longa = {"tipo": "texto", "titulo": "", "texto": "palavra " * 40 + "fim."}
+        self.assertIn("Encurte as frases longas", self.titulos(extras=[longa]))
+        self.assertIn("Descreva as imagens", self.titulos({"imagem": "https://exemplo.test/a.png", "alt": ""}))
+
+
+class DepoisDoEnvioEOrigemTests(BasePaginas):
+    def test_botao_depois_do_envio_entrega_o_material(self):
+        with usar_conta(self.aurora):
+            self.formulario.sucesso_botao, self.formulario.sucesso_link = "Baixar o guia", "https://arquivos.exemplo.test/guia.pdf"
+            self.formulario.save()
+            self.assertNotIn("Diga como o material chega", [i["titulo"] for i in servicos.analise(self.pagina)["itens"]])
+        self.assertNotContains(Client().get(self.url()), "guia.pdf")  # só depois de enviar
+        pronto = Client().get(self.url() + "?ok=1")
+        self.assertContains(pronto, '<a class="pg-botao" href="https://arquivos.exemplo.test/guia.pdf" rel="noopener">Baixar o guia</a>', html=True)
+
+    def test_formulario_confere_o_botao_e_o_link(self):
+        entrar_em(self.client, self.mel, self.aurora)
+        base = {"nome": "F", "texto_botao": "Enviar", "texto_consentimento": "Aceito.", "mensagem_sucesso": "Ok.", "etiqueta": ""}
+        url = reverse("paginas:formulario_novo")
+        self.assertContains(self.client.post(url, dict(base, sucesso_botao="Baixar")), "Informe para onde o botão leva")
+        self.assertContains(self.client.post(url, dict(base, sucesso_link="https://a.test/x.pdf")), "Escreva o texto do botão")
+        self.assertContains(self.client.post(url, dict(base, sucesso_botao="Baixar", sucesso_link="http://a.test/x.pdf")), "começar com https://")
+        self.assertEqual(self.client.post(url, dict(base, sucesso_botao="Baixar", sucesso_link="https://a.test/x.pdf")).status_code, 302)
+
+    def test_origem_do_link_vai_com_o_envio_e_aparece_no_resumo(self):
+        pagina = Client().get(self.url() + "?utm_source=whatsapp&utm_medium=mensagem&utm_campaign=janeiro&outro=x")
+        self.assertContains(pagina, 'name="utm_source" value="whatsapp"')
+        self.assertContains(pagina, 'name="utm_campaign" value="janeiro"')
+        self.enviar(utm_source="whatsapp", utm_medium="mensagem", utm_campaign="janeiro")
+        self.enviar(email="b@nova.test", utm_source="whatsapp")
+        self.enviar(email="c@nova.test", utm_source="  " + "x" * 200)
+        self.enviar(email="d@nova.test")
+        with usar_conta(self.aurora):
+            primeira = Resposta.objects.get(dados__email="lia@nova.test")
+            self.assertEqual(primeira.origem, {"fonte": "whatsapp", "meio": "mensagem", "campanha": "janeiro"})
+            self.assertEqual(Resposta.objects.get(dados__email="d@nova.test").origem, {})
+            self.assertEqual(Resposta.objects.filter(dados__email="c@nova.test").count(), 0)  # passou do tamanho: recusado
+            self.assertEqual(servicos.origens(self.pagina), [("whatsapp", 2), ("Direto ou sem marcação", 1)])
+        entrar_em(self.client, self.mel, self.aurora)
+        tela = self.client.get(reverse("paginas:pagina", args=[self.pagina.pk]))
+        self.assertContains(tela, "?utm_source=whatsapp&amp;utm_medium=mensagem")
+        self.assertContains(tela, "De onde vieram os envios")
+        self.assertContains(tela, "veio de whatsapp")
