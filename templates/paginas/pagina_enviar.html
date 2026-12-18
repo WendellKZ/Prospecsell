@@ -1,0 +1,29 @@
+{% extends "app.html" %}
+{% block titulo %}Enviar página pronta · Páginas · Prospecsell{% endblock %}
+{% block cabeca %}Enviar página pronta{% endblock %}
+{% block sub %}<p>Para a landing page feita fora do sistema: por um designer, em outra ferramenta ou em código</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:paginas' %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas iguais">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% include "_campo.html" with campo=form.nome %}
+      {% include "_campo.html" with campo=form.arquivo %}
+      {% include "_campo.html" with campo=form.formulario %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Enviar e ver a prévia</button></div>
+    </form>
+  </section>
+  <section class="ps-cartao lilas" aria-labelledby="como-titulo">
+    <h2 id="como-titulo">Como a página chega</h2>
+    <ul class="ps-lista">
+      <li><strong>Entra como rascunho</strong><span>Nada vai ao ar no envio. Você vê a prévia, lê os avisos e publica quando quiser.</span></li>
+      <li><strong>Imagens</strong><span>As do .zip vão para a biblioteca da conta. Sozinho, o .html só mostra imagens que já estão na internet, em endereço https.</span></li>
+      <li><strong>Formulário</strong><span>Passa a enviar para o Prospecsell. Os campos são reconhecidos pelo nome: e-mail, nome, telefone, empresa, cargo, mensagem e a caixa de aceite.</span></li>
+      <li><strong>Scripts não entram</strong><span>Por segurança, todo script é retirado, e também vídeo e quadro de outros sites. Animação, carrossel e pixel de outras ferramentas deixam de funcionar. O estilo (CSS) fica.</span></li>
+      <li><strong>Uma página por arquivo</strong><span>No .zip, a página é o index.html. Links para outras páginas do arquivo ficam sem destino.</span></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

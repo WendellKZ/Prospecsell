@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.paginas, name="paginas"),
     path("nova/", views.pagina_nova, name="pagina_nova"),
     path("nova/previa/", views.previa_da_nova, name="previa_da_nova"),
+    path("enviar/", views.pagina_enviar, name="pagina_enviar"),
     path("<int:pk>/", views.pagina, name="pagina"),
     path("<int:pk>/editar/", views.pagina_editar, name="pagina_editar"),
     path("<int:pk>/previa/", views.pagina_previa, name="pagina_previa"),

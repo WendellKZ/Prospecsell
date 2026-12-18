@@ -122,6 +122,10 @@ class Pagina(DaConta):
         PUBLICADA = "publicada", "Publicada"
         PAUSADA = "pausada", "Pausada"
 
+    class Modo(models.TextChoices):
+        BLOCOS = "blocos", "Montada no editor"
+        ARQUIVO = "arquivo", "Enviada pronta"
+
     nome = models.CharField("nome", max_length=80, help_text="Só a equipe vê.")
     endereco = models.SlugField(
         "endereço",
@@ -159,6 +163,14 @@ class Pagina(DaConta):
     # Lista de blocos (ver paginas/blocos.py). "blocos" é o rascunho; "publicados", o que está no ar.
     blocos = models.JSONField(default=list, blank=True)
     publicados = models.JSONField(default=list, blank=True)
+    # Página enviada pronta (ver paginas/enviada.py): em vez de blocos, guarda o HTML do arquivo
+    # já limpo. "html" é o rascunho; "html_publicado", o que está no ar.
+    modo = models.CharField(max_length=8, choices=Modo.choices, default=Modo.BLOCOS)
+    html = models.TextField(blank=True)
+    html_publicado = models.TextField(blank=True)
+    arquivo_nome = models.CharField(max_length=160, blank=True)
+    # O que a leitura do arquivo achou: título, campos de cada formulário, avisos e contagens.
+    arquivo_notas = models.JSONField(default=dict, blank=True)
     situacao = models.CharField(max_length=10, choices=Situacao.choices, default=Situacao.RASCUNHO)
     publicada_em = models.DateTimeField(null=True, blank=True)
     criado_por = models.ForeignKey(
@@ -186,7 +198,16 @@ class Pagina(DaConta):
         """Há edição salva que ainda não foi publicada. Campo vazio ou ajuste padrão a mais não conta."""
         from .blocos import essencia
 
-        return self.situacao != self.Situacao.RASCUNHO and essencia(self.blocos) != essencia(self.publicados)
+        if self.situacao == self.Situacao.RASCUNHO:
+            return False
+        if self.enviada:
+            return self.html != self.html_publicado
+        return essencia(self.blocos) != essencia(self.publicados)
+
+    @property
+    def enviada(self):
+        """Veio pronta, em arquivo, em vez de ser montada com blocos."""
+        return self.modo == self.Modo.ARQUIVO
 
     def caminho_publico(self):
         return reverse("paginas_publico:pagina", args=[self.conta.identificador, self.endereco])

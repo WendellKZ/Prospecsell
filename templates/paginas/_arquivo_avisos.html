@@ -1,0 +1,17 @@
+{% with notas=pagina.arquivo_notas %}
+<section class="ps-cartao" aria-labelledby="arquivo-titulo">
+  <h2 id="arquivo-titulo">Arquivo enviado</h2>
+  <dl class="ps-dados">
+    <div><dt>Arquivo</dt><dd>{{ pagina.arquivo_nome|default:"—" }}</dd></div>
+    <div><dt>Título</dt><dd>{{ notas.titulo|default:"Sem título" }}</dd></div>
+    <div><dt>Formulários</dt><dd>{{ notas.formularios|length }}</dd></div>
+    <div><dt>Imagens</dt><dd>{{ notas.imagens|default:0 }}</dd></div>
+  </dl>
+  {% if notas.avisos %}
+  <h3>O que mudou em relação ao arquivo</h3>
+  <ul class="ps-lista">{% for aviso in notas.avisos %}<li><span>{{ aviso }}</span></li>{% endfor %}</ul>
+  {% else %}
+  <p class="ps-ajuda">A página entrou como veio: nada precisou ser retirado.</p>
+  {% endif %}
+</section>
+{% endwith %}

@@ -20,7 +20,10 @@ services:
     plan: free
     region: virginia
     buildCommand: bash publicar.sh
-    startCommand: gunicorn prospecsell.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --access-logfile -
+    # Um processo com quatro linhas de execução: cabe com folga nos 512 MB do plano gratuito e
+    # continua atendendo enquanto um pedido demorado (envio de imagem) é tratado. O tempo
+    # limite de 120 s evita que esse pedido seja derrubado no meio, o que apareceria como 502.
+    startCommand: gunicorn prospecsell.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
     envVars:
       - key: PS_DEBUG
         value: "0"

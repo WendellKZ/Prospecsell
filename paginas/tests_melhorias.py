@@ -448,6 +448,45 @@ class DepoisDoEnvioEOrigemTests(BasePaginas):
         self.assertContains(tela, "veio de whatsapp")
 
 
+class ImagemGrandeTests(BasePaginas):
+    """Foto grande não pode derrubar um servidor pequeno: o JPG é lido já reduzido."""
+
+    def test_jpg_grande_e_lido_reduzido_e_sai_igual(self):
+        from PIL import Image
+
+        dados = arquivo_de_imagem("JPEG", (6000, 4000), "Foto.jpg").read()
+        aberta = imagens._abrir(dados)
+        self.assertEqual(aberta.size, (3000, 2000))  # metade: ainda acima dos 2.000 pontos do resultado
+        conteudo, largura, altura = imagens.tratar(dados)
+        self.assertEqual((largura, altura), (2000, 1333))
+        self.assertEqual(Image.open(io.BytesIO(conteudo)).format, "WEBP")
+
+    def test_foto_girada_pela_camera_ou_tira_comprida_nao_perde_tamanho(self):
+        from PIL import Image
+
+        # Em pé de verdade: 3.000 de largura viram 2.000, então a leitura pela metade (1.500) não serve.
+        self.assertEqual(imagens._abrir(arquivo_de_imagem("JPEG", (3000, 6000), "Em pe.jpg").read()).size, (3000, 6000))
+        # Gravada deitada com o aviso de girar: depois de girada tem 3.000 de largura, e também não reduz.
+        saida, dados_da_camera = io.BytesIO(), Image.Exif()
+        dados_da_camera[0x0112] = 6
+        Image.new("RGB", (4000, 3000), (10, 120, 200)).save(saida, "JPEG", exif=dados_da_camera)
+        self.assertEqual(imagens._abrir(saida.getvalue()).size, (4000, 3000))
+        self.assertEqual(imagens.tratar(saida.getvalue())[1:], (2000, 2667))
+        # A mesma foto sem o aviso é deitada mesmo: lê pela metade e sai com 2.000 x 1.500.
+        deitada = arquivo_de_imagem("JPEG", (4000, 3000), "Deitada.jpg").read()
+        self.assertEqual(imagens._abrir(deitada).size, (2000, 1500))
+        self.assertEqual(imagens.tratar(deitada)[1:], (2000, 1500))
+        self.assertEqual(imagens.tratar(arquivo_de_imagem("JPEG", (1800, 7000), "Tira.jpg").read())[1:], (1800, 7000))
+        self.assertEqual(imagens.tratar(arquivo_de_imagem("JPEG", (900, 600), "Pequena.jpg").read())[1:], (900, 600))
+
+    def test_png_tem_limite_menor_que_o_jpg(self):
+        grande = arquivo_de_imagem("PNG", (6200, 4000), "Arte.png").read()  # 24,8 megapixels
+        with self.assertRaisesMessage(ValidationError, "24 megapixels"):
+            imagens.tratar(grande)
+        self.assertEqual(imagens.tratar(arquivo_de_imagem("PNG", (6000, 4000), "Arte.png").read())[1:], (2000, 1333))
+        self.assertEqual(imagens.tratar(arquivo_de_imagem("JPEG", (6200, 4000), "Foto.jpg").read())[1], 2000)
+
+
 class PreviaDoAssistenteTests(BasePaginas):
     """A prévia ao lado das telas do assistente: mostra o que está digitado, sem gravar nada."""
 
@@ -605,7 +644,10 @@ class AjustesDaImagemTests(BasePaginas):
         self.assertContains(editor, "Leva ao formul")
         self.assertContains(editor, "data-varias-imagens")
         definicao = regras.definicoes()["imagem"]["campos"]
-        self.assertEqual([c[0] for c in definicao], ["src", "alt", "largura", "alinhamento", "formato", "foco", "cantos", "espaco", "acao", "link"])
+        self.assertEqual(
+            [c[0] for c in definicao],
+            ["src", "alt", "largura", "largura_livre", "alinhamento", "posicao_livre", "formato", "foco", "cantos", "espaco", "acao", "link"],
+        )
         self.assertEqual(definicao[2][5][0], ("media", "Média"))
 
 

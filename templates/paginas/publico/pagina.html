@@ -19,7 +19,7 @@
 <main>
 {% for bloco in blocos %}
   {% if bloco.tipo == "topo" %}
-  <header class="pg-topo{% if bloco.imagem %} com-imagem t-{{ bloco.imagem_tamanho }}{% endif %}">
+  <header{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-topo{% if bloco.imagem %} com-imagem t-{{ bloco.imagem_tamanho }}{% endif %}">
     <div class="pg-largura">
       <div class="pg-topo-texto">
         {% if logo %}<img class="pg-logo" src="{{ logo }}" alt="{{ conta.nome }}">{% elif conta %}<p class="pg-marca">{{ conta.nome }}</p>{% endif %}
@@ -32,31 +32,31 @@
   </header>
 
   {% elif bloco.tipo == "texto" %}
-  <section class="pg-secao"><div class="pg-largura estreita">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao"><div class="pg-largura estreita">
     {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
     {% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}
   </div></section>
 
   {% elif bloco.tipo == "beneficios" %}
-  <section class="pg-secao"><div class="pg-largura">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao"><div class="pg-largura">
     {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
     <ul class="pg-beneficios">{% for item in bloco.itens %}<li>{{ item }}</li>{% endfor %}</ul>
   </div></section>
 
   {% elif bloco.tipo == "passos" %}
-  <section class="pg-secao clara"><div class="pg-largura">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao clara"><div class="pg-largura">
     {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
     <ol class="pg-passos">{% for item in bloco.itens %}<li>{{ item }}</li>{% endfor %}</ol>
   </div></section>
 
   {% elif bloco.tipo == "numeros" %}
-  <section class="pg-secao"><div class="pg-largura">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao"><div class="pg-largura">
     {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
     <dl class="pg-numeros">{% for par in bloco.pares %}<div><dt>{{ par.a }}</dt><dd>{{ par.b }}</dd></div>{% endfor %}</dl>
   </div></section>
 
   {% elif bloco.tipo == "prova" %}
-  <section class="pg-secao clara"><div class="pg-largura estreita">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao clara"><div class="pg-largura estreita">
     <figure class="pg-prova">
       <blockquote>{% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}</blockquote>
       {% if bloco.autor %}<figcaption>{{ bloco.autor }}</figcaption>{% endif %}
@@ -64,14 +64,14 @@
   </div></section>
 
   {% elif bloco.tipo == "imagem" %}
-  <section class="pg-secao pg-figura l-{{ bloco.largura }} a-{{ bloco.alinhamento }}{% if bloco.espaco == "colada" %} colada{% endif %}"><div class="pg-largura">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao pg-figura l-{{ bloco.largura }}{% if bloco.largura == "livre" %} w-{{ bloco.largura_livre }}{% endif %} a-{{ bloco.alinhamento }}{% if bloco.alinhamento == "livre" %} x-{{ bloco.posicao_livre }}{% endif %}{% if bloco.espaco == "colada" %} colada{% endif %}"><div class="pg-largura">
     {% if bloco.destino %}<a class="pg-figura-clique" href="{{ bloco.destino }}"{% if bloco.acao == "endereco" %} rel="noopener"{% endif %}>{% endif %}
     <img class="pg-imagem f-{{ bloco.formato }} o-{{ bloco.foco }} c-{{ bloco.cantos }}" src="{{ bloco.src }}" alt="{{ bloco.alt }}"{% if not forloop.first %} loading="lazy"{% endif %}>
     {% if bloco.destino %}</a>{% endif %}
   </div></section>
 
   {% elif bloco.tipo == "midia" %}
-  <section class="pg-secao"><div class="pg-largura">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao"><div class="pg-largura">
     <div class="pg-midia t-{{ bloco.imagem_tamanho }}{% if bloco.inversa %} inversa{% endif %}">
       <img class="f-{{ bloco.formato }} o-{{ bloco.foco }}" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}" loading="lazy">
       <div>
@@ -82,7 +82,7 @@
   </div></section>
 
   {% elif bloco.tipo == "perguntas" %}
-  <section class="pg-secao"><div class="pg-largura estreita">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao"><div class="pg-largura estreita">
     {% if bloco.titulo %}<h2>{{ bloco.titulo }}</h2>{% endif %}
     <div class="pg-perguntas">
       {% for par in bloco.pares %}<details><summary>{{ par.a }}</summary>{% if par.b %}<p>{{ par.b }}</p>{% endif %}</details>{% endfor %}
@@ -90,13 +90,13 @@
   </div></section>
 
   {% elif bloco.tipo == "chamada" %}
-  <section class="pg-chamada"><div class="pg-largura">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-chamada"><div class="pg-largura">
     <h2>{{ bloco.titulo }}</h2>
     <a class="pg-botao" href="#formulario">{{ bloco.botao }}</a>
   </div></section>
 
   {% elif bloco.tipo == "formulario" %}
-  <section class="pg-secao pg-secao-form" id="formulario"><div class="pg-largura estreita">
+  <section{% if bloco.n is not None %} data-n="{{ bloco.n }}"{% endif %} class="pg-secao pg-secao-form" id="formulario"><div class="pg-largura estreita">
     <div class="pg-cartao">
       {% if enviado %}
       <div class="pg-sucesso" role="status">

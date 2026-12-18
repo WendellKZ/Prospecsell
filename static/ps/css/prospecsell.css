@@ -689,3 +689,20 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
 .ps-ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .ps-ajustes .ps-campo { min-width: 0; }
 .ps-incluir .ps-ajuda { flex: 1 1 260px; margin: 0; }
+
+/* Páginas: mexer na imagem com o mouse, em cima da prévia (paginas_arrastar.js). */
+.ps-previa-palco { position: relative; }
+.ps-previa-camada { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: none; border-radius: var(--raio-p); }
+.ps-pega { position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: auto; cursor: move; touch-action: none; border: 2px solid transparent; border-radius: 4px; outline: none; }
+.ps-pega:hover, .ps-pega.sel, .ps-pega:focus-visible, .ps-pega.mexendo { border-color: var(--coral); }
+.ps-pega:focus-visible { box-shadow: 0 0 0 3px var(--girassol) inset; }
+.ps-alca { position: absolute; width: 16px; height: 16px; box-sizing: border-box; background: var(--branco); border: 3px solid var(--coral); border-radius: 50%; opacity: 0; }
+.ps-pega:hover .ps-alca, .ps-pega.sel .ps-alca, .ps-pega:focus-visible .ps-alca, .ps-pega.mexendo .ps-alca { opacity: 1; }
+.ps-alca.nw { left: -2px; top: -2px; cursor: nwse-resize; }
+.ps-alca.ne { right: -2px; top: -2px; cursor: nesw-resize; }
+.ps-alca.sw { left: -2px; bottom: -2px; cursor: nesw-resize; }
+.ps-alca.se { right: -2px; bottom: -2px; cursor: nwse-resize; }
+.ps-medida { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 999px; background: var(--indigo); color: var(--branco); font-size: 13px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.ps-solta { position: absolute; left: 0; right: 0; height: 6px; background: var(--indigo); box-shadow: 0 0 0 2px var(--branco); pointer-events: none; }
+.ps-solta::after { content: "A imagem vem para cá"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 999px; background: var(--indigo); box-shadow: 0 0 0 2px var(--branco); color: var(--branco); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.ps-bloco-email.em-foco { box-shadow: 0 0 0 3px var(--coral); }

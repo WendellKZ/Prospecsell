@@ -69,6 +69,8 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     outras páginas da conta com visitas suficientes. fluxo_da_etiqueta: True/False quando se
     sabe se há fluxo ligado que começa pela etiqueta do formulário. peso_das_imagens: bytes.
     """
+    if pagina.enviada:
+        return analisar_enviada(pagina, numeros=numeros, media_da_conta=media_da_conta, peso_das_imagens=peso_das_imagens)
     blocos = pagina.blocos if blocos is None else blocos
     a = _Analise()
     formulario = pagina.formulario
@@ -237,7 +239,12 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     for aviso in cores.avisos(pagina.cor, pagina.cor_botao):
         a.falta(IMPORTANTE, "Ajuste as cores", aviso)
 
-    # 9. Os números da própria conta.
+    _pelos_numeros(a, pagina, numeros, media_da_conta)
+    return a.pronto()
+
+
+def _pelos_numeros(a, pagina, numeros, media_da_conta):
+    """Os números da própria conta: valem para a página montada e para a enviada pronta."""
     if numeros and numeros.get("visitas", 0) >= MINIMO_DE_VISITAS:
         visitas, envios = numeros["visitas"], numeros.get("envios", 0)
         taxa = envios / visitas
@@ -252,4 +259,72 @@ def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_et
     elif numeros is not None and pagina.situacao != Pagina.Situacao.RASCUNHO:
         a.certos.append(f"Ainda não há visitas suficientes para comparar (são {numeros.get('visitas', 0)}; a partir de {MINIMO_DE_VISITAS} o conselheiro usa os números).")
 
+
+def analisar_enviada(pagina, numeros=None, media_da_conta=None, peso_das_imagens=None):
+    """A nota da página enviada pronta. Aqui não há blocos: vale o que a leitura do arquivo achou."""
+    from .enviada import ROTULOS, campos_da_pagina
+
+    a = _Analise()
+    notas = pagina.arquivo_notas or {}
+    formulario = pagina.formulario
+    formularios = notas.get("formularios") or []
+    campos, _exigidos = campos_da_pagina(notas)
+    nomes = lambda lista: ", ".join(ROTULOS.get(c, c).lower() for c in lista)  # noqa: E731
+
+    if not pagina.html:
+        a.falta(IMPEDE, "Envie o arquivo da página", "A página ainda não tem conteúdo. Em Editar, escolha o .html ou o .zip.")
+        return a.pronto()
+
+    if formularios:
+        sem_email = [n for n, f in enumerate(formularios, 1) if "email" not in (f.get("campos") or [])]
+        if sem_email:
+            a.falta(IMPEDE, "O formulário da página não tem campo de e-mail", "O e-mail é o que identifica o contato. No arquivo, dê ao campo o nome \"email\" (ou o tipo e-mail) e envie de novo.")
+        if formulario is None:
+            a.falta(IMPEDE, "Escolha o formulário", "A página tem um formulário, mas não há para onde os envios irem. Em Editar, escolha o formulário que recebe.")
+        else:
+            falta = [c for c in (formulario.obrigatorios or []) if any(c not in (f.get("campos") or []) for f in formularios)]
+            if falta:
+                a.falta(IMPEDE, "O formulário exige um campo que a página não tem", f"\"{formulario.nome}\" não aceita o envio sem: {nomes(falta)}. Tire a exigência no formulário ou ponha o campo no arquivo.")
+            if formulario.consentimento_obrigatorio and any("consentimento" not in (f.get("campos") or []) for f in formularios):
+                a.falta(IMPEDE, "Falta a caixa de aceite", f"\"{formulario.nome}\" só aceita o envio com a caixa marcada, e a página não tem a caixa. Ponha no arquivo uma caixa de marcar com o nome \"aceite\", ou desmarque a exigência no formulário.")
+            sobra = [c for c in campos if c not in ("email", "consentimento") and c not in (formulario.campos or [])]
+            if sobra:
+                a.falta(IMPORTANTE, "A página pede o que o formulário não guarda", f"A página tem os campos {nomes(sobra)}, mas \"{formulario.nome}\" não guarda esses dados. Marque-os no formulário para não perder o que a pessoa escreve.")
+        if "consentimento" not in campos and not (formulario and formulario.consentimento_obrigatorio):
+            a.falta(IMPORTANTE, "Ponha a caixa de aceite", "Sem a caixa de aceite, quem preenche chega como pedido, mas não entra nos contatos de marketing. No arquivo, é uma caixa de marcar com o nome \"aceite\".")
+        if notas.get("nao_guardados"):
+            a.falta(IMPORTANTE, "Há campos que não são guardados", "Não foram reconhecidos: " + ", ".join(notas["nao_guardados"][:8]) + ". O sistema guarda e-mail, nome, telefone, empresa, cargo, mensagem e a caixa de aceite.")
+        if len(campos) - ("consentimento" in campos) > 4:
+            a.falta(MELHORIA, "Peça menos no formulário", "Cada campo a mais tira envios. Para o primeiro contato, e-mail e nome costumam bastar.")
+    elif notas.get("links_de_saida"):
+        a.falta(IMPORTANTE, "A página não capta contatos", "Sem formulário, a página conta visitas, mas ninguém entra nos contatos: tudo depende de o visitante clicar num link.")
+    else:
+        a.falta(IMPEDE, "A página não leva a lugar nenhum", "Não há formulário nem link para outro endereço (WhatsApp, loja, agenda). Ponha um dos dois no arquivo.")
+
+    titulo = notas.get("titulo") or ""
+    if not titulo:
+        a.falta(IMPORTANTE, "Dê um título à página", "O arquivo não tem a marca <title>. É o texto da aba do navegador e do resultado no Google.")
+    elif not 30 <= len(titulo) <= 60:
+        a.falta(MELHORIA, "Acerte o tamanho do título", f"O título do arquivo tem {len(titulo)} letras. Entre 30 e 60 ele aparece inteiro no Google.")
+    if not notas.get("descricao"):
+        a.falta(MELHORIA, "Escreva a descrição para o Google", "O arquivo não tem a descrição da página (meta description). Sem ela, o Google escolhe um trecho qualquer.")
+    if not notas.get("h1"):
+        a.falta(IMPORTANTE, "Falta o título principal", "A página não tem um título de primeiro nível (h1). É por ele que o Google e os leitores de tela entendem a promessa.")
+    elif notas["h1"] > 1:
+        a.falta(MELHORIA, "Deixe um só título principal", f"A página tem {notas['h1']} títulos de primeiro nível (h1). Com um só, a promessa fica clara.")
+    if notas.get("sem_descricao"):
+        n = notas["sem_descricao"]
+        a.falta(IMPORTANTE if n == notas.get("imagens") else MELHORIA, "Descreva as imagens", f"{n} imagem(ns) sem descrição (alt). Quem não vê a imagem, e o Google, só têm esse texto.")
+    if not notas.get("para_celular"):
+        a.falta(IMPORTANTE, "Confira a página no celular", "O arquivo não dizia como se ajustar à tela do celular. O sistema acrescentou o ajuste básico, mas o desenho pode não se adaptar: veja a prévia em \"Celular\".")
+    if notas.get("scripts"):
+        a.falta(IMPORTANTE, "A página perdeu os scripts", "Por segurança, nenhum script de página enviada roda aqui. Confira na prévia se algo deixou de aparecer ou de se mexer; medição de outras ferramentas (pixel) não funciona.")
+    if peso_das_imagens and peso_das_imagens > PESO_MAXIMO:
+        megas = f"{peso_das_imagens / 1024 / 1024:.1f}".replace(".", ",")
+        a.falta(IMPORTANTE, "A página está pesada", f"As imagens somam {megas} MB. No celular, cada segundo de espera perde visitantes: diminua ou tire imagens.")
+
+    a.pontos = 100 - sum({IMPORTANTE: 10, MELHORIA: 4}.get(i["nivel"], 0) for i in a.itens)
+    if not a.itens:
+        a.certos.append("O arquivo veio com título, descrição, formulário reconhecido e imagens descritas.")
+    _pelos_numeros(a, pagina, numeros, media_da_conta)
     return a.pronto()

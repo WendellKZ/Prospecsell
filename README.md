@@ -137,12 +137,31 @@ Menu **Páginas**, para os perfis administrador, gestor e marketing (app `pagina
   tela), posição, formato do recorte (como a imagem é, quadrada, 4:3, 16:9, faixa 3:1, retrato 3:4), a
   parte que o recorte mostra, cantos, espaço em volta e o que acontece ao clicar (nada, leva ao
   formulário ou abre um endereço https). No topo e no bloco Imagem com texto: tamanho, formato e foco.
+- **Com o mouse, na prévia** (`static/ps/js/paginas_arrastar.js`): no bloco Imagem, arrastar a imagem
+  para os lados muda a posição; para cima ou para baixo, troca o bloco de lugar (uma linha mostra onde
+  ele cai); puxar um canto muda o tamanho, mantendo a proporção e com a beira oposta parada, como no
+  Word. O que o mouse faz fica gravado como "Personalizado": a largura em % do conteúdo e a posição de
+  0 a 100, que também podem ser digitadas no bloco. Pelo teclado, com a imagem em foco, as setas movem e
+  Shift + setas mudam o tamanho. A página é fluida (ajusta-se ao celular), então a imagem não fica por
+  cima de texto nem em ponto fixo da tela. No topo e no bloco Imagem com texto, o tamanho segue pelo menu.
 - **Página feita de imagens**: "Enviar várias imagens", no editor, cria um bloco Imagem para cada
   arquivo, de ponta a ponta e colado no vizinho, na ordem do nome. O assistente reconhece esse tipo de
   página: em vez de pedir topo e benefícios, pede a descrição de cada imagem (é o texto que o Google e
   os leitores de tela enxergam), uma imagem clicável e avisa quando as imagens passam de 3 MB. Página
   sem formulário só vai ao ar se alguma imagem abrir um endereço (WhatsApp, loja); aí ela conta visitas,
   mas não capta contatos.
+- **Página enviada pronta** (`paginas/enviada.py`): "Enviar página pronta" recebe um `.html`, ou um
+  `.zip` com o `.html` (o `index.html`), o estilo e as imagens, de até 15 MB. Entra como rascunho, com
+  prévia e a lista do que mudou. O arquivo é lido e reescrito só com o que está na lista de permitidos:
+  - script, evento (`onclick`), quadro de outro site, vídeo e redirecionamento saem; o estilo (CSS) fica;
+  - as imagens do `.zip` (JPG, PNG, WebP) vão para a biblioteca da conta; de outros sites, só por https;
+  - o formulário passa a enviar para o Prospecsell, com os campos reconhecidos pelo nome (e-mail, nome,
+    telefone, empresa, cargo, mensagem e a caixa de aceite); sem formulário escolhido, o sistema cria um
+    com os campos da página; depois do envio, o visitante vê uma tela nossa com a mensagem do formulário;
+  - a página é servida com uma política de conteúdo própria (`politica.DA_ENVIADA`), que proíbe qualquer
+    script mesmo que algo escape da limpeza, e só deixa o formulário enviar para o próprio site.
+  Para mudar o conteúdo, edita-se o arquivo e envia-se de novo em "Editar ou trocar o arquivo". Não
+  funcionam nessas páginas: animação, carrossel e pixel de outras ferramentas (dependem de script).
 - **Prévia ao vivo nas telas do assistente**: em "Nova página" e em "Refazer com o assistente", a página
   aparece ao lado e muda enquanto a pessoa responde (texto, tom, cores, logo, formulário). A prévia fica
   parada na tela enquanto o formulário rola, não pula para o topo a cada atualização e pode ser vista na
@@ -342,8 +361,12 @@ pip install -r requirements-producao.txt
 python manage.py collectstatic --noinput
 python manage.py migrate
 python manage.py check --deploy
-gunicorn prospecsell.wsgi:application
+gunicorn prospecsell.wsgi:application --workers 1 --threads 4 --timeout 120
 ```
+
+Em servidor pequeno (512 MB), um processo com linhas de execução gasta menos memória que vários
+processos, e o tempo limite maior não derruba o envio de imagem no meio. Com mais memória, aumente
+`--workers`.
 
 Os arquivos estáticos são entregues pelo próprio sistema (WhiteNoise), comprimidos e com o nome marcado
 pelo conteúdo. Para criar o primeiro usuário da plataforma: `python manage.py createsuperuser`. Agende

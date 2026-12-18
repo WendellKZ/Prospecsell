@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% if envio %}Não foi possível enviar{% else %}Pronto{% endif %} · {{ conta.nome }}</title>
+  <link rel="preload" href="{% static 'ps/fontes/plus-jakarta-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'ps/css/pagina.css' %}">
+  <link rel="stylesheet" href="{% url 'paginas_publico:cores' cor botao %}">
+  <link rel="icon" href="data:,">
+</head>
+<body class="pg">
+<main>
+  <section class="pg-secao pg-secao-form pg-recado"><div class="pg-largura estreita">
+    <div class="pg-cartao">
+      {% if envio %}
+      <h1>Não foi possível enviar</h1>
+      <div class="pg-erro-geral" role="alert">
+        {% for erro in envio.non_field_errors %}<p>{{ erro }}</p>{% endfor %}
+        {% for campo in envio %}{% for erro in campo.errors %}<p>{{ campo.label }}: {{ erro }}</p>{% endfor %}{% endfor %}
+      </div>
+      <p><a class="pg-botao" href="{{ pagina.caminho_publico }}">Voltar e tentar de novo</a></p>
+      {% else %}
+      <div class="pg-sucesso" role="status">
+        <h1>Pronto</h1>
+        <p>{{ formulario.mensagem_sucesso|default:"Recebemos seus dados." }}</p>
+        {% if formulario.sucesso_link %}<a class="pg-botao" href="{{ formulario.sucesso_link }}" rel="noopener">{{ formulario.sucesso_botao }}</a>{% endif %}
+      </div>
+      <p class="pg-nota"><a href="{{ pagina.caminho_publico }}">Voltar à página</a></p>
+      {% endif %}
+    </div>
+  </div></section>
+</main>
+<footer class="pg-pe"><div class="pg-largura">{{ conta.nome }}</div></footer>
+</body>
+</html>

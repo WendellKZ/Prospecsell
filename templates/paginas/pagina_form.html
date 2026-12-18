@@ -1,7 +1,7 @@
 {% extends "app.html" %}
 {% load static %}
 {% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
-{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_previa.js' %}" defer></script><script src="{% static 'ps/js/paginas_editor.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_previa.js' %}" defer></script><script src="{% static 'ps/js/paginas_editor.js' %}" defer></script><script src="{% static 'ps/js/paginas_arrastar.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Editar página{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · {% include "paginas/_situacao.html" %}</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}
@@ -16,7 +16,7 @@
         {{ form.blocos }}
         <fieldset class="ps-regras">
           <legend>Conteúdo</legend>
-          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário. Nas imagens, escolha uma da biblioteca ou envie do computador (JPG, PNG ou WebP, até 8 MB); depois ajuste o tamanho, a posição e o recorte no próprio bloco.</p>
+          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário. Nas imagens, escolha uma da biblioteca ou envie do computador (JPG, PNG ou WebP, até 8 MB); depois ajuste o tamanho e a posição com o mouse, na prévia, ou pelos campos do bloco, que também têm o recorte.</p>
           <div data-blocos></div>
           <noscript><p class="ps-erro">Para montar a página, ligue o JavaScript do navegador.</p></noscript>
           <div class="ps-linha-acoes comeco ps-incluir">
@@ -62,8 +62,11 @@
         <button type="button" class="ps-botao secundario pequeno" data-largura="computador" aria-pressed="true">Largura toda</button>
       </div>
     </div>
-    <p class="ps-ajuda">Atualiza enquanto você digita. Para ver no tamanho do computador, salve e use "Ver o rascunho".</p>
-    <iframe class="ps-previa alta" name="ps-previa" title="Prévia da página" sandbox="allow-same-origin"></iframe>
+    <p class="ps-ajuda">Atualiza enquanto você digita. Na imagem, arraste para mover e puxe um canto para mudar o tamanho. Para ver no tamanho do computador, salve e use "Ver o rascunho".</p>
+    <div class="ps-previa-palco">
+      <iframe class="ps-previa alta" name="ps-previa" title="Prévia da página" sandbox="allow-same-origin"></iframe>
+      <div class="ps-previa-camada" data-previa-camada></div>
+    </div>
     <form method="post" action="{% url 'paginas:previa_do_editor' pagina.pk %}" target="ps-previa" data-previa hidden>
       {% csrf_token %}
       <input type="hidden" name="blocos"><input type="hidden" name="cor"><input type="hidden" name="cor_botao"><input type="hidden" name="logo"><input type="hidden" name="formulario">

@@ -178,6 +178,20 @@
         if (controle.selectedIndex < 0) controle.selectedIndex = 0;
         controle.setAttribute("data-campo", campo[0]);
         envolve.appendChild(controle);
+      } else if (campo[2] === "numero") {
+        // campo[5]: [mínimo, máximo, padrão, escolha que o liga]. Só aparece com a escolha em
+        // "Personalizado"; é o que o mouse grava na prévia, e também dá para digitar.
+        controle = document.createElement("input");
+        controle.className = "ps-entrada";
+        controle.type = "number";
+        controle.min = campo[5][0];
+        controle.max = campo[5][1];
+        controle.step = 1;
+        controle.id = id;
+        controle.value = bloco[campo[0]] !== undefined && bloco[campo[0]] !== "" ? bloco[campo[0]] : campo[5][2];
+        controle.setAttribute("data-campo", campo[0]);
+        envolve.setAttribute("data-so-com", campo[5][3]);
+        envolve.appendChild(controle);
       } else {
         if (campo[2] === "linha" || campo[2] === "endereco") {
           controle = document.createElement("input");
@@ -203,7 +217,7 @@
         envolve.appendChild(dica);
       }
       // Os ajustes (escolhas) ficam lado a lado, para o bloco não virar uma lista comprida.
-      if (campo[2] === "escolha") {
+      if (campo[2] === "escolha" || campo[2] === "numero") {
         if (!grupo) {
           grupo = document.createElement("div");
           grupo.className = "ps-ajustes";
@@ -216,6 +230,16 @@
       }
       if (!primeiro) primeiro = controle;
     });
+
+    // Os números só aparecem quando a escolha deles está em "Personalizado".
+    function mostrarNumeros() {
+      caixa.querySelectorAll("[data-so-com]").forEach(function (envolve) {
+        var manda = caixa.querySelector('[data-campo="' + envolve.getAttribute("data-so-com") + '"]');
+        envolve.hidden = !manda || manda.value !== "livre";
+      });
+    }
+    caixa.addEventListener("change", mostrarNumeros);
+    mostrarNumeros();
 
     lista.appendChild(caixa);
     if (focar && primeiro) primeiro.focus();
@@ -291,6 +315,12 @@
 
   form.addEventListener("input", mudou);
   form.addEventListener("change", mudou);
+  // Pedido de quem mexe na prévia com o mouse (paginas_arrastar.js): mostrar já, sem esperar.
+  form.addEventListener("ps:mostrar-ja", function () {
+    escondido.value = JSON.stringify(ler());
+    clearTimeout(espera);
+    mostrar();
+  });
   form.addEventListener("submit", function () { escondido.value = JSON.stringify(ler()); });
 
   JSON.parse(atuais.textContent).forEach(function (bloco) { incluir(bloco, false); });

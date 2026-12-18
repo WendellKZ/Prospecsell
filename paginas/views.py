@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csp import csp_override
@@ -13,27 +13,41 @@ from django.views.decorators.http import require_POST
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 
-from . import assistente, cores, imagens, politica, servicos
+from . import assistente, cores, enviada, imagens, politica, servicos
 from . import blocos as regras
 from .acesso import PERFIS
-from .forms import AssistenteForm, EnvioForm, FormularioForm, PaginaForm, RespostasForm, nova_ficha
+from .forms import (
+    AssistenteForm, EnviadaEdicaoForm, EnviadaForm, EnvioForm, FormularioForm, PaginaForm, RespostasForm, nova_ficha,
+)
 from .models import CAMPOS, Formulario, Imagem, Pagina, Resposta
 
 POR_PAGINA = 25
 
 
-def _pagina(pk):
-    return get_object_or_404(Pagina.objects.select_related("formulario", "logo"), pk=pk)
+def _pagina(pk, montada=False):
+    """A página da conta. Com "montada", só serve a que tem blocos: a enviada pronta dá "não encontrada"."""
+    pagina = get_object_or_404(Pagina.objects.select_related("formulario", "logo"), pk=pk)
+    if montada and pagina.enviada:
+        raise Http404
+    return pagina
 
 
 def _taxa(valor):
     return None if valor is None else f"{valor * 100:.1f}".replace(".", ",") + "%"
 
 
-def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None):
-    """O que o template da página pública precisa. Usado no ar e nas prévias."""
+def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, posicoes=None):
+    """O que o template da página pública precisa. Usado no ar e nas prévias.
+
+    "posicoes" só vem da prévia do editor: o número de cada bloco na lista da tela, para o
+    mouse saber em qual bloco está mexendo.
+    """
     formulario = pagina.formulario
     inicial = {"ficha": nova_ficha(), **(origem or {})}
+    prontos = regras.preparar(blocos)
+    if posicoes and len(posicoes) == len(prontos):
+        for pronto, n in zip(prontos, posicoes):
+            pronto["n"] = n
     return {
         "pagina": pagina,
         # As cores viram um arquivo de estilo com endereço próprio (ver views_publicas.cores).
@@ -41,7 +55,7 @@ def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None):
         "botao": cores.normalizar(pagina.cor_botao)[1:],
         "logo": pagina.logo.caminho if pagina.logo_id else "",
         "conta": pagina.conta if pagina.conta_id else None,
-        "blocos": regras.preparar(blocos),
+        "blocos": prontos,
         "formulario": formulario,
         "envio": envio or (EnvioForm(formulario, initial=inicial) if formulario else None),
         "exemplo": exemplo,
@@ -96,9 +110,53 @@ def pagina_nova(request):
 
 
 @exige_perfil(*PERFIS)
+def pagina_enviar(request):
+    """Página pronta, feita fora do sistema: recebe o .html (ou o .zip) e cria o rascunho."""
+    form = EnviadaForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            pagina = servicos.criar_enviada(d["nome"], d["arquivo"], request.user, request.conta, formulario=d["formulario"])
+        except ValidationError as erro:
+            form.add_error("arquivo", erro)
+        else:
+            avisos = len(pagina.arquivo_notas.get("avisos") or [])
+            if avisos:
+                messages.warning(request, f"Página recebida como rascunho, com {avisos} aviso{'s' if avisos > 1 else ''} sobre o que mudou. Leia antes de publicar.")
+            else:
+                messages.success(request, "Página recebida como rascunho. Confira a prévia e publique.")
+            return redirect("paginas:pagina", pagina.pk)
+    return render(request, "paginas/pagina_enviar.html", {"form": form})
+
+
+def _editar_enviada(request, pagina):
+    form = EnviadaEdicaoForm(request.POST or None, request.FILES or None, instance=pagina)
+    if request.method == "POST" and form.is_valid():
+        arquivo = form.cleaned_data.get("arquivo")
+        try:
+            if arquivo:
+                servicos.trocar_arquivo(pagina, arquivo, request.user)
+        except ValidationError as erro:
+            form.add_error("arquivo", erro)
+        else:
+            form.save()
+            if arquivo:
+                messages.success(request, "Arquivo trocado no rascunho." + (" A versão no ar só muda quando você publicar de novo." if pagina.no_ar else ""))
+            else:
+                messages.success(request, "Ajustes salvos.")
+            return redirect("paginas:pagina", pagina.pk)
+    return render(request, "paginas/pagina_arquivo.html", {"form": form, "pagina": pagina, "analise": servicos.analise(pagina)})
+
+
+def _previa_enviada(pagina):
+    """O rascunho da página enviada pronta, com a política de conteúdo dela e o envio desligado."""
+    return politica.aplicar(HttpResponse(enviada.montar(pagina.html, previa=True)), politica.DA_PREVIA_ENVIADA)
+
+
+@exige_perfil(*PERFIS)
 def pagina_refazer(request, pk):
     """Monta o rascunho de novo com respostas novas. O que está no ar não muda."""
-    pagina = _pagina(pk)
+    pagina = _pagina(pk, montada=True)
     form = RespostasForm(request.POST or None, initial=assistente.respostas_da_pagina(pagina))
     if request.method == "POST" and form.is_valid():
         servicos.refazer_com_assistente(pagina, form.cleaned_data, request.conta)
@@ -139,6 +197,8 @@ def pagina(request, pk):
 @exige_perfil(*PERFIS)
 def pagina_editar(request, pk):
     pagina = _pagina(pk)
+    if pagina.enviada:
+        return _editar_enviada(request, pagina)
     form = PaginaForm(request.POST or None, instance=pagina)
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -174,9 +234,12 @@ def pagina_editar(request, pk):
 @exige_perfil(*PERFIS)
 def previa_do_editor(request, pk):
     """A prévia do que está na tela de edição, antes de salvar. Nada é gravado."""
-    pagina = _pagina(pk)
+    pagina = _pagina(pk, montada=True)
+    posicoes = []
     try:
-        blocos = regras.limpar([b for b in json.loads(request.POST.get("blocos") or "[]") if regras.preenchido(b)])
+        brutos = json.loads(request.POST.get("blocos") or "[]")
+        posicoes = [n for n, b in enumerate(brutos) if regras.preenchido(b)]
+        blocos = regras.limpar([brutos[n] for n in posicoes])
     except Exception:  # noqa: BLE001 - a prévia nunca quebra a edição
         blocos = []
     for campo in ("cor", "cor_botao"):
@@ -189,7 +252,7 @@ def previa_do_editor(request, pk):
     formulario = Formulario.objects.filter(pk=request.POST.get("formulario") or 0).first()
     if formulario:
         pagina.formulario = formulario
-    return render(request, "paginas/publico/pagina.html", _contexto_publico(pagina, blocos))
+    return render(request, "paginas/publico/pagina.html", _contexto_publico(pagina, blocos, posicoes=posicoes))
 
 
 def _texto(request, campo, maximo):
@@ -251,14 +314,17 @@ def previa_da_nova(request):
 @xframe_options_sameorigin
 @exige_perfil(*PERFIS)
 def previa_do_refazer(request, pk):
-    return _previa_do_assistente(request, _pagina(pk))
+    return _previa_do_assistente(request, _pagina(pk, montada=True))
 
 
 @csp_override(politica.DA_PAGINA)
+@xframe_options_sameorigin
 @exige_perfil(*PERFIS)
 def pagina_previa(request, pk):
     """O rascunho em página inteira, como o visitante vai ver. Só para a equipe."""
     pagina = _pagina(pk)
+    if pagina.enviada:
+        return _previa_enviada(pagina)
     return render(request, "paginas/publico/pagina.html", _contexto_publico(pagina, pagina.blocos))
 
 
@@ -296,7 +362,7 @@ def pagina_acao(request, pk):
 @exige_perfil(*PERFIS)
 def pagina_conselho(request, pk):
     """O assistente faz no rascunho o que ele mesmo sugeriu."""
-    pagina = _pagina(pk)
+    pagina = _pagina(pk, montada=True)
     try:
         messages.success(request, servicos.aplicar_conselho(pagina, request.POST.get("acao", ""), request.conta))
     except RegraQuebrada as erro:
@@ -307,7 +373,7 @@ def pagina_conselho(request, pk):
 @require_POST
 @exige_perfil(*PERFIS)
 def pagina_titulo(request, pk):
-    pagina = _pagina(pk)
+    pagina = _pagina(pk, montada=True)
     try:
         servicos.usar_titulo(pagina, request.POST.get("titulo", ""))
         messages.success(request, "Título trocado no rascunho.")

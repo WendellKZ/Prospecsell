@@ -11,13 +11,19 @@ from django.core.validators import URLValidator
 
 # Controles do editor: linha (uma linha), area (parágrafos), itens (um por linha),
 # pares (um por linha, "esquerda | direita"), imagem (da biblioteca da conta),
-# escolha (uma das opções, que vêm no sexto item do campo) e endereco (https://).
+# escolha (uma das opções, que vêm no sexto item do campo), endereco (https://) e
+# numero (inteiro; o sexto item traz mínimo, máximo, padrão e a escolha que o liga).
 
 # Os ajustes de uma imagem depois de enviada. Nada disso mexe no arquivo: é só o jeito
 # de mostrar, e pode ser trocado a qualquer hora. A primeira opção é a que vale por padrão.
-LARGURAS = [("media", "Média"), ("pequena", "Pequena"), ("pagina", "Largura do conteúdo"), ("tela", "De ponta a ponta da tela")]
+LARGURAS = [("media", "Média"), ("pequena", "Pequena"), ("pagina", "Largura do conteúdo"), ("tela", "De ponta a ponta da tela"), ("livre", "Personalizado")]
 TAMANHOS = [("media", "Média"), ("pequena", "Pequena"), ("grande", "Grande")]
-ALINHAMENTOS = [("centro", "No centro"), ("esquerda", "À esquerda"), ("direita", "À direita")]
+ALINHAMENTOS = [("centro", "No centro"), ("esquerda", "À esquerda"), ("direita", "À direita"), ("livre", "Personalizado")]
+# "Personalizado" é o que o mouse grava ao puxar um canto ou arrastar a imagem na prévia:
+# a largura em % do conteúdo e a posição de 0 (encostada à esquerda) a 100 (à direita).
+LIVRE = "livre"
+_LARGURA_LIVRE = ("largura_livre", "Largura (% do conteúdo)", "numero", "", 0, [10, 100, 50, "largura"])
+_POSICAO_LIVRE = ("posicao_livre", "Posição (0 esquerda, 100 direita)", "numero", "", 0, [0, 100, 50, "alinhamento"])
 FORMATOS = [
     ("original", "Como a imagem é"), ("1-1", "Quadrada"), ("4-3", "Paisagem 4:3"),
     ("16-9", "Larga 16:9"), ("3-1", "Faixa 3:1"), ("3-4", "Retrato 3:4"),
@@ -83,7 +89,9 @@ TIPOS = {
             ("src", "Imagem", "imagem", "", 500),
             ("alt", "Descrição da imagem", "linha", "Lida por quem não vê a imagem e pelo Google", 160),
             ("largura", "Tamanho", "escolha", "", 0, LARGURAS),
+            _LARGURA_LIVRE,
             ("alinhamento", "Posição", "escolha", "", 0, ALINHAMENTOS),
+            _POSICAO_LIVRE,
             _FORMATO,
             _FOCO,
             ("cantos", "Cantos", "escolha", "", 0, CANTOS),
@@ -151,6 +159,15 @@ _CAMPOS_DE_TEXTO = {
 }
 
 
+def _numero(bruto, limites):
+    """Inteiro dentro dos limites; o que não for número vira o padrão."""
+    minimo, maximo, padrao = limites[:3]
+    try:
+        return max(minimo, min(maximo, int(round(float(str(bruto).replace(",", "."))))))
+    except (TypeError, ValueError, OverflowError):
+        return padrao
+
+
 def definicoes():
     """As definições no formato que o editor lê."""
     return {
@@ -203,6 +220,9 @@ def limpar(blocos):
                 # Valor que não está entre as opções (ou bloco antigo, sem o campo) vira o padrão.
                 validos = [valor for valor, _rotulo in opcoes[0]]
                 valor = bruto if bruto in validos else validos[0]
+            elif controle == "numero":
+                limpo[chave] = _numero(bruto, opcoes[0])
+                continue
             elif controle == "endereco":
                 valor = str(bruto or "").strip()[:maximo]
                 if valor:
@@ -255,6 +275,8 @@ def preparar(blocos):
         for chave, _nome, controle, _dica, _maximo, *opcoes in TIPOS.get(tipo, {"campos": []})["campos"]:
             if controle == "escolha" and pronto.get(chave) not in [valor for valor, _rotulo in opcoes[0]]:
                 pronto[chave] = opcoes[0][0][0]
+            elif controle == "numero":
+                pronto[chave] = _numero(pronto.get(chave), opcoes[0])
         if tipo == "imagem":
             pronto["destino"] = {"formulario": "#formulario", "endereco": pronto.get("link") or ""}.get(pronto["acao"], "")
         if tipo == "midia":
@@ -305,6 +327,12 @@ def essencia(blocos):
             if controle == "escolha":
                 validos = [valor for valor, _rotulo in opcoes[0]]
                 resumo[chave] = bloco.get(chave) if bloco.get(chave) in validos else validos[0]
+            elif controle == "numero":
+                # Só conta quando a escolha que o liga está em "Personalizado".
+                if bloco.get(opcoes[0][3]) == LIVRE:
+                    resumo[chave] = _numero(bloco.get(chave), opcoes[0])
+                else:
+                    resumo.pop(chave, None)
         resumidos.append(resumo)
     return resumidos
 

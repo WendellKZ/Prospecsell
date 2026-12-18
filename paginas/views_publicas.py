@@ -5,7 +5,9 @@ import re
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.csp import csp_override
 from django.views.decorators.http import require_GET, require_POST
 
@@ -13,8 +15,8 @@ from identidade.models import Conta
 from nucleo.contexto import usar_conta
 
 from . import cores as regras_de_cor
-from . import politica, servicos
-from .forms import EnvioForm
+from . import enviada, politica, servicos
+from .forms import EnvioForm, nova_ficha
 from .models import Imagem, Pagina
 from .views import _contexto_publico
 
@@ -82,6 +84,27 @@ def _rede(request):
     return (encaminhado.split(",")[0].strip() if encaminhado else "") or request.META.get("REMOTE_ADDR", "")
 
 
+def _do_recado(conta, pagina, envio=None):
+    return {
+        "pagina": pagina,
+        "conta": conta,
+        "formulario": pagina.formulario,
+        "envio": envio,
+        "cor": regras_de_cor.normalizar(pagina.cor)[1:],
+        "botao": regras_de_cor.normalizar(pagina.cor_botao)[1:],
+    }
+
+
+def _enviada(request, conta, pagina, enviado, origem):
+    """A página enviada pronta. Depois do envio, mostra o recado do formulário numa tela nossa."""
+    if enviado:
+        return render(request, "paginas/publico/recado.html", _do_recado(conta, pagina))
+    ocultos = {"csrfmiddlewaretoken": get_token(request), "ficha": nova_ficha(), **origem}
+    destino = reverse("paginas_publico:enviar", args=[conta.identificador, pagina.endereco])
+    html = enviada.montar(pagina.html_publicado, destino=destino, ocultos=ocultos)
+    return politica.aplicar(HttpResponse(html), politica.DA_ENVIADA)
+
+
 @require_GET
 @csp_override(politica.DA_PAGINA)
 def pagina(request, conta, endereco):
@@ -92,6 +115,8 @@ def pagina(request, conta, endereco):
         if not enviado and not ROBOS.search(request.META.get("HTTP_USER_AGENT", "")) and not _da_equipe(request, conta):
             servicos.registrar_visita(pagina)
         origem = {campo: request.GET.get(campo, "")[:80] for campo in UTM}
+        if pagina.enviada:
+            return _enviada(request, conta, pagina, enviado, origem)
         contexto = _contexto_publico(pagina, pagina.publicados, exemplo=False, origem=origem)
         contexto["enviado"] = enviado
         return render(request, "paginas/publico/pagina.html", contexto)
@@ -119,7 +144,10 @@ def enviar(request, conta, endereco):
                     pagina=pagina,
                     origem=envio.origem(),
                 )
-                return redirect(pagina.caminho_publico() + "?ok=1#formulario")
+                return redirect(pagina.caminho_publico() + ("?ok=1" if pagina.enviada else "?ok=1#formulario"))
+        if pagina.enviada:
+            # A página é de fora: os erros aparecem numa tela nossa, com o caminho de volta.
+            return render(request, "paginas/publico/recado.html", _do_recado(conta, pagina, envio=envio), status=400)
         contexto = _contexto_publico(pagina, pagina.publicados, envio=envio, exemplo=False)
         contexto["com_erro"] = True
         return render(request, "paginas/publico/pagina.html", contexto, status=400)

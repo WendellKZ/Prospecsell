@@ -1,12 +1,12 @@
 {% extends "app.html" %}
 {% block titulo %}{{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
 {% block cabeca %}{{ pagina.nome }}{% endblock %}
-{% block sub %}<p>{% include "paginas/_situacao.html" %} · {{ pagina.get_objetivo_display }}</p>{% endblock %}
+{% block sub %}<p>{% include "paginas/_situacao.html" %} · {% if pagina.enviada %}Enviada pronta{% else %}{{ pagina.get_objetivo_display }}{% endif %}</p>{% endblock %}
 {% block acoes %}
   <a class="ps-botao secundario" href="{% url 'paginas:paginas' %}">Voltar às páginas</a>
   <a class="ps-botao secundario" href="{% url 'paginas:pagina_previa' pagina.pk %}" target="_blank" rel="noopener">Ver o rascunho</a>
-  <a class="ps-botao secundario" href="{% url 'paginas:pagina_refazer' pagina.pk %}">Refazer com o assistente</a>
-  <a class="ps-botao secundario" href="{% url 'paginas:pagina_editar' pagina.pk %}">Editar</a>
+  {% if not pagina.enviada %}<a class="ps-botao secundario" href="{% url 'paginas:pagina_refazer' pagina.pk %}">Refazer com o assistente</a>{% endif %}
+  <a class="ps-botao secundario" href="{% url 'paginas:pagina_editar' pagina.pk %}">{% if pagina.enviada %}Editar ou trocar o arquivo{% else %}Editar{% endif %}</a>
   {% if not pagina.no_ar or pagina.tem_mudancas %}
   <form method="post" action="{% url 'paginas:pagina_acao' pagina.pk %}">{% csrf_token %}<input type="hidden" name="acao" value="publicar">
     <button class="ps-botao" type="submit">{% if pagina.no_ar %}Publicar as mudanças{% else %}Publicar{% endif %}</button>
@@ -24,6 +24,7 @@
 <div class="ps-colunas iguais">
   <div class="ps-pilha">
     {% include "paginas/_conselhos.html" %}
+    {% if pagina.enviada %}{% include "paginas/_arquivo_avisos.html" %}{% endif %}
 
     {% if ideias %}
     <section class="ps-cartao lilas" aria-labelledby="ideias-titulo">
@@ -58,7 +59,7 @@
       {% endif %}
       <dl class="ps-dados">
         <div><dt>Formulário</dt><dd>{% if pagina.formulario %}<a class="ps-link" href="{% url 'paginas:formulario' pagina.formulario.pk %}">{{ pagina.formulario.nome }}</a>{% else %}Nenhum{% endif %}</dd></div>
-        <div><dt>Cores</dt><dd>{{ pagina.cor }} · botão {{ pagina.cor_botao }}</dd></div>
+        {% if not pagina.enviada %}<div><dt>Cores</dt><dd>{{ pagina.cor }} · botão {{ pagina.cor_botao }}</dd></div>{% endif %}
         <div><dt>Publicada em</dt><dd>{{ pagina.publicada_em|date:"d/m/Y"|default:"—" }}</dd></div>
         <div><dt>Criada por</dt><dd>{{ pagina.criado_por.nome|default:"—" }}</dd></div>
       </dl>

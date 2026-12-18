@@ -5,13 +5,14 @@ from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.db.models import F, Sum
 from django.utils import timezone
+from django.utils.text import slugify
 
 from identidade.servicos import RegraQuebrada
 from marketing import servicos as marketing
 from marketing.models import Contato, EventoDoContato, Fluxo
 from nucleo.models import Registro, registrar
 
-from . import assistente, conselheiro, cores, imagens
+from . import assistente, conselheiro, cores, enviada, imagens
 from . import blocos as regras
 from .models import Formulario, NumerosDoDia, Pagina, Resposta
 
@@ -66,6 +67,46 @@ def criar_com_assistente(nome, respostas, por, conta, formulario=None, cor=None,
         criado_por=por,
     )
     registrar(conta, por, Registro.Acao.MARKETING, f"Criou a página {pagina.nome} com o assistente")
+    return pagina
+
+
+# --- página enviada pronta ---------------------------------------------------------------
+
+
+@transaction.atomic
+def criar_enviada(nome, arquivo, por, conta, formulario=None):
+    """Cria o rascunho a partir de um .html ou .zip. Página com formulário e sem um escolhido ganha o seu."""
+    lida = enviada.receber(arquivo, por)
+    notas = lida["notas"]
+    if formulario is None and notas["formularios"]:
+        formulario = Formulario.objects.create(**enviada.formulario_sugerido(nome, notas))
+    pagina = Pagina.objects.create(
+        nome=nome,
+        endereco=endereco_livre(slugify(nome)),
+        objetivo=Pagina.Objetivo.MATERIAL,
+        modo=Pagina.Modo.ARQUIVO,
+        html=lida["html"],
+        arquivo_nome=(arquivo.name or "")[:160],
+        arquivo_notas=notas,
+        titulo_busca=notas["titulo"][:70],
+        descricao_busca=notas["descricao"][:160],
+        formulario=formulario,
+        criado_por=por,
+    )
+    registrar(conta, por, Registro.Acao.MARKETING, f"Enviou a página pronta {pagina.nome}")
+    return pagina
+
+
+@transaction.atomic
+def trocar_arquivo(pagina, arquivo, por):
+    """Troca o rascunho pelo arquivo novo. O que está no ar só muda ao publicar."""
+    lida = enviada.receber(arquivo, por)
+    pagina.html = lida["html"]
+    pagina.arquivo_nome = (arquivo.name or "")[:160]
+    pagina.arquivo_notas = {**lida["notas"], **({"no_ar": pagina.arquivo_notas["no_ar"]} if (pagina.arquivo_notas or {}).get("no_ar") else {})}
+    pagina.titulo_busca = lida["notas"]["titulo"][:70]
+    pagina.descricao_busca = lida["notas"]["descricao"][:160]
+    pagina.save()
     return pagina
 
 
@@ -224,6 +265,13 @@ def tem_fluxo_da_etiqueta(formulario):
 
 def analise(pagina, blocos=None):
     """A nota e os conselhos da página, já com os números da conta."""
+    if pagina.enviada:
+        return conselheiro.analisar_enviada(
+            pagina,
+            numeros=numeros(pagina),
+            media_da_conta=media_da_conta(exceto=pagina),
+            peso_das_imagens=imagens.peso_do_html(pagina.html),
+        )
     return conselheiro.analisar(
         pagina,
         blocos=blocos,
@@ -245,6 +293,11 @@ def publicar(pagina, por):
         raise RegraQuebrada("A página ainda não pode ir ao ar: " + "; ".join(i["titulo"].lower() for i in impede) + ".")
     primeira = pagina.publicada_em is None
     pagina.publicados = pagina.blocos
+    pagina.html_publicado = pagina.html
+    if pagina.enviada:
+        # Guarda junto o que a leitura achou na versão que vai ao ar, para o "descartar" voltar inteiro.
+        notas = {k: v for k, v in (pagina.arquivo_notas or {}).items() if k != "no_ar"}
+        pagina.arquivo_notas = {**notas, "no_ar": {**notas, "arquivo": pagina.arquivo_nome}}
     pagina.situacao = Pagina.Situacao.PUBLICADA
     pagina.publicada_em = pagina.publicada_em or timezone.now()
     pagina.save()
@@ -262,6 +315,15 @@ def pausar(pagina, por):
 
 def descartar_mudancas(pagina):
     """Volta o rascunho ao que está no ar."""
+    if pagina.enviada:
+        if pagina.html_publicado:
+            pagina.html = pagina.html_publicado
+            no_ar = (pagina.arquivo_notas or {}).get("no_ar")
+            if no_ar:
+                pagina.arquivo_nome = no_ar.get("arquivo", pagina.arquivo_nome)
+                pagina.arquivo_notas = {**{k: v for k, v in no_ar.items() if k != "arquivo"}, "no_ar": no_ar}
+            pagina.save()
+        return
     if pagina.publicados:
         pagina.blocos = pagina.publicados
         pagina.save()
@@ -283,6 +345,10 @@ def duplicar(pagina, por):
         descricao_busca=pagina.descricao_busca,
         formulario=pagina.formulario,
         blocos=pagina.blocos,
+        modo=pagina.modo,
+        html=pagina.html,
+        arquivo_nome=pagina.arquivo_nome,
+        arquivo_notas=pagina.arquivo_notas,
         criado_por=por,
     )
     return copia

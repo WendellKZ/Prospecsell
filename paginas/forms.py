@@ -140,6 +140,66 @@ class PaginaForm(_ComCores, Estilo, forms.ModelForm):
         return super().save(commit)
 
 
+class EnviadaForm(Estilo, forms.Form):
+    """Página pronta, enviada em arquivo (ver paginas/enviada.py)."""
+
+    nome = forms.CharField(label="Nome da página", max_length=80, help_text="Só a equipe vê.")
+    arquivo = forms.FileField(
+        label="Arquivo da página",
+        help_text="Um .html, ou um .zip com o .html, o estilo e as imagens (JPG, PNG ou WebP). Até 15 MB.",
+        widget=forms.ClearableFileInput(attrs={"accept": ".html,.htm,.zip,text/html,application/zip"}),
+    )
+    formulario = forms.ModelChoiceField(
+        label="Formulário que recebe os envios",
+        queryset=None,
+        required=False,
+        empty_label="Criar um com os campos da página",
+        help_text="Só vale se a página tiver formulário. Quem preencher vira contato no Marketing.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["formulario"].queryset = Formulario.objects.all()
+
+
+class EnviadaEdicaoForm(Estilo, forms.ModelForm):
+    """Os ajustes de uma página enviada pronta e, se a pessoa quiser, o arquivo novo."""
+
+    formulario = forms.ModelChoiceField(label="Formulário que recebe os envios", queryset=None, required=False, empty_label="Nenhum")
+    arquivo = forms.FileField(
+        label="Trocar o arquivo (opcional)",
+        required=False,
+        help_text="Um .html ou .zip novo. Troca só o rascunho: o que está no ar muda quando você publicar.",
+        widget=forms.FileInput(attrs={"accept": ".html,.htm,.zip,text/html,application/zip"}),
+    )
+    endereco = forms.RegexField(
+        label="Endereço",
+        max_length=60,
+        regex=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        error_messages={"invalid": "Use letras minúsculas, números e hífen (ex.: guia-de-frota)."},
+        help_text="O fim do link da página. Letras minúsculas, números e hífen.",
+    )
+
+    class Meta:
+        model = Pagina
+        fields = ["nome", "endereco"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["formulario"].queryset = Formulario.objects.all()
+        self.fields["formulario"].initial = self.instance.formulario_id
+
+    def clean_endereco(self):
+        endereco = self.cleaned_data["endereco"]
+        if Pagina.objects.filter(endereco=endereco).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("Já existe uma página com este endereço nesta conta.")
+        return endereco
+
+    def save(self, commit=True):
+        self.instance.formulario = self.cleaned_data["formulario"]
+        return super().save(commit)
+
+
 class FormularioForm(Estilo, forms.ModelForm):
     campos = forms.MultipleChoiceField(
         label="Além do e-mail, pedir",
