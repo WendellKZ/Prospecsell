@@ -1,8 +1,11 @@
+import os
 import secrets
 import string
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -37,9 +40,10 @@ def _senha_nova():
 
 class Command(BaseCommand):
     help = (
-        "Cria dados de demonstração para o desenvolvimento: um administrador geral, "
-        "um usuário da plataforma e duas contas com pessoas. Só roda com PS_DEBUG=1. "
-        f"Os acessos ficam em {NOME_DO_ARQUIVO}."
+        "Cria dados de demonstração: um administrador geral, um usuário da plataforma e duas "
+        f"contas com pessoas. No desenvolvimento (PS_DEBUG=1) os acessos ficam em {NOME_DO_ARQUIVO}. "
+        "Num ambiente de demonstração publicado (PS_DEMONSTRACAO=1) a senha vem de PS_DEMO_SENHA "
+        "e não é mostrada nem gravada em arquivo."
     )
 
     def add_arguments(self, parser):
@@ -55,11 +59,29 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **opcoes):
-        if not settings.DEBUG:
-            raise CommandError("O semear só roda em desenvolvimento (PS_DEBUG=1).")
+        publicado = not settings.DEBUG
+        if publicado and not settings.PS_DEMONSTRACAO:
+            raise CommandError(
+                "O semear só roda em desenvolvimento (PS_DEBUG=1) ou num ambiente de "
+                "demonstração (PS_DEMONSTRACAO=1)."
+            )
 
-        # A senha se mantém de uma execução para a outra: vem do arquivo de acessos.
-        senha = opcoes["senha"] or ("" if opcoes["nova_senha"] else _senha_guardada()) or _senha_nova()
+        if publicado:
+            # Na internet, a senha é escolhida por quem publica, no painel da hospedagem.
+            senha = opcoes["senha"] or os.environ.get("PS_DEMO_SENHA", "")
+            if not senha:
+                raise CommandError(
+                    "Defina PS_DEMO_SENHA no painel da hospedagem: é a senha dos acessos de demonstração."
+                )
+            try:
+                validate_password(senha)
+            except ValidationError as erro:
+                raise CommandError("PS_DEMO_SENHA é fraca: " + " ".join(erro.messages)) from erro
+        else:
+            # A senha se mantém de uma execução para a outra: vem do arquivo de acessos.
+            senha = (
+                opcoes["senha"] or ("" if opcoes["nova_senha"] else _senha_guardada()) or _senha_nova()
+            )
 
         def pessoa(email, nome, **extras):
             usuario, _ = Usuario.objects.get_or_create(email=email, defaults={"nome": nome})
@@ -150,6 +172,14 @@ class Command(BaseCommand):
             "",
             "Para trocar a senha de todos: python manage.py semear --nova-senha",
         ]
+        if publicado:
+            # Nada de senha em arquivo nem no registro da hospedagem.
+            self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos."))
+            for linha in linhas[5:12]:
+                self.stdout.write("  " + linha)
+            self.stdout.write("  A senha de todos é a de PS_DEMO_SENHA.")
+            return
+
         arquivo_de_acessos().write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
         self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos."))

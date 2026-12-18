@@ -6,6 +6,7 @@ Tudo o que muda de um ambiente para o outro vem do arquivo .env (ver ambiente.ex
 import os
 import sys
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
@@ -56,11 +57,27 @@ if not SECRET_KEY:
 # tokens de outros serviços: ver nucleo/cofre.py.
 PS_CHAVE_INSEGURA = SECRET_KEY == "chave-insegura-so-para-desenvolvimento"
 
+EM_TESTE = "test" in sys.argv[1:2]
+
 ALLOWED_HOSTS = _lista("PS_HOSTS") or (["localhost", "127.0.0.1", "[::1]"] if DEBUG else [])
 CSRF_TRUSTED_ORIGINS = _lista("PS_ORIGENS_CONFIAVEIS")
 
 # Endereço público, usado nos links dos e-mails (convite, senha).
 PS_URL_BASE = _env("PS_URL_BASE").rstrip("/")
+
+# Hospedagem que informa o próprio endereço (o Render faz isso): o endereço entra sozinho
+# nos domínios aceitos, sem precisar repetir no painel dela.
+_endereco_da_hospedagem = _env("RENDER_EXTERNAL_HOSTNAME")
+if _endereco_da_hospedagem:
+    if _endereco_da_hospedagem not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_endereco_da_hospedagem)
+    if f"https://{_endereco_da_hospedagem}" not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_endereco_da_hospedagem}")
+    PS_URL_BASE = PS_URL_BASE or f"https://{_endereco_da_hospedagem}"
+
+# Ambiente de demonstração publicado: libera o "semear" fora do desenvolvimento, com a
+# senha vinda de PS_DEMO_SENHA. Nunca ligue onde houver dados de clientes.
+PS_DEMONSTRACAO = _ligado("PS_DEMONSTRACAO")
 # Endereço da API da Speedio. Só mude se a Speedio mudar o dela.
 PS_SPEEDIO_URL = _env("PS_SPEEDIO_URL") or "https://api.speedio.com.br/api"
 
@@ -82,6 +99,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Fora do desenvolvimento, o WhiteNoise entra aqui (ver "Arquivos estáticos", abaixo).
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -112,8 +130,35 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "prospecsell.wsgi.application"
 
-# Banco: Postgres quando PS_DB_NOME está no .env; senão, SQLite (desenvolvimento).
-if _env("PS_DB_NOME"):
+
+
+def _banco_da_url(url):
+    """Lê postgres://usuario:senha@host:porta/nome?opcao=valor, como as hospedagens entregam."""
+    partes = urlsplit(url)
+    if partes.scheme not in {"postgres", "postgresql"}:
+        raise ImproperlyConfigured("DATABASE_URL precisa começar com postgres:// ou postgresql://.")
+    banco = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(partes.path.lstrip("/")),
+        "USER": unquote(partes.username or ""),
+        "PASSWORD": unquote(partes.password or ""),
+        "HOST": partes.hostname or "",
+        "PORT": str(partes.port or ""),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+    }
+    opcoes = dict(parse_qsl(partes.query))
+    if opcoes:
+        banco["OPTIONS"] = opcoes
+    return banco
+
+
+# Banco: a URL da hospedagem (PS_DATABASE_URL ou DATABASE_URL) vem primeiro; depois, o
+# Postgres descrito campo a campo (PS_DB_NOME); sem nenhum, SQLite (desenvolvimento).
+_url_do_banco = _env("PS_DATABASE_URL") or _env("DATABASE_URL")
+if _url_do_banco:
+    DATABASES = {"default": _banco_da_url(_url_do_banco)}
+elif _env("PS_DB_NOME"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -155,9 +200,18 @@ TIME_ZONE = "America/Sao_Paulo"
 USE_I18N = True
 USE_TZ = True
 
+# Arquivos estáticos. No desenvolvimento, o runserver entrega. Fora dele, o WhiteNoise
+# entrega o que o "collectstatic" juntou, comprimido e com o nome marcado pelo conteúdo
+# (o navegador guarda por muito tempo e troca sozinho quando o arquivo muda).
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+if not DEBUG and not EM_TESTE:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
 
 # Sessão e cookies
 SESSION_COOKIE_HTTPONLY = True
@@ -218,7 +272,7 @@ PS_ENTRAR_PAUSA_SEGUNDOS = 15 * 60
 PS_CONVITE_DIAS = 7
 
 # Nos testes, um hash rápido de senha (o padrão é lento de propósito).
-if "test" in sys.argv[1:2]:
+if EM_TESTE:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 LOGGING = {

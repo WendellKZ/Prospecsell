@@ -225,15 +225,53 @@ responder "não existe"), o Entrar, os convites, os perfis e o painel da platafo
 - **Agenda em grade de horários** e ligação com calendário externo (Google, Outlook): a agenda hoje é
   uma lista por dia e por semana.
 - **Escolha de empresa por busca** no formulário do negócio: hoje é uma lista; vira busca quando a base crescer.
-- **Publicação** (hospedagem, domínio, arquivos estáticos em produção) e **planos e preços**: os nomes
-  dos planos são provisórios.
+- **Hospedagem definitiva e domínio** (hoje há a receita de teste no Render) e **planos e preços**: os
+  nomes dos planos são provisórios.
 
-## Produção (resumo)
+## Publicar na internet
 
-No `.env`: `PS_DEBUG=0`, `PS_SECRET_KEY`, `PS_HOSTS`, `PS_ORIGENS_CONFIAVEIS`, `PS_URL_BASE`, os dados do
-Postgres (`pip install -r requirements-producao.txt`) e do servidor de e-mail. Confira com
-`python manage.py check --deploy`. Para criar o primeiro usuário da plataforma:
-`python manage.py createsuperuser`.
+### Teste no Render (gratuito)
+
+O arquivo `render.yaml` descreve tudo: um serviço web e um Postgres, os dois no plano gratuito.
+
+1. Suba o projeto para o GitHub (`git push`).
+2. Em render.com, entre com a conta do GitHub dona do repositório.
+3. **New > Blueprint**, escolha o repositório e confirme.
+4. O Render pede um valor para `PS_DEMO_SENHA`: é a senha dos acessos de demonstração. Escolha uma
+   com 10 caracteres ou mais, que não seja só números. Ela fica só no painel do Render.
+5. Espere a publicação terminar e abra o endereço `https://...onrender.com` que o Render mostra.
+
+Entre com `admin@prospecsell.local` (abre a plataforma e as duas contas de demonstração) ou com os
+outros acessos listados no fim do registro da publicação. A cada `git push` na `main`, o Render
+publica a versão nova sozinho: roda o `publicar.sh` (dependências, arquivos estáticos, migrações e
+dados de demonstração) e reinicia o serviço.
+
+O que o plano gratuito não faz (conferido em 18/12/2026):
+
+- O serviço dorme depois de 15 minutos sem visita; a primeira página depois disso leva cerca de 1 minuto.
+- O banco gratuito expira 30 dias depois de criado. Para manter, passe o banco a um plano pago.
+- Não há servidor de e-mail: convites, senhas e e-mails de marketing saem no registro (Logs) do serviço.
+- A `rotina` não fica agendada. Os envios e os fluxos andam quando alguém usa as telas.
+- É um ambiente de demonstração, aberto na internet: não ponha dados de clientes nem ligue a Speedio de
+  verdade nele. Antes de usar com dados reais, tire `PS_DEMONSTRACAO` e `PS_DEMO_SENHA` do `render.yaml`.
+
+### Produção (resumo)
+
+Variáveis de ambiente (ou `.env`): `PS_DEBUG=0`, `PS_SECRET_KEY`, `PS_HOSTS`, `PS_ORIGENS_CONFIAVEIS`,
+`PS_URL_BASE`, o banco (`PS_DATABASE_URL`, ou os campos `PS_DB_*`) e o servidor de e-mail. Atrás de um
+proxy que recebe o HTTPS, `PS_ATRAS_DE_PROXY=1`.
+
+```
+pip install -r requirements-producao.txt
+python manage.py collectstatic --noinput
+python manage.py migrate
+python manage.py check --deploy
+gunicorn prospecsell.wsgi:application
+```
+
+Os arquivos estáticos são entregues pelo próprio sistema (WhiteNoise), comprimidos e com o nome marcado
+pelo conteúdo. Para criar o primeiro usuário da plataforma: `python manage.py createsuperuser`. Agende
+`python manage.py rotina` a cada poucos minutos.
 
 ## Origem e licenças
 

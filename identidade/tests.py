@@ -1,9 +1,11 @@
+import io
 import json
 import os
 import re
 import tempfile
 from pathlib import Path
 from datetime import timedelta
+from unittest import mock
 
 from django.core import mail
 from django.core.cache import cache
@@ -460,6 +462,31 @@ class SemearTests(TestCase):
     def test_nao_roda_fora_do_desenvolvimento(self):
         with self.assertRaises(CommandError):
             call_command("semear")
+        self.assertFalse(Usuario.objects.exists())
+
+    def _publicado(self, pasta, saida, **ambiente):
+        ambiente.setdefault("PS_DEMO_SENHA", "")
+        with (
+            override_settings(DEBUG=False, PS_DEMONSTRACAO=True, BASE_DIR=pasta),
+            mock.patch.dict(os.environ, ambiente),
+        ):
+            call_command("semear", verbosity=0, stdout=saida)
+
+    def test_demonstracao_publicada_usa_a_senha_do_ambiente_sem_mostrar(self):
+        saida = io.StringIO()
+        with tempfile.TemporaryDirectory() as pasta:
+            self._publicado(pasta, saida, PS_DEMO_SENHA="girassol-coral-4821")
+            self.assertFalse((Path(pasta) / "acessos-demo.txt").exists())
+        self.assertNotIn("girassol-coral-4821", saida.getvalue())
+        self.assertIn("ana@aurora.local", saida.getvalue())
+        self.assertTrue(Usuario.objects.get(email="ana@aurora.local").check_password("girassol-coral-4821"))
+
+    def test_demonstracao_publicada_pede_senha_e_recusa_a_fraca(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            with self.assertRaisesMessage(CommandError, "PS_DEMO_SENHA"):
+                self._publicado(pasta, io.StringIO())
+            with self.assertRaisesMessage(CommandError, "fraca"):
+                self._publicado(pasta, io.StringIO(), PS_DEMO_SENHA="12345678")
         self.assertFalse(Usuario.objects.exists())
 
     def test_admin_geral_abre_a_plataforma_e_as_duas_contas(self):

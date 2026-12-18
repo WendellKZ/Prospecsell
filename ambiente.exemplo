@@ -12,8 +12,17 @@ PS_SECRET_KEY=
 PS_HOSTS=
 PS_ORIGENS_CONFIAVEIS=
 PS_URL_BASE=http://127.0.0.1:8000
+# 1 quando a hospedagem recebe o HTTPS e repassa ao sistema (Render e parecidas).
+PS_ATRAS_DE_PROXY=0
+
+# Ambiente de demonstração na internet: 1 libera o "semear" com a senha de PS_DEMO_SENHA.
+# Nunca ligue onde houver dados de clientes.
+PS_DEMONSTRACAO=0
+PS_DEMO_SENHA=
 
 # Banco. Vazio usa SQLite (db.sqlite3). Preencha para usar Postgres.
+# Hospedagem que entrega uma URL pronta: use PS_DATABASE_URL (ou DATABASE_URL), que vale primeiro.
+PS_DATABASE_URL=
 PS_DB_NOME=
 PS_DB_USUARIO=
 PS_DB_SENHA=

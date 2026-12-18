@@ -1,0 +1,42 @@
+# Receita de publicação no Render (render.com): um serviço web e um Postgres, os dois no
+# plano gratuito, para testar. No Render: New > Blueprint > escolher este repositório.
+# A cada "git push" na main, o Render publica a versão nova sozinho.
+#
+# Limites do plano gratuito, conferidos em 18/12/2026: o serviço dorme depois de 15 minutos
+# sem visita (a primeira página depois disso leva cerca de 1 minuto) e o banco gratuito
+# expira 30 dias depois de criado. Para uso de verdade, troque os dois "plan".
+
+databases:
+  - name: prospecsell-banco
+    plan: free
+    region: virginia
+    databaseName: prospecsell
+    user: prospecsell
+
+services:
+  - type: web
+    name: prospecsell
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: bash publicar.sh
+    startCommand: gunicorn prospecsell.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --access-logfile -
+    envVars:
+      - key: PS_DEBUG
+        value: "0"
+      - key: PS_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: prospecsell-banco
+          property: connectionString
+      # O Render recebe o HTTPS e repassa ao sistema.
+      - key: PS_ATRAS_DE_PROXY
+        value: "1"
+      # Ambiente de demonstração: cria os acessos e os dados inventados a cada publicação.
+      # Tire estas duas linhas (e a de baixo) antes de pôr dados de clientes.
+      - key: PS_DEMONSTRACAO
+        value: "1"
+      # A senha dos acessos de demonstração. O Render pergunta ao criar; não fica no Git.
+      - key: PS_DEMO_SENHA
+        sync: false

@@ -1,2 +1,6 @@
 -r requirements.txt
+# Banco de produção.
 psycopg[binary]>=3.2
+# Servidor da aplicação e entrega dos arquivos estáticos.
+gunicorn>=23
+whitenoise>=6.8
