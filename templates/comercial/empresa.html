@@ -118,12 +118,34 @@
         <div><dt>CNPJ</dt><dd>{{ empresa.cnpj|cnpj|default:"—" }}</dd></div>
         <div><dt>Porte</dt><dd>{{ empresa.get_porte_display|default:"—" }}</dd></div>
         <div><dt>Setor</dt><dd>{{ empresa.setor|default:"—" }}</dd></div>
+        {% if empresa.funcionarios %}<div><dt>Funcionários</dt><dd>{{ empresa.get_funcionarios_display }}</dd></div>{% endif %}
         <div><dt>Telefone</dt><dd>{{ empresa.telefone|default:"—" }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ empresa.email|default:"—" }}</dd></div>
         <div><dt>Site</dt><dd>{{ empresa.site|default:"—" }}</dd></div>
+        <div><dt>Endereço</dt><dd>{{ empresa.endereco|default:"—" }}</dd></div>
         <div><dt>Responsável</dt><dd>{{ empresa.responsavel.nome|default:"Sem responsável" }}</dd></div>
         <div><dt>Cadastrada em</dt><dd>{{ empresa.criada_em|date:"d/m/Y" }}</dd></div>
       </dl>
     </section>
+
+    {% if empresa.cnpj and busca_ligada or receita %}
+    <section class="ps-cartao" aria-labelledby="receita-titulo">
+      <div class="ps-cartao-cabeca">
+        <h2 id="receita-titulo">Na Receita</h2>
+        {% if empresa.cnpj and busca_ligada %}
+        <form method="post" action="{% url 'comercial:empresa_receita' empresa.pk %}">
+          {% csrf_token %}<button class="ps-botao secundario pequeno" type="submit">{% if receita %}Atualizar{% else %}Buscar pelo CNPJ{% endif %}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if receita %}
+      {% include "comercial/_receita_resumo.html" with r=receita %}
+      <p class="ps-ajuda">Dados públicos do CNPJ, consultados em {{ empresa.receita_em|date:"d/m/Y" }}{% if receita.fonte %} pela {{ receita.fonte }}{% endif %}.</p>
+      {% else %}
+      <p class="ps-vazio">Os dados públicos deste CNPJ ainda não foram buscados.</p>
+      {% endif %}
+    </section>
+    {% endif %}
 
     {% speedio_da_empresa empresa %}
 

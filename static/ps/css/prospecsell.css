@@ -782,3 +782,23 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
   .ps-estudio-lado { border-left: 0; border-top: 2px solid var(--lilas); }
   .ps-estudio-painel { overflow: visible; }
 }
+
+/* Cadastro de empresa: o CNPJ primeiro, a busca na Receita e os campos por assunto. */
+.ps-cadastro { display: flex; flex-direction: column; gap: 20px; }
+.ps-cadastro > .ps-cartao h2 { display: flex; align-items: center; gap: 10px; }
+.ps-passo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--indigo); color: var(--branco); font-size: 15px; font-weight: 800; flex: 0 0 auto; }
+.ps-exigido { color: var(--alerta); font-weight: 800; }
+.ps-cnpj-linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.ps-cnpj-linha .ps-campo { flex: 1 1 260px; max-width: 360px; }
+.ps-cnpj-linha .ps-entrada { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+.ps-cnpj-estado { margin: 0; font-weight: 700; }
+.ps-cnpj-estado.erro { color: var(--alerta); }
+.ps-cnpj-estado[hidden], .ps-cnpj-avisos[hidden], .ps-cnpj-resumo[hidden] { display: none; }
+.ps-cnpj-avisos { margin: 0; padding: 12px 16px 12px 32px; border-radius: var(--raio-p); background: var(--alerta-fundo); color: var(--alerta); font-weight: 700; }
+.ps-cnpj-resumo { padding: 16px; border-radius: var(--raio-p); background: var(--branco); display: flex; flex-direction: column; gap: 12px; }
+.ps-cnpj-resumo h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.ps-socios { margin: 0; padding-left: 18px; }
+.ps-cnpj-resumo .ps-dados { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.ps-entrada.da-receita, .ps-selecao.da-receita { background: #fff8e1; border-color: var(--girassol); }
+.ps-cadastro .ps-form-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ps-cadastro .ps-form-pe .ps-ajuda { margin: 0; }

@@ -5,14 +5,15 @@ from django.db.models import Count, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from identidade.models import Vinculo
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 from nucleo.models import Registro, registrar
 
-from . import acesso, agenda, servicos
+from . import acesso, agenda, cadastro, receita, servicos
+from . import cnpj as regras_cnpj
 from .cnpj import limpar as limpar_cnpj
 from .forms import EmpresaForm, NegocioForm, PerderForm, PessoaForm
 from .models import Empresa, Etapa, Funil, MotivoDePerda, Negocio
@@ -442,27 +443,104 @@ def _empresa(request, pk):
     return get_object_or_404(acesso.empresas_visiveis(request).select_related("responsavel"), pk=pk)
 
 
-def _form_da_empresa(request, empresa, dados=None):
+def _form_da_empresa(request, empresa, dados=None, regras=None, **outros):
     return EmpresaForm(
         dados,
         instance=empresa,
         vendedores=acesso.vendedores(request.conta),
         escolhe_responsavel=acesso.gere(request),
+        regras=regras,
+        **outros,
     )
+
+
+def _buscar_no_formulario(request, empresa, regras):
+    """Sem JavaScript: o botão "Buscar dados" envia o formulário, e ele volta preenchido, sem validar."""
+    digitado = {campo: valor for campo, valor in request.POST.items() if campo not in ("csrfmiddlewaretoken", "acao")}
+    consulta = _consulta(request, digitado.get("cnpj", ""), empresa)
+    for campo, valor in (consulta.get("dados") or {}).items():
+        if valor and not (digitado.get(campo) or "").strip():
+            digitado[campo] = valor
+    return _form_da_empresa(request, empresa, None, regras, initial=digitado), consulta
+
+
+def _consulta(request, numero, empresa=None):
+    """A consulta do CNPJ para a tela: os dados, o resumo, os avisos, ou a frase do que deu errado."""
+    numero = regras_cnpj.limpar(numero)
+    if not regras_cnpj.valido(numero):
+        return {"erro": "CNPJ inválido. Confira os números.", "codigo": 400}
+    outra = Empresa.objects.filter(cnpj=numero).exclude(pk=getattr(empresa, "pk", None)).first()
+    if outra is not None:
+        visivel = acesso.empresas_visiveis(request).filter(pk=outra.pk).exists()
+        return {
+            "erro": "Já existe uma empresa com este CNPJ nesta conta.",
+            "codigo": 409,
+            "existe": {"nome": outra.nome, "url": reverse("comercial:empresa", args=[outra.pk])} if visivel else None,
+        }
+    if not cadastro.pode_consultar(request.user):
+        return {"erro": "Muitas consultas em pouco tempo. Espere alguns minutos ou preencha à mão.", "codigo": 429}
+    try:
+        lido = receita.consultar(numero)
+    except receita.NaoAchou:
+        return {"erro": "Não encontramos este CNPJ na Receita. Confira o número ou preencha à mão.", "codigo": 404}
+    except receita.ForaDoAr:
+        return {"erro": "A consulta à Receita está fora do ar agora. Preencha à mão ou tente de novo em instantes.", "codigo": 503}
+    return {"dados": receita.para_o_formulario(lido), "resumo": cadastro.resumo(lido), "avisos": receita.avisos(lido)}
+
+
+@require_GET
+@exige_perfil(*acesso.CADASTRO)
+def consulta_cnpj(request):
+    """A tela do cadastro pergunta por aqui os dados públicos de um CNPJ."""
+    if not cadastro.regras().consultar_receita:
+        return JsonResponse({"erro": "A busca pelo CNPJ está desligada nesta conta."}, status=404)
+    empresa = None
+    if request.GET.get("empresa", "").isdigit():
+        empresa = acesso.empresas_visiveis(request).filter(pk=request.GET["empresa"]).first()
+    consulta = _consulta(request, request.GET.get("cnpj", ""), empresa)
+    resposta = JsonResponse(consulta, status=consulta.pop("codigo", 200) if "erro" in consulta else 200)
+    resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+def _depois_de_salvar(request, empresa, regras, com_socios=False):
+    """Guarda os dados da Receita e, se pedido, os sócios. Nunca impede o cadastro."""
+    try:
+        lido = cadastro.com_a_receita(empresa, pode_buscar=regras.consultar_receita)
+        if lido is None and empresa.receita_em:
+            cadastro.sem_a_receita(empresa)
+        if lido and com_socios:
+            criadas = cadastro.socios_como_pessoas(empresa, lido)
+            if criadas:
+                messages.info(request, "1 sócio entrou como pessoa da empresa." if criadas == 1 else f"{criadas} sócios entraram como pessoas da empresa.")
+        return lido
+    except Exception:  # noqa: BLE001 - dado de fora nunca derruba o cadastro
+        import logging
+
+        logging.getLogger("prospecsell").exception("Falha ao guardar os dados da Receita na empresa %s", empresa.pk)
+        return None
 
 
 @exige_perfil(*acesso.CADASTRO)
 def empresa_nova(request):
-    form = _form_da_empresa(request, Empresa(), request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    regras = cadastro.regras()
+    consulta = None
+    if request.method == "POST" and request.POST.get("acao") == "buscar":
+        form, consulta = _buscar_no_formulario(request, Empresa(), regras)
+    else:
+        form = _form_da_empresa(request, Empresa(), request.POST or None, regras)
+    if request.method == "POST" and consulta is None and form.is_valid():
         empresa = form.save(commit=False)
         if request.vinculo.perfil == Vinculo.Perfil.VENDEDOR:
             empresa.responsavel = request.user  # entra na carteira de quem cadastra
         empresa.save()
         messages.success(request, "Empresa cadastrada.")
+        lido = _depois_de_salvar(request, empresa, regras, form.cleaned_data.get("socios"))
+        for aviso in receita.avisos(lido) if lido else []:
+            messages.warning(request, aviso)
         _consultar_speedio(request, empresa)
         return redirect("comercial:empresa", pk=empresa.pk)
-    return render(request, "comercial/empresa_form.html", {"form": form})
+    return render(request, "comercial/empresa_form.html", {"form": form, "regras": regras, "consulta": consulta})
 
 
 def _consultar_speedio(request, empresa):
@@ -507,6 +585,8 @@ def empresa(request, pk):
             "fechados": [n for n in negocios if n.situacao in (S.GANHO, S.PERDIDO)],
             "vende": acesso.vende(request),
             "gere": acesso.gere(request),
+            "receita": cadastro.da_empresa(empresa),
+            "busca_ligada": cadastro.regras().consultar_receita,
         },
     )
 
@@ -514,12 +594,44 @@ def empresa(request, pk):
 @exige_perfil(*acesso.CADASTRO)
 def empresa_editar(request, pk):
     empresa = _empresa(request, pk)
-    form = _form_da_empresa(request, empresa, request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        form.save()
+    regras = cadastro.regras()
+    cnpj_de_antes, consulta = empresa.cnpj, None
+    if request.method == "POST" and request.POST.get("acao") == "buscar":
+        form, consulta = _buscar_no_formulario(request, empresa, regras)
+    else:
+        form = _form_da_empresa(request, empresa, request.POST or None, regras)
+    if request.method == "POST" and consulta is None and form.is_valid():
+        empresa = form.save()
         messages.success(request, "Empresa salva.")
+        if empresa.cnpj != cnpj_de_antes:
+            _depois_de_salvar(request, empresa, regras)
         return redirect("comercial:empresa", pk=empresa.pk)
-    return render(request, "comercial/empresa_form.html", {"form": form, "empresa": empresa})
+    return render(request, "comercial/empresa_form.html", {"form": form, "empresa": empresa, "regras": regras, "consulta": consulta})
+
+
+@require_POST
+@exige_perfil(*acesso.CADASTRO)
+def empresa_receita(request, pk):
+    """Busca de novo os dados públicos do CNPJ e completa o que estiver vazio no cadastro."""
+    empresa = _empresa(request, pk)
+    if not empresa.cnpj:
+        messages.error(request, "A empresa não tem CNPJ. Edite o cadastro e informe o CNPJ.")
+    elif not cadastro.pode_consultar(request.user):
+        messages.error(request, "Muitas consultas em pouco tempo. Espere alguns minutos.")
+    else:
+        try:
+            lido = receita.consultar(empresa.cnpj)
+        except receita.NaoAchou:
+            messages.error(request, "Não encontramos este CNPJ na Receita.")
+        except receita.ForaDoAr:
+            messages.error(request, "A consulta à Receita está fora do ar agora. Tente de novo em instantes.")
+        else:
+            receita.aplicar(empresa, lido, completar=True)
+            empresa.save()
+            messages.success(request, "Dados da Receita atualizados. O que já estava preenchido no cadastro foi mantido.")
+            for aviso in receita.avisos(lido):
+                messages.warning(request, aviso)
+    return redirect("comercial:empresa", pk=empresa.pk)
 
 
 @require_POST

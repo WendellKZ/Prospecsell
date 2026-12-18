@@ -260,6 +260,12 @@ def ler(dados):
     }
 
 
+def _cep(valor):
+    """Os 8 números do CEP, ou vazio."""
+    numeros = "".join(c for c in valor or "" if c.isdigit())
+    return numeros if len(numeros) == 8 else ""
+
+
 def _completar(objeto, campos):
     """Preenche só o que está vazio. Devolve os nomes dos campos que mudaram."""
     mudou = []
@@ -344,6 +350,9 @@ def aplicar(lido, con, empresa=None, responsavel=None):
         "cidade": lido["cidade"],
         "uf": lido["uf"],
         "telefone": (lido["telefones"] or [""])[0][:40],
+        "email": (lido["emails"] or [""])[0][:254],
+        "bairro": lido["bairro"][:100],
+        "cep": _cep(lido["cep"]),
     }
     if not empresa.cnpj and cnpj and not Empresa.objects.filter(cnpj=cnpj).exclude(pk=empresa.pk).exists():
         campos["cnpj"] = cnpj

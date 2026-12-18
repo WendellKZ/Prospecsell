@@ -1,0 +1,30 @@
+{% extends "app.html" %}
+{% block titulo %}Cadastro de empresas · Prospecsell{% endblock %}
+{% block cabeca %}Cadastro de empresas{% endblock %}
+{% block sub %}<p>O que a equipe precisa preencher para cadastrar uma empresa à mão</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'identidade:configuracoes' %}">Voltar às configurações</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao" aria-labelledby="regras-titulo">
+    <h2 id="regras-titulo">Regras desta conta</h2>
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% include "_caixa.html" with campo=form.consultar_receita %}
+      {% include "_marcas.html" with campo=form.exigidos %}
+      <p class="ps-ajuda">{{ form.exigidos.help_text }}</p>
+      {% include "_caixa.html" with campo=form.contato_exigido %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar as regras</button></div>
+    </form>
+  </section>
+  <section class="ps-cartao lilas" aria-labelledby="como-titulo">
+    <h2 id="como-titulo">Como funciona</h2>
+    <ul class="ps-lista">
+      <li><strong>O CNPJ vem primeiro</strong><span>Quem cadastra digita o CNPJ e o sistema busca os dados públicos da Receita: razão social, endereço, atividade, porte, telefone, e-mail e sócios. A pessoa confere e completa.</span></li>
+      <li><strong>O que você marcar aqui é exigido</strong><span>Sem esses campos, o cadastro não é salvo. Empresa antiga sem algum deles pede o que falta na próxima vez em que for editada.</span></li>
+      <li><strong>Vale para o cadastro à mão</strong><span>Empresas que entram pela Speedio, por planilha ou por formulário de página não passam por estas regras.</span></li>
+      <li><strong>De onde vêm os dados</strong><span>De serviços gratuitos que publicam o cadastro da Receita Federal. Podem estar alguns dias atrás da Receita, e empresa aberta há pouco pode não aparecer.</span></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

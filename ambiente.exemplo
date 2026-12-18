@@ -36,3 +36,7 @@ PS_EMAIL_USUARIO=
 PS_EMAIL_SENHA=
 PS_EMAIL_TLS=1
 PS_EMAIL_REMETENTE=Prospecsell <nao-responda@exemplo.com.br>
+
+# Consulta pública de CNPJ no cadastro de empresa. Fontes, na ordem em que são tentadas.
+# Deixe como está; "PS_CNPJ_FONTES=" (vazio) desliga a busca na rede.
+# PS_CNPJ_FONTES=brasilapi,cnpjws

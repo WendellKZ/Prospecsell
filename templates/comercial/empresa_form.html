@@ -1,28 +1,77 @@
 {% extends "app.html" %}
+{% load static %}
 {% block titulo %}{% if empresa %}Editar empresa{% else %}Nova empresa{% endif %} · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/empresa_cnpj.js' %}" defer></script>{% endblock %}
 {% block cabeca %}{% if empresa %}Editar empresa{% else %}Nova empresa{% endif %}{% endblock %}
-{% block sub %}{% if empresa %}<p>{{ empresa.nome }}</p>{% else %}<p>Só o nome é obrigatório. O resto pode entrar depois.</p>{% endif %}{% endblock %}
+{% block sub %}{% if empresa %}<p>{{ empresa.nome }}</p>{% else %}<p>Comece pelo CNPJ: o sistema busca os dados e você confere.</p>{% endif %}{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% if empresa %}{% url 'comercial:empresa' empresa.pk %}{% else %}{% url 'comercial:empresas' %}{% endif %}">Cancelar</a>{% endblock %}
 {% block conteudo %}
-<section class="ps-cartao">
-  <form class="ps-form" method="post" novalidate>
-    {% csrf_token %}
-    {% include "_erros.html" %}
-    <div class="ps-grade-2">
-      {% include "_campo.html" with campo=form.nome %}
-      {% include "_campo.html" with campo=form.razao_social %}
-      {% include "_campo.html" with campo=form.cnpj %}
-      {% include "_campo.html" with campo=form.situacao %}
-      {% include "_campo.html" with campo=form.porte %}
-      {% include "_campo.html" with campo=form.setor %}
-      {% include "_campo.html" with campo=form.cidade %}
-      {% include "_campo.html" with campo=form.uf %}
-      {% include "_campo.html" with campo=form.telefone %}
-      {% include "_campo.html" with campo=form.site %}
-      {% if form.responsavel %}{% include "_campo.html" with campo=form.responsavel %}{% endif %}
+<form class="ps-form ps-cadastro" method="post" novalidate data-cadastro{% if regras.consultar_receita %} data-consulta="{% url 'comercial:consulta_cnpj' %}"{% endif %}{% if empresa %} data-empresa="{{ empresa.pk }}"{% endif %}>
+  {% csrf_token %}
+  {% include "_erros.html" %}
+
+  <section class="ps-cartao lilas" aria-labelledby="cnpj-titulo">
+    <h2 id="cnpj-titulo"><span class="ps-passo">1</span> CNPJ</h2>
+    <div class="ps-cnpj-linha">
+      {% include "comercial/_campo_empresa.html" with campo=form.cnpj %}
+      {% if regras.consultar_receita %}<button class="ps-botao secundario" type="submit" name="acao" value="buscar" formnovalidate data-cnpj-buscar>Buscar dados</button>{% endif %}
     </div>
-    {% include "_campo.html" with campo=form.observacoes %}
-    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if empresa %}Salvar{% else %}Cadastrar empresa{% endif %}</button></div>
-  </form>
-</section>
+    {% if regras.consultar_receita %}
+    <p class="ps-ajuda">Com o CNPJ, o sistema busca os dados públicos da Receita e preenche o que estiver vazio. O que você já escreveu fica como está.</p>
+    {% endif %}
+    <p class="ps-cnpj-estado{% if consulta.erro %} erro{% endif %}" role="status" aria-live="polite" data-cnpj-estado{% if not consulta %} hidden{% endif %}>{% if consulta.erro %}{{ consulta.erro }}{% if consulta.existe %} <a class="ps-link" href="{{ consulta.existe.url }}">Abrir {{ consulta.existe.nome }}</a>{% endif %}{% elif consulta %}Encontramos a empresa. Confira os campos antes de salvar.{% endif %}</p>
+    <ul class="ps-cnpj-avisos" data-cnpj-avisos{% if not consulta.avisos %} hidden{% endif %}>{% for aviso in consulta.avisos %}<li>{{ aviso }}</li>{% endfor %}</ul>
+    <div class="ps-cnpj-resumo" data-cnpj-resumo{% if not consulta.resumo %} hidden{% endif %}>
+      <h3>O que a Receita informa</h3>
+      <div data-cnpj-resumo-dados>{% if consulta.resumo %}{% include "comercial/_receita_resumo.html" with r=consulta.resumo %}{% endif %}</div>
+      {% if form.socios %}<div data-cnpj-socios{% if not consulta.resumo.socios %} hidden{% endif %}>{% include "_caixa.html" with campo=form.socios %}</div>{% endif %}
+    </div>
+  </section>
+
+  <section class="ps-cartao" aria-labelledby="identificacao-titulo">
+    <h2 id="identificacao-titulo"><span class="ps-passo">2</span> Identificação</h2>
+    <div class="ps-grade-2">
+      {% include "comercial/_campo_empresa.html" with campo=form.nome %}
+      {% include "comercial/_campo_empresa.html" with campo=form.razao_social %}
+      {% include "comercial/_campo_empresa.html" with campo=form.situacao %}
+      {% include "comercial/_campo_empresa.html" with campo=form.setor %}
+      {% include "comercial/_campo_empresa.html" with campo=form.porte %}
+      {% include "comercial/_campo_empresa.html" with campo=form.funcionarios %}
+    </div>
+  </section>
+
+  <section class="ps-cartao" aria-labelledby="endereco-titulo">
+    <h2 id="endereco-titulo"><span class="ps-passo">3</span> Endereço</h2>
+    <div class="ps-grade-2">
+      {% include "comercial/_campo_empresa.html" with campo=form.cep %}
+      {% include "comercial/_campo_empresa.html" with campo=form.logradouro %}
+      {% include "comercial/_campo_empresa.html" with campo=form.numero %}
+      {% include "comercial/_campo_empresa.html" with campo=form.complemento %}
+      {% include "comercial/_campo_empresa.html" with campo=form.bairro %}
+      {% include "comercial/_campo_empresa.html" with campo=form.cidade %}
+      {% include "comercial/_campo_empresa.html" with campo=form.uf %}
+    </div>
+  </section>
+
+  <section class="ps-cartao" aria-labelledby="contato-titulo">
+    <h2 id="contato-titulo"><span class="ps-passo">4</span> Contato</h2>
+    {% if regras.contato_exigido %}<p class="ps-ajuda">Esta conta exige o telefone ou o e-mail.</p>{% endif %}
+    <div class="ps-grade-2">
+      {% include "comercial/_campo_empresa.html" with campo=form.telefone %}
+      {% include "comercial/_campo_empresa.html" with campo=form.email %}
+      {% include "comercial/_campo_empresa.html" with campo=form.site %}
+    </div>
+  </section>
+
+  <section class="ps-cartao" aria-labelledby="carteira-titulo">
+    <h2 id="carteira-titulo"><span class="ps-passo">5</span> Carteira e observações</h2>
+    {% if form.responsavel %}<div class="ps-grade-2">{% include "comercial/_campo_empresa.html" with campo=form.responsavel %}</div>{% endif %}
+    {% include "comercial/_campo_empresa.html" with campo=form.observacoes %}
+  </section>
+
+  <div class="ps-form-pe">
+    <p class="ps-ajuda">Os campos com <span class="ps-exigido">*</span> são exigidos nesta conta.</p>
+    <button class="ps-botao" type="submit">{% if empresa %}Salvar{% else %}Cadastrar empresa{% endif %}</button>
+  </div>
+</form>
 {% endblock %}

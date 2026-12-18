@@ -80,6 +80,12 @@ if _endereco_da_hospedagem:
 PS_DEMONSTRACAO = _ligado("PS_DEMONSTRACAO")
 # Endereço da API da Speedio. Só mude se a Speedio mudar o dela.
 PS_SPEEDIO_URL = _env("PS_SPEEDIO_URL") or "https://api.speedio.com.br/api"
+# De onde vêm os dados públicos do CNPJ (comercial/receita.py), na ordem em que são tentadas.
+# Vazio desliga a busca na rede. Nos testes fica vazio: teste nenhum chama serviço de fora.
+PS_CNPJ_FONTES = [] if EM_TESTE else [f.strip() for f in os.environ.get("PS_CNPJ_FONTES", "brasilapi,cnpjws").split(",") if f.strip()]
+# Os endereços das fontes. Só mude se o serviço mudar o dele; "{cnpj}" marca onde vai o número.
+PS_CNPJ_BRASILAPI_URL = _env("PS_CNPJ_BRASILAPI_URL") or "https://brasilapi.com.br/api/cnpj/v1/{cnpj}"
+PS_CNPJ_CNPJWS_URL = _env("PS_CNPJ_CNPJWS_URL") or "https://publica.cnpj.ws/cnpj/{cnpj}"
 
 INSTALLED_APPS = [
     "django.contrib.auth",

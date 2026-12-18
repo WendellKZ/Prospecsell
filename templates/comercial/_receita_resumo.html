@@ -1,0 +1,12 @@
+<dl class="ps-dados">
+  {% if r.razao_social %}<div><dt>Razão social</dt><dd>{{ r.razao_social }}</dd></div>{% endif %}
+  {% if r.na_receita %}<div><dt>Situação na Receita</dt><dd><span class="ps-selo {% if r.ativa %}certo{% else %}alerta{% endif %}">{{ r.na_receita }}</span></dd></div>{% endif %}
+  {% if r.abertura %}<div><dt>Abertura</dt><dd>{{ r.abertura }}</dd></div>{% endif %}
+  {% if r.tipo %}<div><dt>Tipo</dt><dd>{{ r.tipo }}</dd></div>{% endif %}
+  {% if r.atividade %}<div><dt>Atividade principal</dt><dd>{{ r.atividade }}</dd></div>{% endif %}
+  {% if r.natureza_juridica %}<div><dt>Natureza jurídica</dt><dd>{{ r.natureza_juridica }}</dd></div>{% endif %}
+  {% if r.porte %}<div><dt>Porte na Receita</dt><dd>{{ r.porte }}</dd></div>{% endif %}
+  {% if r.regime %}<div><dt>Regime</dt><dd>{{ r.regime }}</dd></div>{% endif %}
+  {% if r.capital_social %}<div><dt>Capital social</dt><dd>{{ r.capital_social }}</dd></div>{% endif %}
+  {% if r.socios %}<div><dt>Sócios e administradores</dt><dd><ul class="ps-socios">{% for socio in r.socios %}<li>{{ socio }}</li>{% endfor %}</ul></dd></div>{% endif %}
+</dl>

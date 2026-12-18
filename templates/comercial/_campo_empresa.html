@@ -1,0 +1,6 @@
+<div class="ps-campo{% if largo %} largo{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span class="ps-exigido" title="Exigido nesta conta">*</span>{% endif %}</label>
+  {{ campo }}
+  {% if campo.help_text %}<p class="ps-ajuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>{% endif %}
+  {% for erro in campo.errors %}<p class="ps-erro">{{ erro }}</p>{% endfor %}
+</div>

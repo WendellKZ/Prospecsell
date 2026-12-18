@@ -27,6 +27,38 @@ Produto próprio, escrito do zero a partir da especificação do projeto.
 - **Configuração** (administrador): vários funis, etapas com chance, prazo, roteiro e campos exigidos, e a
   lista de motivos de perda. Toda conta nova nasce com um funil de seis etapas.
 
+### Cadastro de empresa pelo CNPJ
+
+- **O CNPJ vem primeiro.** Na tela de nova empresa, o cursor começa no CNPJ. Com os 14 caracteres
+  (numérico ou alfanumérico), a tela busca os dados públicos da Receita e preenche o que estiver vazio:
+  nome, razão social, porte, setor (atividade principal), CEP, endereço, número, complemento, bairro,
+  cidade, UF, telefone e e-mail. Os campos preenchidos pela busca ficam em amarelo até a pessoa mexer;
+  o que ela escreveu nunca é trocado. Sem JavaScript, o botão "Buscar dados" faz o mesmo.
+- **O que a Receita informa** aparece para conferir: situação cadastral, abertura, matriz ou filial,
+  atividade principal (CNAE), natureza jurídica, porte, regime (Simples, MEI), capital social e sócios.
+  Empresa baixada, inapta, suspensa ou nula, e CNPJ de filial, geram aviso; o cadastro não é impedido.
+  CNPJ que já existe na conta mostra o link da empresa (só para quem pode vê-la).
+- **Sócios como pessoas**: uma caixa, desmarcada de saída, cadastra os sócios que são pessoas físicas
+  como pessoas da empresa, com nome e cargo. São dados pessoais, ainda que públicos: confirme com o
+  seu jurídico a base legal antes de usar para prospecção.
+- **Campos novos**: funcionários (faixa), CEP, endereço, número, complemento, bairro e e-mail, que se
+  editam; e os da Receita (CNAE, natureza jurídica, abertura, situação, capital, Simples, MEI, matriz,
+  sócios), que só mudam pela consulta. A página da empresa ganhou o cartão "Na Receita", com o botão
+  Atualizar, que completa o que estiver vazio e não troca o que já foi preenchido.
+- **Regras por conta** (Configurações › Cadastro de empresas, só o administrador): quais campos são
+  exigidos para salvar (o nome é sempre; de saída, CNPJ, razão social, cidade e UF), se telefone ou
+  e-mail é exigido, e se a busca pelo CNPJ fica ligada. Valem para o cadastro à mão, ao criar e ao
+  editar; empresa antiga pede o que falta na próxima edição. Speedio, planilha e formulário de página
+  não passam por estas regras.
+- **De onde vêm os dados** (`comercial/receita.py`): duas fontes gratuitas que publicam o cadastro da
+  Receita, tentadas em ordem: BrasilAPI e a API pública do CNPJ.ws (esta, com até 3 consultas por
+  minuto). Se uma falha ou não tem a empresa, vale a outra. O resultado fica guardado por um dia, e
+  cada pessoa faz até 30 consultas a cada 10 minutos. Os dados podem estar alguns dias atrás da
+  Receita, e empresa aberta há pouco pode não aparecer. Fonte fora do ar nunca impede o cadastro.
+  `PS_CNPJ_FONTES` (padrão `brasilapi,cnpjws`) escolhe as fontes e a ordem; vazio desliga a rede.
+- **Speedio como complemento**: continua como antes (botão na empresa e, se a conta ligar, consulta
+  ao cadastrar). Agora ela também completa o e-mail, o bairro e o CEP quando estão vazios.
+
 ## Fase 3: atividades
 
 - **Atividades**: ligação, reunião, visita, e-mail, mensagem e tarefa, com dia, hora, duração e responsável,

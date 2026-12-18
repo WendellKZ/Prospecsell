@@ -20,8 +20,10 @@ urlpatterns = [
     path("atividades/<int:pk>/acao/", views_atividades.atividade_acao, name="atividade_acao"),
     path("empresas/", views.empresas, name="empresas"),
     path("empresas/nova/", views.empresa_nova, name="empresa_nova"),
+    path("empresas/cnpj/", views.consulta_cnpj, name="consulta_cnpj"),
     path("empresas/<int:pk>/", views.empresa, name="empresa"),
     path("empresas/<int:pk>/editar/", views.empresa_editar, name="empresa_editar"),
+    path("empresas/<int:pk>/receita/", views.empresa_receita, name="empresa_receita"),
     path("empresas/<int:pk>/excluir/", views.empresa_excluir, name="empresa_excluir"),
     path("empresas/<int:pk>/pessoas/nova/", views.pessoa_nova, name="pessoa_nova"),
     path("pessoas/", views.pessoas, name="pessoas"),
@@ -34,4 +36,5 @@ urlpatterns = [
     path("configuracoes/etapas/<int:pk>/", views_config.etapa, name="config_etapa"),
     path("configuracoes/etapas/<int:pk>/acao/", views_config.etapa_acao, name="config_etapa_acao"),
     path("configuracoes/motivos/", views_config.motivos, name="config_motivos"),
+    path("configuracoes/cadastro-de-empresas/", views_config.cadastro_de_empresas, name="config_cadastro"),
 ]

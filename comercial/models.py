@@ -27,15 +27,48 @@ class Empresa(DaConta):
         MEDIA = "media", "Média"
         GRANDE = "grande", "Grande"
 
+    class Funcionarios(models.TextChoices):
+        ATE_9 = "1_9", "1 a 9"
+        ATE_49 = "10_49", "10 a 49"
+        ATE_99 = "50_99", "50 a 99"
+        ATE_499 = "100_499", "100 a 499"
+        MAIS = "500_mais", "500 ou mais"
+
+    class NaReceita(models.TextChoices):
+        ATIVA = "ativa", "Ativa"
+        SUSPENSA = "suspensa", "Suspensa"
+        INAPTA = "inapta", "Inapta"
+        BAIXADA = "baixada", "Baixada"
+        NULA = "nula", "Nula"
+
     nome = models.CharField("nome", max_length=160, help_text="Como a empresa é conhecida.")
     razao_social = models.CharField("razão social", max_length=200, blank=True)
     cnpj = models.CharField("CNPJ", max_length=14, blank=True)
     porte = models.CharField("porte", max_length=10, choices=Porte.choices, blank=True)
-    setor = models.CharField("setor", max_length=120, blank=True)
+    funcionarios = models.CharField("funcionários", max_length=10, choices=Funcionarios.choices, blank=True)
+    setor = models.CharField("setor", max_length=120, blank=True, help_text="A atividade principal. Vem da Receita, e pode ser trocada.")
+    cep = models.CharField("CEP", max_length=8, blank=True)
+    logradouro = models.CharField("endereço", max_length=160, blank=True, help_text="Rua, avenida, rodovia.")
+    numero = models.CharField("número", max_length=20, blank=True)
+    complemento = models.CharField("complemento", max_length=80, blank=True)
+    bairro = models.CharField("bairro", max_length=100, blank=True)
     cidade = models.CharField("cidade", max_length=120, blank=True)
     uf = models.CharField("UF", max_length=2, choices=[(uf, uf) for uf in UFS], blank=True)
     telefone = models.CharField("telefone", max_length=40, blank=True)
+    email = models.EmailField("e-mail", max_length=254, blank=True, help_text="O e-mail geral da empresa.")
     site = models.CharField("site", max_length=200, blank=True)
+    # O que a Receita informa (comercial/receita.py). Não se digita: vem da consulta pelo CNPJ.
+    cnae = models.CharField("CNAE principal", max_length=7, blank=True)
+    natureza_juridica = models.CharField("natureza jurídica", max_length=120, blank=True)
+    abertura = models.DateField("abertura", null=True, blank=True)
+    na_receita = models.CharField("situação na Receita", max_length=10, choices=NaReceita.choices, blank=True)
+    capital_social = models.DecimalField("capital social", max_digits=16, decimal_places=2, null=True, blank=True)
+    simples = models.BooleanField("optante pelo Simples", null=True, blank=True)
+    mei = models.BooleanField("MEI", null=True, blank=True)
+    matriz = models.BooleanField("matriz", null=True, blank=True)
+    # Sócios, atividades secundárias e o que mais veio e não tem campo próprio.
+    receita = models.JSONField(default=dict, blank=True)
+    receita_em = models.DateTimeField(null=True, blank=True)
     situacao = models.CharField(
         "situação", max_length=12, choices=Situacao.choices, default=Situacao.PROSPECT
     )
@@ -67,6 +100,60 @@ class Empresa(DaConta):
     @property
     def local(self):
         return " / ".join(p for p in (self.cidade, self.uf) if p)
+
+    @property
+    def endereco(self):
+        """O endereço em uma linha, para mostrar."""
+        rua = ", ".join(p for p in (self.logradouro, self.numero) if p)
+        if self.complemento and rua:
+            rua += f" ({self.complemento})"
+        cep = f"CEP {self.cep[:5]}-{self.cep[5:]}" if len(self.cep) == 8 else ""
+        return " · ".join(p for p in (rua, self.bairro, self.local, cep) if p)
+
+
+# O que a conta pode exigir no cadastro manual de empresa. O nome é sempre exigido.
+CAMPOS_EXIGIVEIS = [
+    ("cnpj", "CNPJ"),
+    ("razao_social", "Razão social"),
+    ("porte", "Porte"),
+    ("funcionarios", "Funcionários"),
+    ("setor", "Setor"),
+    ("cep", "CEP"),
+    ("logradouro", "Endereço"),
+    ("numero", "Número"),
+    ("bairro", "Bairro"),
+    ("cidade", "Cidade"),
+    ("uf", "UF"),
+    ("telefone", "Telefone"),
+    ("email", "E-mail"),
+    ("site", "Site"),
+]
+EXIGIDOS_DE_SAIDA = ["cnpj", "razao_social", "cidade", "uf"]
+
+
+def _exigidos_de_saida():
+    return list(EXIGIDOS_DE_SAIDA)
+
+
+class CadastroDeEmpresas(DaConta):
+    """As regras do cadastro manual de empresa nesta conta. Uma por conta (ver comercial.cadastro)."""
+
+    exigidos = models.JSONField("campos exigidos", default=_exigidos_de_saida, blank=True)
+    contato_exigido = models.BooleanField(
+        "exigir telefone ou e-mail",
+        default=False,
+        help_text="Pelo menos um dos dois. Use quando a equipe só deve cadastrar empresa com meio de contato.",
+    )
+    consultar_receita = models.BooleanField(
+        "buscar os dados pelo CNPJ",
+        default=True,
+        help_text="Ao digitar o CNPJ, o sistema busca os dados públicos da Receita e preenche o cadastro.",
+    )
+
+    class Meta:
+        verbose_name = "cadastro de empresas"
+        verbose_name_plural = "cadastros de empresas"
+        constraints = [models.UniqueConstraint(fields=["conta"], name="cadastro_de_empresas_um_por_conta")]
 
 
 class Pessoa(DaConta):

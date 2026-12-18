@@ -8,7 +8,7 @@ from django.utils import timezone
 from nucleo.formularios import Estilo
 
 from . import cnpj as regras_cnpj
-from .models import EXIGIVEIS, Atividade, Empresa, Etapa, Funil, MotivoDePerda, Negocio, Pessoa
+from .models import CAMPOS_EXIGIVEIS, EXIGIVEIS, Atividade, CadastroDeEmpresas, Empresa, Etapa, Funil, MotivoDePerda, Negocio, Pessoa
 
 
 class CampoDinheiro(forms.CharField):
@@ -45,29 +45,61 @@ class CampoDinheiro(forms.CharField):
 
 
 class EmpresaForm(Estilo, forms.ModelForm):
+    """O cadastro manual de empresa. O CNPJ vem primeiro: é por ele que a tela busca o resto.
+
+    regras: o CadastroDeEmpresas da conta, que diz o que é exigido para salvar.
+    """
+
     responsavel = forms.ModelChoiceField(
         label="Responsável pela carteira", queryset=None, required=False, empty_label="Sem responsável"
+    )
+    socios = forms.BooleanField(
+        label="Cadastrar os sócios como pessoas da empresa",
+        required=False,
+        help_text="Entram com o nome e o cargo que constam na Receita, sem e-mail nem telefone.",
     )
 
     class Meta:
         model = Empresa
         fields = [
-            "nome", "razao_social", "cnpj", "porte", "setor", "cidade", "uf",
-            "telefone", "site", "situacao", "observacoes",
+            "cnpj", "nome", "razao_social", "situacao", "porte", "funcionarios", "setor",
+            "cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf",
+            "telefone", "email", "site", "observacoes",
         ]  # fmt: skip
-        widgets = {"cnpj": forms.TextInput(attrs={"maxlength": 18, "placeholder": "00.000.000/0000-00"})}
+        widgets = {
+            "cnpj": forms.TextInput(attrs={"maxlength": 18, "placeholder": "00.000.000/0000-00", "autocomplete": "off", "inputmode": "text"}),
+            "cep": forms.TextInput(attrs={"maxlength": 9, "placeholder": "00000-000", "inputmode": "numeric"}),
+            "telefone": forms.TextInput(attrs={"inputmode": "tel"}),
+            "observacoes": forms.Textarea(attrs={"rows": 3}),
+        }
 
-    def __init__(self, *args, vendedores, escolhe_responsavel, **kwargs):
+    def __init__(self, *args, vendedores, escolhe_responsavel, regras=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["cnpj"].max_length = 18
-        self.fields["cnpj"].validators = []
+        self.regras = regras
+        # No banco ficam só os 14 caracteres do CNPJ e os 8 do CEP; na tela, eles vêm com a pontuação.
+        for campo, tamanho in (("cnpj", 18), ("cep", 9)):
+            self.fields[campo].max_length = tamanho
+            self.fields[campo].validators = []
+            self.fields[campo].widget.attrs["maxlength"] = tamanho
         if escolhe_responsavel:
             self.fields["responsavel"].queryset = vendedores
             self.fields["responsavel"].initial = self.instance.responsavel_id
         else:
             del self.fields["responsavel"]
-        if self.instance.pk and self.instance.cnpj:
-            self.initial["cnpj"] = regras_cnpj.formatar(self.instance.cnpj)
+        if self.instance.pk:
+            del self.fields["socios"]
+            if self.instance.cnpj:
+                self.initial["cnpj"] = regras_cnpj.formatar(self.instance.cnpj)
+            if len(self.instance.cep) == 8:
+                self.initial["cep"] = f"{self.instance.cep[:5]}-{self.instance.cep[5:]}"
+        # A opção vazia das listas, em português.
+        for campo, vazio in (("porte", "Não informado"), ("funcionarios", "Não informado"), ("uf", "Escolha")):
+            self.fields[campo].choices = [("", vazio)] + [o for o in self.fields[campo].choices if o[0] != ""]
+        nomes = dict(CAMPOS_EXIGIVEIS)
+        for campo in getattr(regras, "exigidos", None) or []:
+            if campo in self.fields:
+                self.fields[campo].required = True
+                self.fields[campo].error_messages["required"] = f"Preencha o campo {nomes[campo]}: esta conta exige no cadastro."
 
     def clean_cnpj(self):
         cnpj = regras_cnpj.limpar(self.cleaned_data.get("cnpj"))
@@ -79,10 +111,42 @@ class EmpresaForm(Estilo, forms.ModelForm):
             raise forms.ValidationError("Já existe uma empresa com este CNPJ nesta conta.")
         return cnpj
 
+    def clean_cep(self):
+        cep = re.sub(r"\D", "", self.cleaned_data.get("cep") or "")
+        if cep and len(cep) != 8:
+            raise forms.ValidationError("O CEP tem 8 números.")
+        return cep
+
+    def clean_email(self):
+        return (self.cleaned_data.get("email") or "").strip().lower()
+
+    def clean(self):
+        dados = super().clean()
+        if getattr(self.regras, "contato_exigido", False) and not self.errors.get("telefone") and not self.errors.get("email"):
+            if not dados.get("telefone") and not dados.get("email"):
+                self.add_error("telefone", "Informe o telefone ou o e-mail: esta conta exige um meio de contato.")
+        return dados
+
     def save(self, commit=True):
         if "responsavel" in self.fields:
             self.instance.responsavel = self.cleaned_data["responsavel"]
         return super().save(commit)
+
+
+class CadastroDeEmpresasForm(Estilo, forms.ModelForm):
+    """O que a conta exige no cadastro manual de empresa."""
+
+    exigidos = forms.MultipleChoiceField(
+        label="Campos exigidos para salvar",
+        choices=CAMPOS_EXIGIVEIS,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="O nome é sempre exigido. Quanto mais campos, mais completo o cadastro e mais demorado cadastrar.",
+    )
+
+    class Meta:
+        model = CadastroDeEmpresas
+        fields = ["consultar_receita", "exigidos", "contato_exigido"]
 
 
 class PessoaForm(Estilo, forms.ModelForm):

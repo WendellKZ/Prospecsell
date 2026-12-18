@@ -1,4 +1,4 @@
-"""Configuração da área comercial: funis, etapas e motivos de perda. Só o administrador."""
+"""Configuração da área comercial: funis, etapas, motivos de perda e cadastro de empresas. Só o administrador."""
 
 from django.contrib import messages
 from django.db.models import Count, Max, Q
@@ -11,9 +11,9 @@ from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 from nucleo.models import Registro, registrar
 
-from . import servicos
-from .forms import EtapaForm, FunilForm, MotivoForm, NovoFunilForm
-from .models import Etapa, Funil, MotivoDePerda, Negocio
+from . import cadastro, servicos
+from .forms import CadastroDeEmpresasForm, EtapaForm, FunilForm, MotivoForm, NovoFunilForm
+from .models import CAMPOS_EXIGIVEIS, Etapa, Funil, MotivoDePerda, Negocio
 
 ADMIN = Vinculo.Perfil.ADMIN
 VIVOS = [Negocio.Situacao.ABERTO, Negocio.Situacao.CONGELADO]
@@ -151,3 +151,19 @@ def motivos(request):
     return render(
         request, "comercial/config_motivos.html", {"motivos": MotivoDePerda.objects.all(), "form": form}
     )
+
+
+@exige_perfil(ADMIN)
+def cadastro_de_empresas(request):
+    """O que a conta exige de quem cadastra uma empresa à mão."""
+    regras = cadastro.regras()
+    form = CadastroDeEmpresasForm(request.POST or None, instance=regras)
+    if request.method == "POST" and form.is_valid():
+        if form.has_changed():
+            form.save()
+            nomes = dict(CAMPOS_EXIGIVEIS)
+            exigidos = ", ".join(nomes[c] for c in form.cleaned_data["exigidos"]) or "só o nome"
+            _anotar(request, f"Cadastro de empresas alterado. Exigidos: {exigidos}")
+        messages.success(request, "Regras do cadastro salvas.")
+        return redirect("comercial:config_cadastro")
+    return render(request, "comercial/config_cadastro.html", {"form": form})

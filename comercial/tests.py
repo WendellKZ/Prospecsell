@@ -15,7 +15,7 @@ from nucleo.models import Registro
 
 from . import cnpj, servicos
 from .forms import CampoDinheiro
-from .models import Empresa, Etapa, Funil, HistoricoDoNegocio, MotivoDePerda, Negocio, Pessoa
+from .models import CadastroDeEmpresas, Empresa, Etapa, Funil, HistoricoDoNegocio, MotivoDePerda, Negocio, Pessoa
 from .templatetags.comercial import dinheiro, dinheiro_curto
 
 P = Vinculo.Perfil
@@ -39,6 +39,10 @@ class Base(TestCase):
         # Estes testes tratam dos campos exigidos; as atividades exigidas têm testes próprios.
         Etapa.todas.update(atividades_exigidas=[])
 
+        # As regras do cadastro de empresa têm testes próprios (tests_cadastro.py): aqui, só o nome é exigido.
+        for conta in (self.aurora, self.boreal):
+            with usar_conta(conta):
+                CadastroDeEmpresas.objects.create(exigidos=[])
         with usar_conta(self.aurora):
             self.funil = Funil.objects.get()
             self.etapas = list(Etapa.objects.filter(funil=self.funil).order_by("ordem"))
