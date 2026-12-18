@@ -1,0 +1,27 @@
+<section class="ps-cartao ps-conselheiro" aria-labelledby="conselheiro-titulo">
+  <div class="ps-nota">
+    <div>
+      <h2 id="conselheiro-titulo">Assistente da página</h2>
+      <p class="ps-ajuda">Nota do rascunho, pelas regras do assistente{% if curto %}. Salve para atualizar{% endif %}.</p>
+    </div>
+    <strong class="ps-nota-valor{% if analise.nota >= 80 %} boa{% elif analise.nota < 50 %} baixa{% endif %}">{{ analise.nota }}<small>/100</small></strong>
+  </div>
+  {% if analise.itens %}
+  <ul class="ps-lista ps-conselhos">
+    {% for item in analise.itens %}
+    <li>
+      <strong>{% if item.nivel == "impede" %}<span class="ps-selo alerta">Antes de publicar</span>{% elif item.nivel == "importante" %}<span class="ps-selo girassol">Importante</span>{% else %}<span class="ps-selo">Melhoria</span>{% endif %} {{ item.titulo }}{% if item.ganho %} <small>+{{ item.ganho }}</small>{% endif %}</strong>
+      <span>{{ item.texto }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="ps-vazio">Nada a mudar pelas regras do assistente. Daqui em diante, quem manda são os números.</p>
+  {% endif %}
+  {% if analise.certos and not curto %}
+  <details class="ps-detalhes">
+    <summary>O que já está certo ({{ analise.certos|length }})</summary>
+    <ul class="ps-lista">{% for certo in analise.certos %}<li><span>{{ certo }}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>

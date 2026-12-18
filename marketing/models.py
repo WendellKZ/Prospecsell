@@ -270,6 +270,7 @@ class EventoDoContato(DaConta):
         EXPORTADO = "exportado", "Dados exportados"
         FLUXO = "fluxo", "Fluxo de automação"
         PONTOS = "pontos", "Pontuação"
+        FORMULARIO = "formulario", "Preencheu um formulário"
 
     contato = models.ForeignKey(Contato, on_delete=models.CASCADE, related_name="eventos")
     tipo = models.CharField(max_length=12, choices=Tipo.choices)

@@ -1,0 +1,64 @@
+{% extends "app.html" %}
+{% load static %}
+{% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block scripts %}<script src="{% static 'ps/js/paginas_editor.js' %}" defer></script>{% endblock %}
+{% block cabeca %}Editar página{% endblock %}
+{% block sub %}<p>{{ pagina.nome }} · {% include "paginas/_situacao.html" %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-editor">
+  <div class="ps-pilha">
+    <section class="ps-cartao">
+      <form class="ps-form" method="post" novalidate data-pagina id="ps-pagina-form">
+        {% csrf_token %}
+        {% include "_erros.html" %}
+        {% for erro in form.blocos.errors %}<div class="ps-erros" role="alert"><p>{{ erro }}</p></div>{% endfor %}
+        {{ form.blocos }}
+        <fieldset class="ps-regras">
+          <legend>Conteúdo</legend>
+          <p class="ps-ajuda">O que está entre colchetes é exemplo do assistente: troque pelo seu texto. Os botões da página levam ao formulário.</p>
+          <div data-blocos></div>
+          <noscript><p class="ps-erro">Para montar a página, ligue o JavaScript do navegador.</p></noscript>
+          <div class="ps-linha-acoes comeco ps-incluir">
+            <span>Incluir:</span>
+            {% for tipo, d in definicoes.items %}<button class="ps-botao secundario pequeno" type="button" data-novo-bloco="{{ tipo }}">{{ d.nome }}</button>{% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="ps-regras">
+          <legend>Ajustes da página</legend>
+          <div class="ps-grade-2">
+            {% include "_campo.html" with campo=form.nome %}
+            {% include "_campo.html" with campo=form.endereco %}
+          </div>
+          <div class="ps-grade-2">
+            {% include "_campo.html" with campo=form.formulario %}
+            {% include "_campo.html" with campo=form.tema %}
+          </div>
+          {% include "_campo.html" with campo=form.titulo_busca %}
+          {% include "_campo.html" with campo=form.descricao_busca %}
+        </fieldset>
+        <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar rascunho</button></div>
+      </form>
+      {{ blocos|json_script:"ps-blocos-atuais" }}
+      {{ definicoes|json_script:"ps-blocos-tipos" }}
+    </section>
+    {% include "paginas/_conselhos.html" with curto=True %}
+  </div>
+
+  <section class="ps-cartao lilas ps-previa-caixa" aria-labelledby="previa-titulo">
+    <div class="ps-previa-topo">
+      <h2 id="previa-titulo">Prévia</h2>
+      <div class="ps-abas" role="group" aria-label="Largura da prévia">
+        <button type="button" class="ps-botao secundario pequeno" data-largura="celular" aria-pressed="false">Celular</button>
+        <button type="button" class="ps-botao secundario pequeno" data-largura="computador" aria-pressed="true">Largura toda</button>
+      </div>
+    </div>
+    <p class="ps-ajuda">Atualiza enquanto você digita. Para ver no tamanho do computador, salve e use "Ver o rascunho".</p>
+    <iframe class="ps-previa alta" name="ps-previa" title="Prévia da página" sandbox="allow-same-origin"></iframe>
+    <form method="post" action="{% url 'paginas:previa_do_editor' pagina.pk %}" target="ps-previa" data-previa hidden>
+      {% csrf_token %}
+      <input type="hidden" name="blocos"><input type="hidden" name="tema"><input type="hidden" name="formulario">
+    </form>
+  </section>
+</div>
+{% endblock %}

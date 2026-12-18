@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     "comercial",
     "marketing",
     "prospeccao",
+    "paginas",
     "inicio",
 ]
 

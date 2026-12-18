@@ -155,6 +155,11 @@ class Command(BaseCommand):
         # Um fluxo de boas-vindas ligado, só em conta que ainda não tem fluxo.
         semear_fluxos(aurora, admin=ana)
         semear_fluxos(boreal, admin=elisa)
+        # Uma página no ar e um rascunho do assistente, só em conta que ainda não tem página.
+        from paginas.demonstracao import semear_paginas
+
+        semear_paginas(aurora, admin=ana)
+        semear_paginas(boreal, admin=elisa)
 
         linhas = [
             "Prospecsell: acessos de demonstração (só para desenvolvimento)",

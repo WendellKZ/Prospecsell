@@ -3,7 +3,7 @@
 from django.urls import reverse
 
 # Módulos das próximas fases. Aparecem apagados, para a equipe ver o caminho.
-EM_BREVE = ["Páginas"]
+EM_BREVE = []
 
 
 def _item(rotulo, rota, atual, prefixos=()):
@@ -47,6 +47,7 @@ def contexto(request):
             principal.append(_item("Prospecção", "prospeccao:painel", atual, ("prospeccao:",)))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR, Vinculo.Perfil.MARKETING):
             principal.append(_item("Marketing", "marketing:painel", atual, ("marketing:",)))
+            principal.append(_item("Páginas", "paginas:paginas", atual, ("paginas:",)))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
             conta.append(_item("Equipe", "identidade:equipe", atual))
             conta.append(_item("Registro", "nucleo:registro", atual))

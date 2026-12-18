@@ -103,6 +103,43 @@ massa** e o domínio do remetente (hoje todo e-mail sai pelo servidor do `.env`,
 da conta), o aviso automático de e-mail devolvido pelo provedor (hoje: recusa na hora do envio e lista
 colada) e o envio por WhatsApp (por isso o fluxo ainda não tem o passo "enviar WhatsApp").
 
+## Páginas: landing pages com o assistente
+
+Menu **Páginas**, para os perfis administrador, gestor e marketing (app `paginas`).
+
+- **Assistente** (`paginas/assistente.py`): a pessoa informa o objetivo (entregar material, agendar
+  demonstração, receber orçamento, inscrever em evento ou assinar novidades), o que oferece, para quem é
+  e o tom. O assistente monta a página em blocos, escreve título, subtítulo e botão, sugere outros títulos
+  e cria o formulário recomendado para o objetivo. O que só a empresa sabe (benefícios, depoimento,
+  prazos) fica **entre colchetes**, e a página não vai ao ar enquanto houver colchetes.
+- **Nota e conselhos** (`paginas/conselheiro.py`): cada página recebe uma nota de 0 a 100 e a lista do
+  que mudar, do que mais pesa ao detalhe (título, botão, tamanho do formulário, benefícios, prova, texto
+  para o Google, leitura no celular). Com 50 visitas ou mais, entram os números: a conversão da página
+  contra a média das outras páginas da conta.
+- **É um motor de regras próprio**, não uma IA generativa: roda dentro do sistema, sem serviço externo,
+  sem custo por uso, e nenhum dado sai do Prospecsell. Os modelos de texto estão no código e podem ser
+  ampliados. Uma IA generativa pode ser ligada depois, como opção.
+- **Editor em blocos com prévia ao lado**: topo, texto, benefícios, como funciona, números, depoimento,
+  imagem, perguntas frequentes, formulário e chamada final. Cinco cores de página.
+- **Rascunho e no ar**: salvar muda só o rascunho. O visitante vê a última versão publicada, até você
+  publicar de novo. Dá para tirar do ar, duplicar e descartar as mudanças.
+- **Página pública** em `/p/<identificador da conta>/<endereço>/`, com estilo próprio
+  (`static/ps/css/pagina.css`), sem script, e que pode ser achada pelo Google. Conta visitas e envios por
+  dia, sem guardar nada do visitante; as visitas da própria equipe e de robôs não contam.
+- **Formulários**: o e-mail entra sempre; nome, telefone, empresa, cargo e mensagem são opcionais. A
+  caixa de consentimento nunca vem marcada. Quem marca vira contato do Marketing (origem "Formulário ou
+  página", base legal consentimento), ganha a etiqueta do formulário e pode disparar um fluxo. Quem não
+  marca tem o pedido guardado nas respostas, mas não entra nos contatos. Quem tinha saído da lista só
+  volta se marcar a caixa.
+- **Contra robôs**: campo-isca, tempo mínimo entre abrir e enviar, e limite de envios por endereço de rede.
+- **LGPD**: as respostas entram na exportação dos dados do titular e são apagadas junto com o contato.
+
+Para o material chegar sozinho a quem preenche, crie no Marketing um fluxo que comece pela etiqueta do
+formulário, com um e-mail que leve o link. O assistente avisa quando esse fluxo não existe.
+
+O que ainda não tem: teste de duas versões da mesma página, formulário para embutir em outro site,
+domínio próprio por conta, envio de imagens (hoje a imagem entra por endereço https) e pop-ups.
+
 ## Prospecção: Speedio
 
 Item **Prospecção** da barra lateral (administrador e gestor) e cartão **Speedio** na página de cada
@@ -192,6 +229,9 @@ responder "não existe"), o Entrar, os convites, os perfis e o painel da platafo
 | `identidade/` | Usuário, conta, vínculo (pessoa na conta), convite, Entrar, equipe, configurações |
 | `bastidores/` | Painel da plataforma |
 | `comercial/` | Empresas, pessoas, negócios, funis, etapas e motivos de perda |
+| `marketing/` | Contatos, segmentos, e-mails e fluxos de automação |
+| `prospeccao/` | Speedio: conexão, enriquecimento por CNPJ, levas e listas |
+| `paginas/` | Landing pages, formulários, o assistente e o conselheiro |
 | `inicio/` | Tela inicial |
 | `templates/`, `static/ps/` | Telas, folha de estilo, script e fonte |
 

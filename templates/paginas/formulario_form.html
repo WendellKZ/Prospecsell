@@ -1,0 +1,35 @@
+{% extends "app.html" %}
+{% block titulo %}{% if formulario %}Editar formulário{% else %}Novo formulário{% endif %} · Prospecsell{% endblock %}
+{% block cabeca %}{% if formulario %}Editar formulário{% else %}Novo formulário{% endif %}{% endblock %}
+{% block sub %}<p>{% if formulario %}{{ formulario.nome }}{% else %}Peça só o que você vai usar: cada campo a mais faz gente desistir{% endif %}</p>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% if formulario %}{% url 'paginas:formulario' formulario.pk %}{% else %}{% url 'paginas:formularios' %}{% endif %}">Cancelar</a>{% endblock %}
+{% block conteudo %}
+<div class="ps-colunas">
+  <section class="ps-cartao">
+    <form class="ps-form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "_erros.html" %}
+      {% include "_campo.html" with campo=form.nome %}
+      <div class="ps-grade-2">
+        {% include "_marcas.html" with campo=form.campos %}
+        {% include "_marcas.html" with campo=form.obrigatorios %}
+      </div>
+      {% include "_campo.html" with campo=form.texto_botao %}
+      {% include "_campo.html" with campo=form.texto_consentimento %}
+      {% include "_caixa.html" with campo=form.consentimento_obrigatorio %}
+      {% include "_campo.html" with campo=form.mensagem_sucesso %}
+      {% include "_campo.html" with campo=form.etiqueta %}
+      <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar</button></div>
+    </form>
+  </section>
+  <aside class="ps-cartao lilas" aria-labelledby="lgpd-titulo">
+    <h2 id="lgpd-titulo">Consentimento</h2>
+    <ul class="ps-lista">
+      <li><strong>O e-mail entra sempre</strong><span>É por ele que a pessoa vira contato.</span></li>
+      <li><strong>A caixa nunca vem marcada</strong><span>Quem marca entra nos contatos de marketing com a base legal "consentimento", e o texto e a data ficam guardados.</span></li>
+      <li><strong>Quem não marca</strong><span>O pedido chega do mesmo jeito e aparece nas respostas, mas a pessoa não recebe e-mail marketing.</span></li>
+    </ul>
+    <p class="ps-ajuda">O texto do consentimento é responsabilidade da sua empresa. Em caso de dúvida, confirme com quem cuida do jurídico.</p>
+  </aside>
+</div>
+{% endblock %}

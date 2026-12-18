@@ -631,3 +631,23 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
   margin: 0; padding: 14px 16px; border-radius: var(--raio-p); background: var(--indigo); color: var(--branco);
   font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
 }
+
+/* --- Páginas: assistente, editor e prévia --------------------------------------------- */
+.ps-nota { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ps-nota-valor { flex: none; padding: 8px 14px; border-radius: var(--raio-p); background: var(--girassol); font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.ps-nota-valor small { font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.ps-nota-valor.boa { background: var(--certo-fundo); color: var(--certo); }
+.ps-nota-valor.baixa { background: var(--alerta-fundo); color: var(--alerta); }
+.ps-conselhos li strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ps-conselhos li strong small { font-size: 12px; font-weight: 800; color: var(--suave); }
+.ps-detalhes summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.ps-detalhes[open] summary { margin-bottom: 12px; }
+.ps-previa-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ps-previa-topo .ps-botao[aria-pressed="true"] { background: var(--indigo); color: var(--branco); }
+.ps-previa.alta { height: 760px; display: block; margin: 0 auto; }
+.ps-previa.celular { width: 390px; max-width: 100%; }
+.ps-resposta-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ps-respostas .ps-dados { margin-top: 8px; }
+@media (max-width: 900px) {
+  .ps-previa.alta { height: 560px; }
+}

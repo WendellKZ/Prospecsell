@@ -211,6 +211,11 @@ def dados_do_titular(contato):
             {"quando": data(e.quando), "o_que": e.get_tipo_display(), "detalhe": e.detalhe}
             for e in contato.eventos.order_by("quando", "pk")
         ],
+        # O que a pessoa enviou pelos formulários das páginas.
+        "formularios": [
+            {"quando": data(r.quando), "formulario": r.formulario.nome, "consentiu": r.consentiu, "dados": r.dados}
+            for r in contato.respostas.select_related("formulario").order_by("quando", "pk")
+        ],
     }
 
 

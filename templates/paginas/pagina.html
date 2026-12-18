@@ -1,0 +1,92 @@
+{% extends "app.html" %}
+{% block titulo %}{{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block cabeca %}{{ pagina.nome }}{% endblock %}
+{% block sub %}<p>{% include "paginas/_situacao.html" %} · {{ pagina.get_objetivo_display }}</p>{% endblock %}
+{% block acoes %}
+  <a class="ps-botao secundario" href="{% url 'paginas:paginas' %}">Voltar às páginas</a>
+  <a class="ps-botao secundario" href="{% url 'paginas:pagina_previa' pagina.pk %}" target="_blank" rel="noopener">Ver o rascunho</a>
+  <a class="ps-botao secundario" href="{% url 'paginas:pagina_editar' pagina.pk %}">Editar</a>
+  {% if not pagina.no_ar or pagina.tem_mudancas %}
+  <form method="post" action="{% url 'paginas:pagina_acao' pagina.pk %}">{% csrf_token %}<input type="hidden" name="acao" value="publicar">
+    <button class="ps-botao" type="submit">{% if pagina.no_ar %}Publicar as mudanças{% else %}Publicar{% endif %}</button>
+  </form>
+  {% endif %}
+{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos" aria-label="Números da página">
+  <div class="ps-bloco indigo"><span>Visitas</span><strong>{{ total.visitas }}</strong><small>{{ mes.visitas }} nos últimos 30 dias</small></div>
+  <div class="ps-bloco girassol"><span>Envios</span><strong>{{ total.envios }}</strong><small>{{ mes.envios }} nos últimos 30 dias</small></div>
+  <div class="ps-bloco coral"><span>Conversão</span><strong>{{ taxa|default:"—" }}</strong><small>{% if taxa_mes %}{{ taxa_mes }} nos últimos 30 dias{% else %}das visitas viram envio{% endif %}</small></div>
+  <div class="ps-bloco branco"><span>Outras páginas</span><strong>{{ media|default:"—" }}</strong><small>conversão média da conta</small></div>
+</section>
+
+<div class="ps-colunas iguais">
+  <div class="ps-pilha">
+    {% include "paginas/_conselhos.html" %}
+
+    {% if ideias %}
+    <section class="ps-cartao lilas" aria-labelledby="ideias-titulo">
+      <h2 id="ideias-titulo">Ideias de título</h2>
+      <p class="ps-ajuda">Montadas pelo assistente com o que você informou. Copie a que preferir para o bloco Topo.</p>
+      <ul class="ps-lista">{% for ideia in ideias %}<li><strong>{{ ideia }}</strong></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="ps-pilha">
+    <section class="ps-cartao" aria-labelledby="link-titulo">
+      <h2 id="link-titulo">Link da página</h2>
+      {% if pagina.no_ar %}
+      <div class="ps-form em-linha">
+        <div class="ps-campo">
+          <label for="link-publico" class="ps-so-leitor">Link público</label>
+          <input class="ps-entrada" id="link-publico" type="text" readonly value="{{ link }}">
+        </div>
+        <button class="ps-botao secundario" type="button" data-copiar="link-publico">Copiar</button>
+        <a class="ps-botao secundario" href="{{ pagina.caminho_publico }}" target="_blank" rel="noopener">Abrir</a>
+      </div>
+      <p class="ps-ajuda">As suas visitas, logado, não entram na contagem.</p>
+      {% else %}
+      <p class="ps-vazio">{% if pagina.situacao == "pausada" %}A página está fora do ar. O link volta a funcionar quando você publicar.{% else %}O link aparece aqui quando a página for publicada.{% endif %}</p>
+      {% endif %}
+      <dl class="ps-dados">
+        <div><dt>Formulário</dt><dd>{% if pagina.formulario %}<a class="ps-link" href="{% url 'paginas:formulario' pagina.formulario.pk %}">{{ pagina.formulario.nome }}</a>{% else %}Nenhum{% endif %}</dd></div>
+        <div><dt>Cor</dt><dd>{{ pagina.get_tema_display }}</dd></div>
+        <div><dt>Publicada em</dt><dd>{{ pagina.publicada_em|date:"d/m/Y"|default:"—" }}</dd></div>
+        <div><dt>Criada por</dt><dd>{{ pagina.criado_por.nome|default:"—" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="respostas-titulo">
+      <h2 id="respostas-titulo">Últimos envios</h2>
+      {% if respostas %}
+      <ul class="ps-lista">
+        {% for r in respostas %}
+        <li>
+          <strong>{% if r.contato %}<a class="ps-link" href="{% url 'marketing:contato' r.contato.pk %}">{{ r.dados.nome|default:r.dados.email }}</a>{% else %}{{ r.dados.nome|default:r.dados.email }}{% endif %}</strong>
+          <span>{{ r.dados.email }} · {{ r.quando|date:"d/m/Y H:i" }}{% if not r.consentiu %} · sem consentimento para marketing{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if pagina.formulario %}<p><a class="ps-link" href="{% url 'paginas:formulario' pagina.formulario.pk %}">Ver todas as respostas do formulário</a></p>{% endif %}
+      {% else %}
+      <p class="ps-vazio">Ninguém preencheu ainda.</p>
+      {% endif %}
+    </section>
+
+    <section class="ps-cartao" aria-labelledby="acoes-titulo">
+      <h2 id="acoes-titulo">Outras ações</h2>
+      <div class="ps-linha-acoes comeco ps-incluir">
+        <form method="post" action="{% url 'paginas:pagina_acao' pagina.pk %}">{% csrf_token %}<input type="hidden" name="acao" value="duplicar"><button class="ps-botao secundario pequeno" type="submit">Duplicar</button></form>
+        {% if pagina.tem_mudancas %}
+        <form method="post" action="{% url 'paginas:pagina_acao' pagina.pk %}" data-confirmar="Descartar o rascunho e voltar à versão que está no ar?">{% csrf_token %}<input type="hidden" name="acao" value="descartar"><button class="ps-botao secundario pequeno" type="submit">Descartar as mudanças</button></form>
+        {% endif %}
+        {% if pagina.no_ar %}
+        <form method="post" action="{% url 'paginas:pagina_acao' pagina.pk %}" data-confirmar="Tirar a página do ar? O link deixa de funcionar até você publicar de novo.">{% csrf_token %}<input type="hidden" name="acao" value="pausar"><button class="ps-botao secundario pequeno" type="submit">Tirar do ar</button></form>
+        {% endif %}
+        <form method="post" action="{% url 'paginas:pagina_acao' pagina.pk %}" data-confirmar="Excluir a página {{ pagina.nome }}? Os números dela vão junto. As respostas ficam no formulário.">{% csrf_token %}<input type="hidden" name="acao" value="excluir"><button class="ps-botao perigo pequeno" type="submit">Excluir</button></form>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

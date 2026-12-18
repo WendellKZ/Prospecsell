@@ -1,0 +1,1 @@
+{% if pagina.situacao == "publicada" %}<span class="ps-selo certo">No ar</span>{% if pagina.tem_mudancas %} <span class="ps-selo girassol">Mudanças não publicadas</span>{% endif %}{% elif pagina.situacao == "pausada" %}<span class="ps-selo">Fora do ar</span>{% else %}<span class="ps-selo girassol">Rascunho</span>{% endif %}

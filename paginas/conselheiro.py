@@ -1,0 +1,186 @@
+"""O conselheiro: dá nota à página e diz o que mudar, em ordem de impacto.
+
+São regras escritas por nós, sem serviço externo. Cada regra olha a página como um
+visitante apressado olharia: entende a promessa? Sabe o que fazer? O pedido é pequeno?
+Com visitas suficientes, entram também os números da própria conta.
+"""
+
+from . import blocos as regras
+from .assistente import RECEITAS
+from .models import Pagina
+
+MINIMO_DE_VISITAS = 50
+TETO_SEM_PUBLICAR = 60
+# Botões que não dizem o que acontece ao clicar.
+BOTOES_VAGOS = {"enviar", "clique aqui", "saiba mais", "ok", "continuar", "submit", "confirmar", "cadastrar"}
+IMPEDE, IMPORTANTE, MELHORIA = "impede", "importante", "melhoria"
+ORDEM = {IMPEDE: 0, IMPORTANTE: 1, MELHORIA: 2}
+
+
+def _palavras(texto):
+    return len((texto or "").split())
+
+
+class _Analise:
+    def __init__(self):
+        self.pontos = 0
+        self.itens = []
+        self.certos = []
+
+    def certo(self, pontos, texto):
+        self.pontos += pontos
+        self.certos.append(texto)
+
+    def falta(self, nivel, titulo, texto, ganho=0):
+        self.itens.append({"nivel": nivel, "titulo": titulo, "texto": texto, "ganho": ganho})
+
+    def pronto(self):
+        self.itens.sort(key=lambda i: (ORDEM[i["nivel"]], -i["ganho"]))
+        impede = any(i["nivel"] == IMPEDE for i in self.itens)
+        return {
+            # Página que ainda não pode ir ao ar não passa de 60, por melhor que seja o resto.
+            "nota": max(0, min(TETO_SEM_PUBLICAR if impede else 100, self.pontos)),
+            "itens": self.itens,
+            "certos": self.certos,
+            "impede": [i for i in self.itens if i["nivel"] == IMPEDE],
+        }
+
+
+def analisar(pagina, blocos=None, numeros=None, media_da_conta=None, fluxo_da_etiqueta=None):
+    """Nota de 0 a 100 e a lista do que mudar.
+
+    numeros: {"visitas": n, "envios": n} da página. media_da_conta: taxa média (0 a 1) das
+    outras páginas da conta com visitas suficientes. fluxo_da_etiqueta: True/False quando se
+    sabe se há fluxo ligado que começa pela etiqueta do formulário.
+    """
+    blocos = pagina.blocos if blocos is None else blocos
+    a = _Analise()
+    formulario = pagina.formulario
+    objetivo = pagina.objetivo or Pagina.Objetivo.MATERIAL
+
+    # 1. Topo: a promessa precisa ser a primeira coisa que se vê.
+    topo = blocos[0] if blocos and blocos[0].get("tipo") == "topo" else None
+    if topo:
+        a.certo(15, "A página abre com o topo: título, subtítulo e botão.")
+    elif regras.tem(blocos, "topo"):
+        a.falta(IMPORTANTE, "Suba o topo para o começo", "O visitante decide em segundos se fica. O título precisa ser a primeira coisa na tela.", 15)
+        topo = next(b for b in blocos if b.get("tipo") == "topo")
+    else:
+        a.falta(IMPORTANTE, "Inclua o bloco Topo", "Sem um título forte no começo, o visitante não entende o que a página oferece.", 15)
+
+    # 2. Título: curto o bastante para ler de relance, longo o bastante para dizer algo.
+    if topo:
+        titulo = topo.get("titulo", "")
+        palavras = _palavras(titulo)
+        if palavras < 3:
+            a.falta(IMPORTANTE, "O título está curto demais", "Com menos de três palavras, o título não diz o que a pessoa ganha. Diga o resultado, não só o nome.", 10)
+        elif palavras > 14 or len(titulo) > 90:
+            a.falta(IMPORTANTE, "Encurte o título", f"O título tem {palavras} palavras. Até 12 se lê de relance; o resto vai para o subtítulo.", 10)
+        else:
+            a.certo(10, "O título tem um bom tamanho para ler de relance.")
+        if topo.get("subtitulo"):
+            a.certo(5, "O subtítulo completa o título.")
+        else:
+            a.falta(MELHORIA, "Escreva o subtítulo", "Uma ou duas frases dizendo o que a pessoa recebe e como. Ele segura quem ficou em dúvida no título.", 5)
+
+        # 3. Botão do topo.
+        botao = (topo.get("botao") or "").strip()
+        if not botao:
+            a.falta(IMPORTANTE, "Ponha um botão no topo", "Quem já se convenceu no título precisa de um caminho direto para o formulário.", 15)
+        else:
+            a.certo(10, "O topo tem botão que leva ao formulário.")
+            if botao.lower().rstrip("!.") in BOTOES_VAGOS:
+                a.falta(MELHORIA, "Troque o texto do botão", f"\"{botao}\" não diz o que acontece. Use o que a pessoa ganha: \"{RECEITAS[objetivo]['botoes'][pagina.tom or Pagina.Tom.DIRETO]}\".", 5)
+            else:
+                a.certo(5, "O botão diz o que a pessoa ganha ao clicar.")
+
+    # 4. Formulário.
+    if formulario is None:
+        a.falta(IMPEDE, "Escolha o formulário", "Sem formulário a página não capta ninguém. Escolha um na edição da página.", 15)
+    elif not regras.tem(blocos, "formulario"):
+        a.falta(IMPEDE, "Inclua o bloco Formulário", "O formulário foi escolhido, mas não aparece na página. Inclua o bloco onde ele deve ficar.", 15)
+    else:
+        a.certo(15, "O formulário está na página.")
+        recomendado = 1 + len(RECEITAS[objetivo]["campos"])
+        if formulario.quantos_campos > recomendado + 1:
+            a.falta(
+                IMPORTANTE,
+                "Peça menos no formulário",
+                f"O formulário pede {formulario.quantos_campos} campos. Para \"{Pagina.Objetivo(objetivo).label.lower()}\", "
+                f"{recomendado} costumam bastar: cada campo a mais faz gente desistir. O resto dá para perguntar depois.",
+                10,
+            )
+        else:
+            a.certo(10, "O formulário pede pouco, na medida do que a página oferece.")
+        if not formulario.texto_consentimento.strip():
+            a.falta(IMPEDE, "Escreva o texto do consentimento", "A caixa de marcar precisa dizer o que a pessoa vai receber. Sem isso, o envio de e-mails fica sem base.")
+
+    # 5. Benefícios.
+    beneficios = [b for b in blocos if b.get("tipo") == "beneficios"]
+    if not beneficios:
+        a.falta(IMPORTANTE, "Liste os benefícios", "Um bloco com 3 a 6 benefícios, cada um com um resultado concreto, responde \"o que eu ganho com isso?\".", 10)
+    else:
+        quantos = len(beneficios[0].get("itens") or [])
+        if quantos < 3:
+            a.falta(MELHORIA, "Complete os benefícios", f"Há {quantos}. Três é o mínimo para a lista ter peso.", 10)
+        elif quantos > 6:
+            a.falta(MELHORIA, "Enxugue os benefícios", f"Há {quantos}. Com mais de seis, ninguém lê todos: fique com os mais fortes.", 10)
+        else:
+            a.certo(10, "A lista de benefícios tem um bom tamanho.")
+
+    # 6. Prova.
+    if regras.tem(blocos, "prova") or regras.tem(blocos, "numeros"):
+        a.certo(10, "A página mostra prova: depoimento ou números.")
+    else:
+        a.falta(MELHORIA, "Mostre uma prova", "Um depoimento de cliente (com autorização) ou números reais dão confiança a quem ainda não conhece a empresa.", 10)
+
+    # 7. Texto para o Google e para a aba do navegador.
+    titulo_ok = 30 <= len(pagina.titulo_busca or "") <= 60
+    descricao_ok = 70 <= len(pagina.descricao_busca or "") <= 155
+    if titulo_ok and descricao_ok:
+        a.certo(5, "O título e a descrição para o Google estão no tamanho certo.")
+    else:
+        partes = []
+        if not titulo_ok:
+            partes.append(f"o título tem {len(pagina.titulo_busca or '')} letras (o ideal é de 30 a 60)")
+        if not descricao_ok:
+            partes.append(f"a descrição tem {len(pagina.descricao_busca or '')} letras (o ideal é de 70 a 155)")
+        a.falta(MELHORIA, "Ajuste o texto para o Google", "Na edição da página, " + " e ".join(partes) + ". É o que aparece no resultado da busca e ao compartilhar o link.", 5)
+
+    # 8. Leitura.
+    longos = [t for t in regras.textos(blocos) if len(t) > 600]
+    if longos:
+        a.falta(MELHORIA, "Quebre os textos longos", "Há parágrafo com mais de 600 letras. No celular vira um muro: divida em parágrafos curtos ou em lista.", 5)
+    else:
+        a.certo(5, "Os textos são curtos e fáceis de ler no celular.")
+
+    # Sem pontos: avisos que dependem do caso.
+    if objetivo in (Pagina.Objetivo.DEMONSTRACAO, Pagina.Objetivo.ORCAMENTO) and not regras.tem(blocos, "perguntas"):
+        a.falta(MELHORIA, "Responda as dúvidas comuns", "Quem vai pedir uma conversa ou um orçamento quer saber prazo, custo e o que acontece depois. Um bloco de perguntas frequentes resolve.")
+    if any(b.get("tipo") == "imagem" and not b.get("alt") for b in blocos):
+        a.falta(MELHORIA, "Descreva as imagens", "Imagem sem descrição não existe para quem usa leitor de tela nem para o Google.")
+    if sum(1 for b in blocos if b.get("tipo") in ("topo", "chamada") and b.get("botao")) < 2 and len(blocos) >= 6:
+        a.falta(MELHORIA, "Repita a chamada no fim", "A página é longa. Um bloco Chamada final evita que a pessoa precise rolar de volta para achar o botão.")
+    exemplos = regras.exemplos(blocos)
+    if exemplos:
+        a.falta(IMPEDE, "Troque os textos de exemplo", f"Há {len(exemplos)} trecho(s) entre colchetes, deixados pelo assistente para você completar. O primeiro: {exemplos[0]}")
+    if fluxo_da_etiqueta is False and formulario is not None and objetivo == Pagina.Objetivo.MATERIAL:
+        etiqueta = formulario.etiqueta or "do formulário"
+        a.falta(IMPORTANTE, "Crie o fluxo que entrega o material", f"Nenhum fluxo ligado começa pela etiqueta \"{etiqueta}\". No Marketing, crie um fluxo com esse gatilho e um e-mail com o link do material; senão, ninguém recebe o que a página promete.")
+
+    # 9. Os números da própria conta.
+    if numeros and numeros.get("visitas", 0) >= MINIMO_DE_VISITAS:
+        visitas, envios = numeros["visitas"], numeros.get("envios", 0)
+        taxa = envios / visitas
+        por_cem = f"{taxa * 100:.1f}".replace(".", ",")
+        if media_da_conta and taxa < media_da_conta * 0.6:
+            media = f"{media_da_conta * 100:.1f}".replace(".", ",")
+            a.falta(IMPORTANTE, "Esta página converte menos que as outras", f"De cada 100 visitas, {por_cem} preenchem o formulário; nas outras páginas da conta a média é {media}. Compare o título e o tamanho do formulário com os da página que mais converte.")
+        elif taxa < 0.02:
+            a.falta(IMPORTANTE, "Poucas visitas viram envio", f"De cada 100 visitas, {por_cem} preenchem o formulário. Comece pelo título (a promessa está clara?) e depois corte campos do formulário.")
+        else:
+            a.certos.append(f"De cada 100 visitas, {por_cem} preenchem o formulário.")
+    elif numeros is not None and pagina.situacao != Pagina.Situacao.RASCUNHO:
+        a.certos.append(f"Ainda não há visitas suficientes para comparar (são {numeros.get('visitas', 0)}; a partir de {MINIMO_DE_VISITAS} o conselheiro usa os números).")
+
+    return a.pronto()

@@ -12,8 +12,8 @@ from nucleo.models import Registro
 
 # O caminho do produto, para a equipe saber o que vem a seguir.
 PROXIMOS = [
-    ("Páginas com IA", "Formulários e landing pages montados com ajuda de IA."),
     ("Mais marketing", "Pontuação automática, rastreio de visitas do site e botão de WhatsApp."),
+    ("Mais páginas", "Teste de duas versões da mesma página, formulário para pôr no seu site e domínio próprio."),
 ]
 
 

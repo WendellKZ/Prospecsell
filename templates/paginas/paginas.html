@@ -1,0 +1,37 @@
+{% extends "app.html" %}
+{% block titulo %}Páginas · Prospecsell{% endblock %}
+{% block cabeca %}Páginas{% endblock %}
+{% block sub %}<p>Landing pages montadas com o assistente, do rascunho ao número de contatos que cada uma traz</p>{% endblock %}
+{% block acoes %}<a class="ps-botao" href="{% url 'paginas:pagina_nova' %}">Nova página</a>{% endblock %}
+{% block conteudo %}
+{% include "paginas/_abas.html" with aba_pg="paginas" %}
+<section class="ps-blocos" aria-label="Resumo das páginas">
+  <div class="ps-bloco indigo"><span>No ar</span><strong>{{ no_ar }}</strong><small>de {{ paginas|length }} página{{ paginas|length|pluralize }}</small></div>
+  <div class="ps-bloco girassol"><span>Visitas</span><strong>{{ visitas }}</strong><small>desde a publicação</small></div>
+  <div class="ps-bloco coral"><span>Envios</span><strong>{{ envios }}</strong><small>formulários preenchidos</small></div>
+  <div class="ps-bloco branco"><span>Conversão</span><strong>{{ taxa|default:"—" }}</strong><small>das visitas viram envio</small></div>
+</section>
+<section class="ps-cartao">
+  {% if paginas %}
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Página</th><th>Situação</th><th>Visitas</th><th>Envios</th><th>Conversão</th><th>Nota</th></tr></thead>
+      <tbody>
+        {% for pagina in paginas %}
+        <tr>
+          <td><a class="ps-link nome" href="{% url 'paginas:pagina' pagina.pk %}">{{ pagina.nome }}</a><span class="menor">{{ pagina.get_objetivo_display }}</span></td>
+          <td>{% include "paginas/_situacao.html" %}</td>
+          <td data-rotulo="Visitas">{{ pagina.n.visitas }}</td>
+          <td data-rotulo="Envios">{{ pagina.n.envios }}</td>
+          <td data-rotulo="Conversão" class="nome">{{ pagina.taxa|default:"—" }}</td>
+          <td data-rotulo="Nota">{{ pagina.nota }}/100</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="ps-vazio">Nenhuma página ainda. Diga ao assistente o objetivo, para quem é e o que você oferece: ele monta a primeira versão.</p>
+  {% endif %}
+</section>
+{% endblock %}
