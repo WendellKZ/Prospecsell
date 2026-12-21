@@ -159,6 +159,30 @@
 
     var pe = document.createElement("div");
     pe.className = "aj-fala-pe";
+
+    // Um botão por coisa a fazer. Com guia, abrir a tela e começar a guiar são
+    // a mesma ação: dois botões iguais só fariam a pessoa escolher à toa.
+    if (d.guia && d.guia.aqui) {
+      var aqui = document.createElement("button");
+      aqui.type = "button";
+      aqui.className = "ps-botao pequeno";
+      aqui.textContent = "Fazer junto comigo";
+      aqui.addEventListener("click", function () { comecar(d.guia.id); });
+      pe.appendChild(aqui);
+    } else if (d.guia && d.guia.url) {
+      var la = document.createElement("a");
+      la.className = "ps-botao pequeno";
+      la.href = d.guia.url;
+      la.textContent = "Abrir a tela e fazer junto";
+      pe.appendChild(la);
+    } else if (d.url) {
+      var ir = document.createElement("a");
+      ir.className = "ps-botao secundario pequeno";
+      ir.href = d.url;
+      ir.textContent = "Abrir a tela";
+      pe.appendChild(ir);
+    }
+
     if (d.fala) {
       var ouvir = document.createElement("button");
       ouvir.type = "button";
@@ -166,21 +190,6 @@
       ouvir.textContent = "Ouvir";
       ouvir.addEventListener("click", function () { falar(d.fala, true); });
       pe.appendChild(ouvir);
-    }
-    if (d.guia) {
-      var junto = document.createElement("button");
-      junto.type = "button";
-      junto.className = "ps-botao pequeno";
-      junto.textContent = "Fazer junto comigo";
-      junto.addEventListener("click", function () { comecar(d.guia.id); });
-      pe.appendChild(junto);
-    }
-    if (d.url) {
-      var ir = document.createElement("a");
-      ir.className = "ps-botao secundario pequeno";
-      ir.href = d.url;
-      ir.textContent = "Abrir a tela";
-      pe.appendChild(ir);
     }
     if (pe.children.length) caixa.appendChild(pe);
     conversa.scrollTop = conversa.scrollHeight;
@@ -448,6 +457,16 @@
   var pedido = new URLSearchParams(window.location.search).get("guia");
   var guardado = null;
   try { guardado = JSON.parse(sessionStorage.getItem(CHAVE) || "null"); } catch (e) { guardado = null; }
-  if (pedido) comecar(pedido);
-  else if (guardado && guardado.id) comecar(guardado.id, guardado.passo);
+  if (pedido) {
+    comecar(pedido);
+    // Tira o ?guia= do endereço: recarregar a página mais tarde não deve
+    // recomeçar o passo a passo do zero.
+    if (window.history && window.history.replaceState) {
+      var limpo = new URL(window.location.href);
+      limpo.searchParams.delete("guia");
+      window.history.replaceState({}, "", limpo.pathname + limpo.search + limpo.hash);
+    }
+  } else if (guardado && guardado.id) {
+    comecar(guardado.id, guardado.passo);
+  }
 })();

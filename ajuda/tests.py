@@ -45,6 +45,7 @@ class Base(TestCase):
         cache.clear()
         self.aurora = criar_conta("aurora", limite_usuarios=10)
         self.ana = criar_pessoa("ana@aurora.test", self.aurora, P.ADMIN)
+        self.bruno = criar_pessoa("bruno@aurora.test", self.aurora, P.GESTOR)
         self.carla = criar_pessoa("carla@aurora.test", self.aurora, P.VENDEDOR)
         self.mel = criar_pessoa("mel@aurora.test", self.aurora, P.MARKETING)
         with usar_conta(self.aurora):
@@ -437,3 +438,45 @@ class PerguntarTests(Base):
         r = self.client.get(reverse("inicio:inicio"))
         self.assertContains(r, "data-aj-pergunta")
         self.assertContains(r, 'data-url-perguntar="/ajuda/perguntar/"')
+
+
+class AbrirETinoGuiandoTests(Base):
+    """Clicar em abrir a tela tem de já começar a guiar."""
+
+    def _perguntar(self, pergunta, rota=""):
+        return self.client.post(reverse("ajuda:perguntar"),
+                                {"pergunta": pergunta, "rota": rota}).json()
+
+    def test_de_outra_tela_o_botao_leva_e_ja_comeca(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        d = self._perguntar("como cadastrar empresa pelo cnpj", rota="inicio:inicio")
+        self.assertFalse(d["guia"]["aqui"])
+        self.assertEqual(d["guia"]["url"], "/empresas/?guia=empresa-cadastrar")
+
+    def test_na_propria_tela_ele_comeca_sem_sair_do_lugar(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        d = self._perguntar("como cadastrar empresa pelo cnpj", rota="comercial:empresas")
+        self.assertTrue(d["guia"]["aqui"])
+        self.assertNotIn("url", d["guia"])
+
+    def test_a_tela_de_destino_empresta_o_guia_dela(self):
+        """Mesmo sem casar pelas palavras, a tela que tem um guia só o oferece."""
+        from . import conversa
+        r = conversa.responder("onde vejo as atividades atrasadas", "vendedor")
+        self.assertEqual(r.rota, "comercial:atividades")
+        self.assertEqual(r.guia, "atividade-marcar")
+
+    def test_sem_guia_o_botao_so_abre_a_tela(self):
+        """Tela sem passo a passo próprio: o botão leva, e só."""
+        entrar_em(self.client, self.bruno, self.aurora)
+        d = self._perguntar("onde fica o log de alterações", rota="inicio:inicio")
+        self.assertTrue(d["achou"])
+        self.assertNotIn("guia", d)
+        self.assertEqual(d["url"], "/registro/")
+
+    def test_o_endereco_guiado_aponta_para_um_guia_do_perfil(self):
+        from . import guias
+        entrar_em(self.client, self.mel, self.aurora)
+        d = self._perguntar("como criar uma landing page", rota="inicio:inicio")
+        self.assertIsNotNone(guias.guia(d["guia"]["id"], P.MARKETING))
+        self.assertIn("?guia=", d["guia"]["url"])

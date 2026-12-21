@@ -112,6 +112,19 @@ aparece sozinha.
 `ajuda/tests.py` guarda a bateria: 18 perguntas de verdade que precisam ser respondidas e 6
 que precisam **não** ser. Mexeu no motor, ela avisa.
 
+**Da resposta à execução.** Quando existe passo a passo para o assunto, a resposta traz um
+botão só, conforme onde a pessoa está:
+
+- já na tela certa → **Fazer junto comigo**, começa ali mesmo;
+- em outra tela → **Abrir a tela e fazer junto**, que leva até lá com `?guia=<id>` e começa
+  a guiar na chegada. O endereço é limpo depois (`history.replaceState`), para recarregar a
+  página mais tarde não recomeçar o passo a passo.
+
+Nunca dois botões para a mesma ação. Sem guia para o assunto, sobra o **Abrir a tela**, que
+só leva. A cobertura aumentou com uma regra a mais: mesmo quando nenhum guia casa pelas
+palavras, a tela de destino que tem **um** guia próprio o empresta — a pessoa vai para lá de
+qualquer jeito.
+
 ## Perguntas ao Tino (suporte)
 
 `/bastidores/perguntas/`, só para a equipe do Prospecsell. Toda pergunta escrita fica

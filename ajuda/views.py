@@ -131,7 +131,19 @@ def perguntar(request):
             except NoReverseMatch:
                 dados["url"] = ""
     if r.guia:
-        dados["guia"] = {"id": r.guia, "titulo": r.guia_titulo}
+        passo_a_passo = guias.guia(r.guia, perfil)
+        onde = passo_a_passo.pagina if passo_a_passo else ""
+        dados["guia"] = {
+            "id": r.guia,
+            "titulo": r.guia_titulo,
+            # O guia começa na tela de onde ela perguntou, ou tem de levar até lá?
+            "aqui": bool(onde) and onde == request.POST.get("rota", ""),
+        }
+        if onde and not dados["guia"]["aqui"]:
+            try:
+                dados["guia"]["url"] = f"{reverse(onde)}?guia={r.guia}"
+            except NoReverseMatch:
+                pass
     return JsonResponse(dados)
 
 

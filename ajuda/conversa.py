@@ -46,7 +46,7 @@ PALAVRAS_VAZIAS = {
 
 # A palavra que a pessoa usa, e a que o sistema usa.
 SINONIMOS = {
-    "cliente": ("empresa",), "clientes": ("empresa",), "conta": ("empresa",),
+    "cliente": ("empresa",), "clientes": ("empresa",),
     "oportunidade": ("negocio",), "oportunidades": ("negocio",), "deal": ("negocio",),
     "venda": ("negocio",), "vendas": ("negocio",), "proposta": ("negocio",),
     "pipeline": ("funil",), "kanban": ("funil", "quadro"), "quadro": ("funil",),
@@ -270,7 +270,12 @@ def _guia_para(achado, termos, perfil):
             pontos += 2.0
         if pontos > nota:
             melhor, nota = g.id, pontos
-    return melhor if nota >= 4.5 else ""
+    if nota >= 4.5:
+        return melhor
+    # Nenhum guia bateu pelas palavras. Se a tela da resposta é o começo de um
+    # guia só, ele serve: a pessoa vai para lá de qualquer jeito.
+    daqui = [g.id for g in guias.guias_para(perfil) if g.pagina in rotas]
+    return daqui[0] if len(daqui) == 1 else ""
 
 
 def responder(pergunta, perfil):
