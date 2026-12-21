@@ -1,21 +1,34 @@
 {% extends "app.html" %}
-{% load comercial ps %}
+{% load comercial ps static %}
 {% block titulo %}Empresas · Prospecsell{% endblock %}
 {% block cabeca %}Empresas{% endblock %}
 {% block sub %}<p>Quem compra: prospects, clientes e ex-clientes</p>{% endblock %}
 {% block acoes %}<a class="ps-botao" data-tino="empresa-nova" href="{% url 'comercial:empresa_nova' %}">Nova empresa</a>{% endblock %}
+{% block scripts %}{% if gere %}<script src="{% static 'ps/js/carteira.js' %}" defer></script>{% endif %}{% endblock %}
 {% block conteudo %}
 {% include "comercial/_abas_cadastro.html" with aba_cadastro="empresas" %}
 
 <section class="ps-cartao">
-  <form class="ps-filtros" method="get">
+  <form class="ps-filtros" method="get" data-tino="empresa-filtros">
     <input type="hidden" name="aba" value="{{ aba }}">
     <div class="ps-campo larga">
       <label for="busca">Buscar</label>
       <input class="ps-entrada" id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome, razão social, CNPJ ou cidade">
     </div>
+    {% if gere %}
+    <div class="ps-campo">
+      <label for="responsavel">Responsável</label>
+      <select class="ps-selecao" id="responsavel" name="responsavel">
+        <option value="">Qualquer um</option>
+        <option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável{% if sem_dono %} ({{ sem_dono }}){% endif %}</option>
+        {% for item in equipe %}
+        <option value="{{ item.pessoa.pk }}"{% if responsavel == item.pessoa.pk|stringformat:"s" %} selected{% endif %}>{{ item.pessoa.nome|default:item.pessoa.email }} ({{ item.quantas }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
     <button class="ps-botao secundario" type="submit">Buscar</button>
-    {% if busca %}<a class="ps-link" href="{% url 'comercial:empresas' %}?aba={{ aba }}">Limpar busca</a>{% endif %}
+    {% if busca or responsavel %}<a class="ps-link" href="{% url 'comercial:empresas' %}?aba={{ aba }}">Limpar</a>{% endif %}
   </form>
 
   <nav class="ps-abas" aria-label="Situação">
@@ -25,12 +38,19 @@
   </nav>
 
   {% if pagina.object_list %}
-  <div class="ps-rolagem">
+  {% if gere %}<form method="post" action="{% url 'comercial:empresas_distribuir' %}" data-carteira>
+    {% csrf_token %}
+    <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+  {% endif %}
+  {% if gere %}<p class="ct-topo"><button class="ps-link" type="button" data-marcar-todas>Marcar todas</button></p>{% endif %}
+  <div class="ps-rolagem" data-tino="empresa-lista">
     <table class="ps-tabela empilha">
-      <thead><tr><th>Empresa</th><th>Cidade</th><th>Situação</th><th>Responsável</th>{% if vende %}<th>Negócios abertos</th>{% endif %}</tr></thead>
+      <thead><tr>{% if gere %}<th class="ct-marca"><span class="ps-so-leitor">Marcar</span></th>{% endif %}<th>Empresa</th><th>Cidade</th><th>Situação</th><th>Responsável</th>{% if vende %}<th>Negócios abertos</th>{% endif %}</tr></thead>
       <tbody>
         {% for e in pagina %}
         <tr>
+          {% if gere %}<td class="ct-marca"><label class="ps-so-leitor" for="emp-{{ e.pk }}">Marcar {{ e.nome }}</label>
+            <input type="checkbox" id="emp-{{ e.pk }}" name="empresa" value="{{ e.pk }}" data-carteira-item></td>{% endif %}
           <td><a class="ps-link nome" href="{% url 'comercial:empresa' e.pk %}">{{ e.nome }}</a>{% if e.cnpj %}<span class="menor">{{ e.cnpj|cnpj }}</span>{% endif %}</td>
           <td>{{ e.local|default:"—" }}</td>
           <td>{% include "comercial/_situacao_empresa.html" with empresa=e %}</td>
@@ -41,6 +61,30 @@
       </tbody>
     </table>
   </div>
+
+  {% if gere %}
+  <div class="ct-barra" data-tino="carteira-barra" data-carteira-barra hidden>
+    <p class="ct-conta"><strong data-carteira-quantas>0</strong> marcadas</p>
+    <fieldset class="ct-quem">
+      <legend>Dividir por igual entre</legend>
+      {% for item in equipe %}
+      <label class="ct-pessoa">
+        <input type="checkbox" name="pessoa" value="{{ item.pessoa.pk }}" data-carteira-pessoa>
+        <span>{{ item.pessoa.nome|default:item.pessoa.email }}</span>
+        <small>{{ item.quantas }} hoje</small>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <p class="ct-previa" data-carteira-previa></p>
+    <div class="ct-acoes">
+      <button class="ps-botao" type="submit" name="acao" value="distribuir" data-carteira-enviar>Distribuir</button>
+      <button class="ps-botao secundario" type="submit" name="acao" value="soltar"
+              data-confirmar-lote="Tirar o responsável das empresas marcadas?">Tirar o responsável</button>
+      <button class="ps-botao secundario" type="button" data-carteira-limpar>Desmarcar</button>
+    </div>
+  </div>
+  {% endif %}
+  {% if gere %}</form>{% endif %}
   {% include "_paginas.html" %}
   {% else %}
   <p class="ps-vazio">{% if busca %}Nenhuma empresa com essa busca.{% else %}Nenhuma empresa aqui ainda. Cadastre a primeira.{% endif %}</p>

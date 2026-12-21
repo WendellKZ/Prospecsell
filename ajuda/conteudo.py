@@ -142,6 +142,32 @@ SECOES: tuple[Secao, ...] = (
             rotas=("comercial:empresas", "comercial:empresa_nova", "comercial:empresa"),
         ),
         Topico(
+            "distribuir", "Distribuir a carteira entre os vendedores",
+            "O gerente marca as empresas e reparte por igual entre quem escolher. "
+            "Cada vendedor passa a ver só a carteira dele; o gerente vê a de todos.",
+            (
+                "Em **Empresas**, filtre por **Sem responsável** para achar o que ainda não tem dono.",
+                "Marque as empresas que quer repartir, ou use **Marcar todas**.",
+                "Escolha quem vai atender. O número ao lado do nome é a carteira de hoje.",
+                "A prévia mostra quanto cada um vai receber antes de você confirmar.",
+                "**Distribuir** reparte por igual. A sobra começa por quem tem a carteira menor.",
+                "**Tirar o responsável** devolve as marcadas para a fila sem dono.",
+            ),
+            perfis=("admin", "gestor"),
+            rotas=("comercial:empresas",),
+        ),
+        Topico(
+            "quem-ve", "Quem enxerga qual empresa",
+            "A carteira define o que cada pessoa alcança no sistema.",
+            (
+                "**Vendedor** vê as empresas de que é responsável e aquelas em que tem negócio aberto.",
+                "**Gestor** e **Administrador** veem todas as empresas da conta.",
+                "**Marketing** vê o cadastro para trabalhar os contatos.",
+                "Empresa de outro vendedor não abre nem pelo endereço direto.",
+            ),
+            rotas=("comercial:empresas", "comercial:empresa"),
+        ),
+        Topico(
             "pessoas", "Pessoas de contato",
             "Cada empresa tem as suas pessoas, com cargo, telefone e e-mail.",
             (
@@ -249,6 +275,12 @@ PERGUNTAS: tuple[Pergunta, ...] = (
     Pergunta("De onde vêm os dados da empresa quando digito o CNPJ?",
              "De fontes públicas da Receita Federal. Elas trazem razão social, endereço, porte e "
              "situação. Telefone, e-mail e responsável você preenche."),
+    Pergunta("Por que não vejo uma empresa que o meu colega vê?",
+             "Empresa tem dono. O vendedor vê as de que é responsável e aquelas em que tem "
+             "negócio aberto. Peça ao gerente para passar a empresa para você."),
+    Pergunta("Como divido os leads novos entre a equipe?",
+             "Em Empresas, filtre por Sem responsável, marque as linhas, escolha os vendedores "
+             "e clique em Distribuir. O sistema reparte por igual.", ("admin", "gestor")),
     Pergunta("Quem consegue ver os meus negócios?",
              "Vendedor vê o próprio funil. Gestor e administrador veem o da equipe inteira."),
     Pergunta("Dá para usar no celular?",

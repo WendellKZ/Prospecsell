@@ -412,6 +412,23 @@
       return;
     }
 
+    // O alvo existe mas ainda não apareceu: a barra de distribuir, por exemplo,
+    // só surge depois de marcar uma linha. Em vez de dizer que não achou, espera.
+    var tamanho = alvo.getBoundingClientRect();
+    if (tamanho.width === 0 && tamanho.height === 0) {
+      espera.hidden = false;
+      espera.textContent = "Assim que isso aparecer na tela, eu sigo com você.";
+      anel.hidden = true;
+      porBalaoNoCanto();
+      var olhando = window.setInterval(function () {
+        var agora = alvo.getBoundingClientRect();
+        if (agora.width > 0 || agora.height > 0) { window.clearInterval(olhando); mostrar(); }
+      }, 400);
+      solto = function () { window.clearInterval(olhando); };
+      falar(textoDoPasso());
+      return;
+    }
+
     espera.hidden = true;
     alvo.scrollIntoView({ block: "center", behavior: "smooth" });
     window.setTimeout(function () { porAnel(alvo); porBalao(alvo); }, 180);

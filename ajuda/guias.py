@@ -84,6 +84,23 @@ GUIAS: tuple[Guia, ...] = (
         ),
     ),
     Guia(
+        "carteira-distribuir", "Distribuir os leads entre a equipe",
+        "Marcar, escolher quem atende e repartir por igual.", "Empresas", "comercial:empresas",
+        (
+            Passo("Quem ainda não tem dono", "Filtre por Sem responsável: é a fila de quem chegou e ninguém pegou.",
+                  "empresa-filtros", "ver", "comercial:empresas"),
+            Passo("Marcar", "Marque as empresas que quer repartir. O botão do cabeçalho marca todas de uma vez.",
+                  "empresa-lista", "ver", "comercial:empresas"),
+            Passo("Quem atende", "Escolha os vendedores. O número ao lado do nome é a carteira que cada um já tem.",
+                  "carteira-barra", "ver", "comercial:empresas"),
+            Passo("Conferir antes", "A prévia diz quanto cada um recebe. A sobra começa por quem tem menos.",
+                  "carteira-barra", "ver", "comercial:empresas"),
+            Passo("Repartir", "Distribuir faz a divisão. Cada vendedor passa a ver a parte dele na hora.",
+                  "carteira-barra", "ver", "comercial:empresas"),
+        ),
+        ("admin", "gestor"),
+    ),
+    Guia(
         "atividade-marcar", "Marcar a próxima atividade",
         "O compromisso que mantém o negócio vivo.", "Atividades", "comercial:atividades",
         (

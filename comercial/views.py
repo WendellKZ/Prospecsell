@@ -12,7 +12,7 @@ from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 from nucleo.models import Registro, registrar
 
-from . import acesso, agenda, cadastro, receita, servicos
+from . import acesso, agenda, cadastro, carteira, receita, servicos
 from . import cnpj as regras_cnpj
 from .cnpj import limpar as limpar_cnpj
 from .forms import EmpresaForm, NegocioForm, PerderForm, PessoaForm
@@ -424,13 +424,32 @@ def empresas(request):
         abertos &= Q(pk__in=[])
     elif not acesso.gere(request):
         abertos &= Q(negocios__responsavel=request.user)
+    gere = acesso.gere(request)
+    responsavel = request.GET.get("responsavel", "") if gere else ""
+    if responsavel == "sem":
+        base = base.filter(responsavel=None)
+    elif _inteiro(responsavel):
+        base = base.filter(responsavel_id=_inteiro(responsavel))
+    else:
+        responsavel = ""
+
     base = base.annotate(abertos=Count("negocios", filter=abertos, distinct=True)).order_by("nome", "pk")
+
+    equipe = []
+    if gere:
+        pessoas = list(carteira.vendedores_da_conta(request.conta))
+        carga = carteira.carteira_de_cada(request.conta, pessoas)
+        equipe = [{"pessoa": p, "quantas": carga[p.pk]} for p in pessoas]
 
     return render(
         request,
         "comercial/empresas.html",
         {
             "pagina": _pagina(request, base.select_related("responsavel")),
+            "gere": gere,
+            "equipe": equipe,
+            "sem_dono": acesso.empresas_visiveis(request).filter(responsavel=None).count() if gere else 0,
+            "responsavel": responsavel,
             "abas": abas,
             "aba": aba,
             "busca": busca,
@@ -705,3 +724,31 @@ def pessoa_excluir(request, pk):
     pessoa.delete()
     messages.success(request, f"{nome} foi excluída.")
     return redirect("comercial:empresa", pk=empresa)
+
+
+@require_POST
+@exige_perfil(*acesso.GESTAO)
+def empresas_distribuir(request):
+    """Reparte as empresas marcadas entre os vendedores escolhidos."""
+    ids = [int(v) for v in request.POST.getlist("empresa") if v.isdigit()]
+    pessoas = [int(v) for v in request.POST.getlist("pessoa") if v.isdigit()]
+    acao = request.POST.get("acao", "distribuir")
+    try:
+        if acao == "soltar":
+            feito = carteira.soltar(request, ids)
+            messages.success(
+                request,
+                f"{feito['quantas']} empresa{'s voltaram' if feito['quantas'] != 1 else ' voltou'} "
+                "para a fila sem responsável."
+                if feito["quantas"] else "Nenhuma das empresas marcadas tinha responsável.",
+            )
+        else:
+            feito = carteira.distribuir(request, ids, pessoas)
+            messages.success(
+                request,
+                f"{feito['quantas']} empresa{'s' if feito['quantas'] != 1 else ''} na carteira "
+                f"de quem você escolheu — {feito['resumo']}.",
+            )
+    except carteira.NaoPode as erro:
+        messages.error(request, str(erro))
+    return redirect(request.POST.get("voltar") or "comercial:empresas")
