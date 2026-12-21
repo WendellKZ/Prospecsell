@@ -40,6 +40,14 @@ def _so_respostas(dados):
 
 
 @transaction.atomic
+def _botao_do_topo(blocos):
+    """O mesmo texto do botão do topo, para o cabeçalho falar a mesma língua da página."""
+    for bloco in blocos:
+        if bloco.get("tipo") == "topo" and bloco.get("botao"):
+            return bloco["botao"][:40]
+    return "Quero saber mais"
+
+
 def criar_com_assistente(nome, respostas, por, conta, formulario=None, cor=None, cor_botao=None, logo=None):
     """Cria o rascunho montado pelo assistente. Sem formulário escolhido, cria o recomendado."""
     r = _so_respostas(respostas)
@@ -64,6 +72,11 @@ def criar_com_assistente(nome, respostas, por, conta, formulario=None, cor=None,
         descricao_busca=montada["descricao_busca"],
         formulario=formulario,
         blocos=montada["blocos"],
+        # A página já nasce com as duas barras: o cabeçalho leva ao formulário e o rodapé
+        # dá à empresa um lugar de contato. Quem não quiser, desmarca no editor.
+        cabecalho=True,
+        cabecalho_botao=_botao_do_topo(montada["blocos"]),
+        rodape=True,
         criado_por=por,
     )
     registrar(conta, por, Registro.Acao.MARKETING, f"Criou a página {pagina.nome} com o assistente")

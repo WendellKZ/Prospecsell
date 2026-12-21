@@ -1,6 +1,6 @@
 {% extends "app.html" %}
 {% load static %}
-{% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block titulo %}Editar {{ pagina.nome }} · Landing pages · Prospecsell{% endblock %}
 {% block scripts %}<script src="{% static 'ps/js/paginas_previa.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Editar página{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · {% include "paginas/_situacao.html" %} · enviada pronta</p>{% endblock %}

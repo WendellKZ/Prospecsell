@@ -1,7 +1,7 @@
 {% extends "app.html" %}
 {% load static %}
 {% block scripts %}<script src="{% static 'ps/js/paginas_previa.js' %}" defer></script>{% endblock %}
-{% block titulo %}Refazer {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block titulo %}Refazer {{ pagina.nome }} · Landing pages · Prospecsell{% endblock %}
 {% block cabeca %}Refazer com o assistente{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · mude as respostas e o assistente monta o rascunho de novo</p>{% endblock %}
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina' pagina.pk %}">Cancelar</a>{% endblock %}

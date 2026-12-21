@@ -332,7 +332,7 @@ class ConversaTests(Base):
         ("quero tirar um contato da lista de e-mails", "marketing", "lista"),
         ("onde configuro os motivos de perda", "admin", "motivo"),
         ("qual a diferença entre gestor e vendedor", "admin", "perfil"),
-        ("onde vejo as páginas publicadas", "marketing", "pagina"),
+        ("onde vejo as páginas publicadas", "marketing", "landing"),
         ("como mudar minha senha", "vendedor", "conta"),
         ("onde vejo as atividades atrasadas", "vendedor", "atividade"),
         ("posso ter mais de um funil", "admin", "funil"),

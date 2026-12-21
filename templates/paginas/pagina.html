@@ -1,5 +1,5 @@
 {% extends "app.html" %}
-{% block titulo %}{{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block titulo %}{{ pagina.nome }} · Landing pages · Prospecsell{% endblock %}
 {% block cabeca %}{{ pagina.nome }}{% endblock %}
 {% block sub %}<p>{% include "paginas/_situacao.html" %} · {% if pagina.enviada %}Enviada pronta{% else %}{{ pagina.get_objetivo_display }}{% endif %}</p>{% endblock %}
 {% block acoes %}

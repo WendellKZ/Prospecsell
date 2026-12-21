@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block titulo %}Editar {{ pagina.nome }} · Landing pages · Prospecsell{% endblock %}
 {% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_estudio.js' %}" defer></script>{% endblock %}
 {% block corpo %}
 <div class="ps-estudio" data-tino="pagina-editor" data-estudio
@@ -97,6 +97,50 @@
           {% include "paginas/_campo_cor.html" with campo=form.cor_botao %}
           {% include "_campo.html" with campo=form.titulo_busca %}
           {% include "_campo.html" with campo=form.descricao_busca %}
+          <details class="ps-grupo">
+            <summary>Cabeçalho</summary>
+            {% include "_caixa.html" with campo=form.cabecalho %}
+            {% include "_campo.html" with campo=form.cabecalho_logo %}
+            {% include "paginas/_campo_links.html" with campo=form.cabecalho_links %}
+            {% include "_campo.html" with campo=form.cabecalho_botao %}
+          </details>
+          <details class="ps-grupo">
+            <summary>Rodapé</summary>
+            {% include "_caixa.html" with campo=form.rodape %}
+            {% include "_campo.html" with campo=form.rodape_texto %}
+            {% include "_campo.html" with campo=form.rodape_telefone %}
+            {% include "_campo.html" with campo=form.rodape_whatsapp %}
+            {% include "_campo.html" with campo=form.rodape_email %}
+            {% include "_campo.html" with campo=form.rodape_endereco %}
+            {% include "paginas/_campo_links.html" with campo=form.rodape_links %}
+            {% include "_campo.html" with campo=form.rodape_instagram %}
+            {% include "_campo.html" with campo=form.rodape_linkedin %}
+            {% include "_campo.html" with campo=form.rodape_facebook %}
+            {% include "_campo.html" with campo=form.rodape_youtube %}
+            {% include "_campo.html" with campo=form.rodape_privacidade %}
+          </details>
+          <details class="ps-grupo">
+            <summary>Cabeçalho</summary>
+            {% include "_caixa.html" with campo=form.cabecalho %}
+            {% include "_campo.html" with campo=form.cabecalho_logo %}
+            {% include "paginas/_campo_links.html" with campo=form.cabecalho_links %}
+            {% include "_campo.html" with campo=form.cabecalho_botao %}
+          </details>
+          <details class="ps-grupo">
+            <summary>Rodapé</summary>
+            {% include "_caixa.html" with campo=form.rodape %}
+            {% include "_campo.html" with campo=form.rodape_texto %}
+            {% include "_campo.html" with campo=form.rodape_telefone %}
+            {% include "_campo.html" with campo=form.rodape_whatsapp %}
+            {% include "_campo.html" with campo=form.rodape_email %}
+            {% include "_campo.html" with campo=form.rodape_endereco %}
+            {% include "paginas/_campo_links.html" with campo=form.rodape_links %}
+            {% include "_campo.html" with campo=form.rodape_instagram %}
+            {% include "_campo.html" with campo=form.rodape_linkedin %}
+            {% include "_campo.html" with campo=form.rodape_facebook %}
+            {% include "_campo.html" with campo=form.rodape_youtube %}
+            {% include "_campo.html" with campo=form.rodape_privacidade %}
+          </details>
         </form>
         <p class="ps-ajuda">Prefere a lista de blocos, com todos os campos em formulário? <a class="ps-link" href="?lista=1" data-sair>Abrir o editor em lista</a>.</p>
       </section>

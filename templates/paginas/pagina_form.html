@@ -1,6 +1,6 @@
 {% extends "app.html" %}
 {% load static %}
-{% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
+{% block titulo %}Editar {{ pagina.nome }} · Landing pages · Prospecsell{% endblock %}
 {% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_previa.js' %}" defer></script><script src="{% static 'ps/js/paginas_editor.js' %}" defer></script><script src="{% static 'ps/js/paginas_arrastar.js' %}" defer></script>{% endblock %}
 {% block cabeca %}Editar página{% endblock %}
 {% block sub %}<p>{{ pagina.nome }} · {% include "paginas/_situacao.html" %}</p>{% endblock %}
@@ -44,6 +44,28 @@
           </div>
           {% include "_campo.html" with campo=form.titulo_busca %}
           {% include "_campo.html" with campo=form.descricao_busca %}
+          <details class="ps-grupo">
+            <summary>Cabeçalho</summary>
+            {% include "_caixa.html" with campo=form.cabecalho %}
+            {% include "_campo.html" with campo=form.cabecalho_logo %}
+            {% include "paginas/_campo_links.html" with campo=form.cabecalho_links %}
+            {% include "_campo.html" with campo=form.cabecalho_botao %}
+          </details>
+          <details class="ps-grupo">
+            <summary>Rodapé</summary>
+            {% include "_caixa.html" with campo=form.rodape %}
+            {% include "_campo.html" with campo=form.rodape_texto %}
+            {% include "_campo.html" with campo=form.rodape_telefone %}
+            {% include "_campo.html" with campo=form.rodape_whatsapp %}
+            {% include "_campo.html" with campo=form.rodape_email %}
+            {% include "_campo.html" with campo=form.rodape_endereco %}
+            {% include "paginas/_campo_links.html" with campo=form.rodape_links %}
+            {% include "_campo.html" with campo=form.rodape_instagram %}
+            {% include "_campo.html" with campo=form.rodape_linkedin %}
+            {% include "_campo.html" with campo=form.rodape_facebook %}
+            {% include "_campo.html" with campo=form.rodape_youtube %}
+            {% include "_campo.html" with campo=form.rodape_privacidade %}
+          </details>
         </fieldset>
         <div class="ps-form-pe"><button class="ps-botao" type="submit">Salvar rascunho</button></div>
       </form>

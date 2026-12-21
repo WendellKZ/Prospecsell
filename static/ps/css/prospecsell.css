@@ -942,3 +942,20 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
   .ct-quem { flex-direction: column; align-items: stretch; }
   .ct-acoes .ps-botao { flex: 1; }
 }
+
+/* ---------- 30. Grupo recolhível no formulário ---------- */
+/* O editor da landing page ganhou muitos campos: cabeçalho e rodapé ficam fechados. */
+.ps-grupo { border: 1px solid var(--borda); border-radius: var(--raio-m); background: var(--branco); }
+.ps-grupo + .ps-grupo { margin-top: 10px; }
+.ps-grupo > summary {
+  padding: 11px 14px; font-weight: 600; cursor: pointer; list-style: none;
+  display: flex; align-items: center; justify-content: space-between; border-radius: var(--raio-m);
+}
+.ps-grupo > summary::-webkit-details-marker { display: none; }
+.ps-grupo > summary::after { content: "+"; font-size: 18px; color: var(--suave); }
+.ps-grupo[open] > summary::after { content: "−"; }
+.ps-grupo[open] > summary { border-bottom: 1px solid var(--borda); border-radius: var(--raio-m) var(--raio-m) 0 0; }
+.ps-grupo > summary:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+.ps-grupo > .ps-campo, .ps-grupo > .ps-caixa { padding: 0 14px; }
+.ps-grupo > .ps-campo:first-of-type, .ps-grupo > .ps-caixa:first-of-type { padding-top: 12px; }
+.ps-grupo > *:last-child { padding-bottom: 14px; }

@@ -18,10 +18,23 @@
 </head>
 <body class="pg{% if canvas %} pc{% endif %}">
 {% if exemplo and not canvas %}<p class="pg-aviso">{{ aviso|default:"Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado." }}</p>{% endif %}
+{% if cabecalho %}
+<header class="pg-barra l-{{ cabecalho.logo }}">
+  <div class="pg-largura">
+    {% if logo %}<img class="pg-barra-logo" src="{{ logo }}" alt="{{ conta.nome }}">{% elif conta %}<p class="pg-barra-marca">{{ conta.nome }}</p>{% endif %}
+    {% if cabecalho.links %}
+    <nav class="pg-barra-links" aria-label="Seções da página">
+      {% for link in cabecalho.links %}<a href="{{ link.destino }}"{% if link.fora %} rel="noopener"{% endif %}>{{ link.rotulo }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% if cabecalho.botao %}<a class="pg-botao pequeno" href="#formulario">{{ cabecalho.botao }}</a>{% endif %}
+  </div>
+</header>
+{% endif %}
 <main>
 {% for bloco in blocos %}
   {% if bloco.tipo == "topo" %}
-  <header{% do_bloco bloco %} class="pg-topo{% if bloco.imagem %} com-imagem t-{{ bloco.imagem_tamanho }}{% endif %}">
+  <header{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-topo{% if bloco.imagem %} com-imagem t-{{ bloco.imagem_tamanho }}{% endif %}">
     <div class="pg-largura">
       <div class="pg-topo-texto">
         {% if logo %}<img class="pg-logo" src="{{ logo }}" alt="{{ conta.nome }}">{% elif conta %}<p class="pg-marca">{{ conta.nome }}</p>{% endif %}
@@ -34,31 +47,31 @@
   </header>
 
   {% elif bloco.tipo == "texto" %}
-  <section{% do_bloco bloco %} class="pg-secao"><div class="pg-largura estreita">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao"><div class="pg-largura estreita">
     {% if bloco.titulo or canvas %}<h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>{% endif %}
     {% if canvas %}<p class="pg-area"{% editavel bloco "texto" %}>{{ bloco.texto }}</p>{% else %}{% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}{% endif %}
   </div></section>
 
   {% elif bloco.tipo == "beneficios" %}
-  <section{% do_bloco bloco %} class="pg-secao"><div class="pg-largura">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao"><div class="pg-largura">
     {% if bloco.titulo or canvas %}<h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>{% endif %}
     <ul class="pg-beneficios"{% if canvas %} data-lista="itens"{% endif %}>{% for item in bloco.itens %}<li{% if canvas %} data-item{% endif %}{% editavel bloco "itens" forloop.counter0 %}>{{ item }}</li>{% endfor %}</ul>
   </div></section>
 
   {% elif bloco.tipo == "passos" %}
-  <section{% do_bloco bloco %} class="pg-secao clara"><div class="pg-largura">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao clara"><div class="pg-largura">
     {% if bloco.titulo or canvas %}<h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>{% endif %}
     <ol class="pg-passos"{% if canvas %} data-lista="itens"{% endif %}>{% for item in bloco.itens %}<li{% if canvas %} data-item{% endif %}{% editavel bloco "itens" forloop.counter0 %}>{{ item }}</li>{% endfor %}</ol>
   </div></section>
 
   {% elif bloco.tipo == "numeros" %}
-  <section{% do_bloco bloco %} class="pg-secao"><div class="pg-largura">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao"><div class="pg-largura">
     {% if bloco.titulo or canvas %}<h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>{% endif %}
     <dl class="pg-numeros"{% if canvas %} data-lista="itens"{% endif %}>{% for par in bloco.pares %}<div{% if canvas %} data-item{% endif %}><dt{% editavel bloco "itens" forloop.counter0 "a" %}>{{ par.a }}</dt><dd{% editavel bloco "itens" forloop.counter0 "b" %}>{{ par.b }}</dd></div>{% endfor %}</dl>
   </div></section>
 
   {% elif bloco.tipo == "prova" %}
-  <section{% do_bloco bloco %} class="pg-secao clara"><div class="pg-largura estreita">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao clara"><div class="pg-largura estreita">
     <figure class="pg-prova">
       <blockquote>{% if canvas %}<p class="pg-area"{% editavel bloco "texto" %}>{{ bloco.texto }}</p>{% else %}{% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}{% endif %}</blockquote>
       {% if bloco.autor or canvas %}<figcaption{% editavel bloco "autor" %}>{{ bloco.autor }}</figcaption>{% endif %}
@@ -66,7 +79,7 @@
   </div></section>
 
   {% elif bloco.tipo == "imagem" %}
-  <section{% do_bloco bloco %} class="pg-secao pg-figura l-{{ bloco.largura }}{% if bloco.largura == "livre" %} w-{{ bloco.largura_livre }}{% endif %} a-{{ bloco.alinhamento }}{% if bloco.alinhamento == "livre" %} x-{{ bloco.posicao_livre }}{% endif %}{% if bloco.espaco == "colada" %} colada{% endif %}"><div class="pg-largura">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao pg-figura l-{{ bloco.largura }}{% if bloco.largura == "livre" %} w-{{ bloco.largura_livre }}{% endif %} a-{{ bloco.alinhamento }}{% if bloco.alinhamento == "livre" %} x-{{ bloco.posicao_livre }}{% endif %}{% if bloco.espaco == "colada" %} colada{% endif %}"><div class="pg-largura">
     {% if not bloco.src %}{% if canvas %}<button type="button" class="pg-sem-imagem" data-imagem="src">Clique para escolher a imagem, ou solte um arquivo aqui</button>{% endif %}{% else %}
     {% if bloco.destino %}<a class="pg-figura-clique" href="{{ bloco.destino }}"{% if bloco.acao == "endereco" %} rel="noopener"{% endif %}>{% endif %}
     <img class="pg-imagem f-{{ bloco.formato }} o-{{ bloco.foco }} c-{{ bloco.cantos }}" src="{{ bloco.src }}" alt="{{ bloco.alt }}"{% if not forloop.first %} loading="lazy"{% endif %}{% if canvas %} data-imagem="src"{% endif %}>
@@ -74,7 +87,7 @@
   </div></section>
 
   {% elif bloco.tipo == "midia" %}
-  <section{% do_bloco bloco %} class="pg-secao"><div class="pg-largura">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao"><div class="pg-largura">
     <div class="pg-midia t-{{ bloco.imagem_tamanho }}{% if bloco.inversa %} inversa{% endif %}">
       {% if bloco.imagem %}<img class="f-{{ bloco.formato }} o-{{ bloco.foco }}" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}" loading="lazy"{% if canvas %} data-imagem="imagem"{% endif %}>{% elif canvas %}<button type="button" class="pg-sem-imagem" data-imagem="imagem">Clique para escolher a imagem, ou solte um arquivo aqui</button>{% endif %}
       <div>
@@ -85,7 +98,7 @@
   </div></section>
 
   {% elif bloco.tipo == "perguntas" %}
-  <section{% do_bloco bloco %} class="pg-secao"><div class="pg-largura estreita">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-secao"><div class="pg-largura estreita">
     {% if bloco.titulo or canvas %}<h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>{% endif %}
     <div class="pg-perguntas"{% if canvas %} data-lista="itens"{% endif %}>
       {% if canvas %}{% for par in bloco.pares %}<div class="pg-pergunta" data-item><p class="pg-pergunta-titulo"{% editavel bloco "itens" forloop.counter0 "a" %}>{{ par.a }}</p><p{% editavel bloco "itens" forloop.counter0 "b" %}>{{ par.b }}</p></div>{% endfor %}{% else %}{% for par in bloco.pares %}<details><summary>{{ par.a }}</summary>{% if par.b %}<p>{{ par.b }}</p>{% endif %}</details>{% endfor %}{% endif %}
@@ -93,7 +106,7 @@
   </div></section>
 
   {% elif bloco.tipo == "chamada" %}
-  <section{% do_bloco bloco %} class="pg-chamada"><div class="pg-largura">
+  <section{% if bloco.ancora %} id="{{ bloco.ancora }}"{% endif %}{% do_bloco bloco %} class="pg-chamada"><div class="pg-largura">
     <h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>
     <a class="pg-botao" href="#formulario"{% editavel bloco "botao" %}>{{ bloco.botao }}</a>
   </div></section>
@@ -142,6 +155,43 @@
   {% if exemplo and not canvas %}<section class="pg-secao"><div class="pg-largura estreita"><p class="pg-nota">A página ainda não tem blocos preenchidos.</p></div></section>{% endif %}
 {% endfor %}
 </main>
+{% if rodape %}
+<footer class="pg-rodape">
+  <div class="pg-largura">
+    <div class="pg-rodape-sobre">
+      {% if logo %}<img class="pg-rodape-logo" src="{{ logo }}" alt="{{ conta.nome }}">{% elif conta %}<p class="pg-rodape-marca">{{ conta.nome }}</p>{% endif %}
+      {% if rodape.texto %}<p class="pg-rodape-texto">{{ rodape.texto }}</p>{% endif %}
+      {% if rodape.endereco %}<p class="pg-rodape-endereco">{{ rodape.endereco }}</p>{% endif %}
+    </div>
+    {% if rodape.telefone or rodape.whatsapp or rodape.email %}
+    <div class="pg-rodape-bloco">
+      <h2>Fale com a gente</h2>
+      <ul>
+        {% if rodape.telefone %}<li><a href="{{ rodape.telefone_link }}">{{ rodape.telefone }}</a></li>{% endif %}
+        {% if rodape.whatsapp %}<li><a href="{{ rodape.whatsapp_link }}" rel="noopener">WhatsApp {{ rodape.whatsapp }}</a></li>{% endif %}
+        {% if rodape.email %}<li><a href="mailto:{{ rodape.email }}">{{ rodape.email }}</a></li>{% endif %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if rodape.links %}
+    <div class="pg-rodape-bloco">
+      <h2>Links</h2>
+      <ul>{% for link in rodape.links %}<li><a href="{{ link.destino }}"{% if link.fora %} rel="noopener"{% endif %}>{{ link.rotulo }}</a></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+  <div class="pg-largura pg-rodape-fim">
+    <p>{% if conta %}{{ conta.nome }}{% endif %}</p>
+    {% if rodape.redes %}
+    <nav class="pg-redes" aria-label="Redes sociais">
+      {% for rede in rodape.redes %}<a href="{{ rede.url }}" rel="noopener">{{ rede.nome }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% if rodape.privacidade %}<a class="pg-rodape-privacidade" href="{{ rodape.privacidade }}" rel="noopener">Política de privacidade</a>{% endif %}
+  </div>
+</footer>
+{% else %}
 <footer class="pg-pe"><div class="pg-largura">{% if conta %}{{ conta.nome }}{% endif %}</div></footer>
+{% endif %}
 </body>
 </html>

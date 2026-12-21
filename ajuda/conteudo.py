@@ -38,7 +38,7 @@ SECOES: tuple[Secao, ...] = (
                 "Em **Funil** cada negócio anda de etapa em etapa até fechar.",
                 "Em **Atividades** fica o que você combinou de fazer, com data e hora.",
                 "Em **Marketing** saem os e-mails e os fluxos automáticos.",
-                "Em **Páginas** você publica landing pages que trazem contato novo.",
+                "Em **Landing pages** você publica as páginas que trazem contato novo.",
             ),
             rotas=("inicio:inicio",),
         ),
@@ -217,12 +217,12 @@ SECOES: tuple[Secao, ...] = (
             rotas=("marketing:fluxos", "marketing:fluxo"),
         ),
     )),
-    Secao("paginas", "Páginas", "paginas", (
+    Secao("paginas", "Landing pages", "paginas", (
         Topico(
             "pagina-nova", "Criar uma landing page",
             "A página é publicada com endereço próprio e o formulário dela cai direto nos contatos.",
             (
-                "Em **Páginas**, clique em **Nova página**.",
+                "Em **Landing pages**, clique em **Nova landing page**.",
                 "Comece do modelo pronto e troque os textos no editor, com a prévia ao lado.",
                 "Suba as imagens e posicione cada uma arrastando com o mouse.",
                 "Escolha a cor da marca do cliente; o aviso de contraste diz se o texto fica legível.",
@@ -230,6 +230,21 @@ SECOES: tuple[Secao, ...] = (
             ),
             perfis=("admin", "gestor", "marketing"),
             rotas=("paginas:paginas", "paginas:pagina", "paginas:pagina_editar"),
+        ),
+        Topico(
+            "pagina-barras", "Cabeçalho e rodapé da landing page",
+            "A barra do topo leva ao formulário; o rodapé dá à empresa um lugar de contato.",
+            (
+                "No editor, abra **Cabeçalho**. Marque **Mostrar o cabeçalho** e escolha o lado do logo.",
+                "Os links vão um por linha, no formato **Rótulo | destino**. Até 4.",
+                "O destino é um endereço https:// ou **#** mais uma seção da própria página. "
+                "As seções da página aparecem embaixo do campo.",
+                "O botão do cabeçalho leva sempre ao formulário, e acompanha a pessoa enquanto ela rola.",
+                "Em **Rodapé**, preencha telefone, WhatsApp, e-mail e endereço. Só o que tem valor aparece.",
+                "As redes e a política de privacidade fecham o rodapé. Até 6 links.",
+            ),
+            perfis=("admin", "gestor", "marketing"),
+            rotas=("paginas:pagina_editar",),
         ),
     )),
     Secao("conta", "Conta e equipe", "equipe", (
@@ -276,6 +291,10 @@ PERGUNTAS: tuple[Pergunta, ...] = (
     Pergunta("De onde vêm os dados da empresa quando digito o CNPJ?",
              "De fontes públicas da Receita Federal. Elas trazem razão social, endereço, porte e "
              "situação. Telefone, e-mail e responsável você preenche."),
+    Pergunta("O link do cabeçalho não vai para a seção. Por quê?",
+             "O destino precisa ser # mais o nome da seção, e a seção precisa existir na página. "
+             "O editor lista embaixo do campo as seções que a página tem; o título do bloco é "
+             "que dá o nome. Link para seção que saiu some da página, sem quebrar nada."),
     Pergunta("Por que a inscrição estadual veio em branco?",
              "Ela é das Fazendas estaduais, não do cadastro federal, então nem toda consulta acha. "
              "Empresa isenta também não tem. Nesses casos, o campo fica livre para digitar."),

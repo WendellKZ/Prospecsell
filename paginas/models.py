@@ -171,6 +171,42 @@ class Pagina(DaConta):
     arquivo_nome = models.CharField(max_length=160, blank=True)
     # O que a leitura do arquivo achou: título, campos de cada formulário, avisos e contagens.
     arquivo_notas = models.JSONField(default=dict, blank=True)
+    # --- Cabeçalho e rodapé: as duas barras que emolduram a página (barras.py) ---
+    cabecalho = models.BooleanField("mostrar o cabeçalho", default=False)
+    cabecalho_logo = models.CharField(
+        "posição do logo", max_length=8, choices=[("esquerda", "À esquerda"), ("centro", "No centro")],
+        default="esquerda",
+    )
+    cabecalho_links = models.TextField(
+        "links do cabeçalho", blank=True,
+        help_text="Um por linha, no formato Rótulo | destino. Até 4.",
+    )
+    cabecalho_botao = models.CharField(
+        "botão do cabeçalho", max_length=40, blank=True,
+        help_text="Leva ao formulário. Vazio, o cabeçalho fica sem botão.",
+    )
+    rodape = models.BooleanField("mostrar o rodapé", default=False)
+    rodape_texto = models.CharField(
+        "frase do rodapé", max_length=200, blank=True,
+        help_text="Uma linha sobre a empresa. Vazio, aparece só o nome da conta.",
+    )
+    rodape_telefone = models.CharField("telefone", max_length=40, blank=True)
+    rodape_whatsapp = models.CharField(
+        "WhatsApp", max_length=40, blank=True, help_text="Só os números, com DDD.",
+    )
+    rodape_email = models.EmailField("e-mail", max_length=254, blank=True)
+    rodape_endereco = models.CharField("endereço", max_length=200, blank=True)
+    rodape_links = models.TextField(
+        "links do rodapé", blank=True, help_text="Um por linha, no formato Rótulo | destino. Até 6.",
+    )
+    rodape_instagram = models.URLField("Instagram", max_length=200, blank=True)
+    rodape_linkedin = models.URLField("LinkedIn", max_length=200, blank=True)
+    rodape_facebook = models.URLField("Facebook", max_length=200, blank=True)
+    rodape_youtube = models.URLField("YouTube", max_length=200, blank=True)
+    rodape_privacidade = models.URLField(
+        "política de privacidade", max_length=200, blank=True,
+        help_text="O link da sua política. Aparece no fim do rodapé.",
+    )
     situacao = models.CharField(max_length=10, choices=Situacao.choices, default=Situacao.RASCUNHO)
     publicada_em = models.DateTimeField(null=True, blank=True)
     criado_por = models.ForeignKey(

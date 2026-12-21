@@ -75,8 +75,8 @@ class ImagemPeloMouseTests(BasePaginas):
         blocos = [BLOCOS[0], {"tipo": "imagem", "src": ""}, dict(FIGURA, largura="livre", largura_livre=60)]
         resposta = self.client.post(reverse("paginas:previa_do_editor", args=[self.pagina.pk]), {"blocos": json.dumps(blocos)})
         html = resposta.content.decode()
-        self.assertIn('<header data-n="0" data-tipo="topo" class="pg-topo', html)
-        self.assertIn('<section data-n="2" data-tipo="imagem" class="pg-secao pg-figura l-livre w-60', html)  # o bloco vazio (1) não aparece
+        self.assertIn('data-n="0" data-tipo="topo" class="pg-topo', html)
+        self.assertIn('data-n="2" data-tipo="imagem" class="pg-secao pg-figura l-livre w-60', html)  # o bloco vazio (1) não aparece
         self.assertNotIn('data-n="1"', html)
 
     def test_editor_carrega_o_arraste_e_os_campos_de_numero(self):

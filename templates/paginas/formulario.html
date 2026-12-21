@@ -47,7 +47,7 @@
       {% endif %}
     </section>
     <section class="ps-cartao" aria-labelledby="uso-titulo">
-      <h2 id="uso-titulo">Páginas que usam</h2>
+      <h2 id="uso-titulo">Landing pages que usam</h2>
       {% if paginas %}
       <ul class="ps-lista">{% for p in paginas %}<li><strong><a class="ps-link" href="{% url 'paginas:pagina' p.pk %}">{{ p.nome }}</a></strong><span>{{ p.get_situacao_display }}</span></li>{% endfor %}</ul>
       {% else %}

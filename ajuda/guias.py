@@ -162,9 +162,9 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         "pagina-criar", "Criar uma landing page",
-        "Do modelo ao link no ar.", "Páginas", "paginas:paginas",
+        "Do modelo ao link no ar.", "Landing pages", "paginas:paginas",
         (
-            Passo("As páginas", "Rascunho e publicada ficam aqui, com o número de respostas de cada uma.",
+            Passo("As landing pages", "Rascunho e publicada ficam aqui, com o número de respostas de cada uma.",
                   "paginas-lista", "ver", "paginas:paginas"),
             Passo("Nova página", "Comece uma. O modelo pronto já vem com todas as seções.",
                   "pagina-nova", "clicar", "paginas:paginas"),

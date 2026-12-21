@@ -48,7 +48,7 @@ def contexto(request):
             principal.append(_item("Prospecção", "prospeccao:painel", atual, ("prospeccao:",), "prospeccao"))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR, Vinculo.Perfil.MARKETING):
             principal.append(_item("Marketing", "marketing:painel", atual, ("marketing:",), "marketing"))
-            principal.append(_item("Páginas", "paginas:paginas", atual, ("paginas:",), "paginas"))
+            principal.append(_item("Landing pages", "paginas:paginas", atual, ("paginas:",), "paginas"))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
             conta.append(_item("Equipe", "identidade:equipe", atual, (), "equipe"))
             conta.append(_item("Registro", "nucleo:registro", atual, (), "registro"))

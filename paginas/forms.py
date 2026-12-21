@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 
 from nucleo.formularios import Estilo
 
+from . import ancoras, barras
 from . import blocos as regras
 from . import cores
 from .models import CAMPOS, Formulario, Imagem, Pagina
@@ -111,7 +112,20 @@ class PaginaForm(_ComCores, Estilo, forms.ModelForm):
 
     class Meta:
         model = Pagina
-        fields = ["nome", "endereco", "cor", "cor_botao", "titulo_busca", "descricao_busca"]
+        fields = [
+            "nome", "endereco", "cor", "cor_botao", "titulo_busca", "descricao_busca",
+            "cabecalho", "cabecalho_logo", "cabecalho_links", "cabecalho_botao",
+            "rodape", "rodape_texto", "rodape_telefone", "rodape_whatsapp", "rodape_email",
+            "rodape_endereco", "rodape_links", "rodape_instagram", "rodape_linkedin",
+            "rodape_facebook", "rodape_youtube", "rodape_privacidade",
+        ]
+        widgets = {
+            "cabecalho_links": forms.Textarea(attrs={"rows": 4, "placeholder": "Como funciona | #como-funciona"}),
+            "rodape_links": forms.Textarea(attrs={"rows": 4, "placeholder": "Termos de uso | https://..."}),
+            "rodape_endereco": forms.TextInput(attrs={"placeholder": "Rua, número, cidade"}),
+            "rodape_whatsapp": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "(11) 99999-0000"}),
+            "rodape_telefone": forms.TextInput(attrs={"inputmode": "tel"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -119,6 +133,29 @@ class PaginaForm(_ComCores, Estilo, forms.ModelForm):
         self.fields["formulario"].initial = self.instance.formulario_id
         self.fields["logo"].queryset = Imagem.objects.defer("conteudo")
         self.fields["logo"].initial = self.instance.logo_id
+        # Tela antiga ou envio sem o campo: vale o padrão do modelo, não um erro.
+        self.fields["cabecalho_logo"].required = False
+
+    def clean_cabecalho_logo(self):
+        return self.cleaned_data.get("cabecalho_logo") or "esquerda"
+
+    def _ancoras(self):
+        """As seções que os links podem apontar: as do que está sendo salvo, não as do banco."""
+        enviados = self.data.get("blocos") if hasattr(self, "data") else None
+        if enviados:
+            try:
+                return ancoras.ids(json.loads(enviados))
+            except (TypeError, ValueError):
+                pass
+        return ancoras.ids(self.instance.blocos)
+
+    def clean_cabecalho_links(self):
+        barras.ler_links(self.cleaned_data["cabecalho_links"], barras.LINKS_DO_CABECALHO, self._ancoras())
+        return self.cleaned_data["cabecalho_links"]
+
+    def clean_rodape_links(self):
+        barras.ler_links(self.cleaned_data["rodape_links"], barras.LINKS_DO_RODAPE, self._ancoras())
+        return self.cleaned_data["rodape_links"]
 
     def clean_endereco(self):
         endereco = self.cleaned_data["endereco"]
@@ -188,6 +225,24 @@ class EnviadaEdicaoForm(Estilo, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["formulario"].queryset = Formulario.objects.all()
         self.fields["formulario"].initial = self.instance.formulario_id
+
+    def _ancoras(self):
+        """As seções que os links podem apontar: as do que está sendo salvo, não as do banco."""
+        enviados = self.data.get("blocos") if hasattr(self, "data") else None
+        if enviados:
+            try:
+                return ancoras.ids(json.loads(enviados))
+            except (TypeError, ValueError):
+                pass
+        return ancoras.ids(self.instance.blocos)
+
+    def clean_cabecalho_links(self):
+        barras.ler_links(self.cleaned_data["cabecalho_links"], barras.LINKS_DO_CABECALHO, self._ancoras())
+        return self.cleaned_data["cabecalho_links"]
+
+    def clean_rodape_links(self):
+        barras.ler_links(self.cleaned_data["rodape_links"], barras.LINKS_DO_RODAPE, self._ancoras())
+        return self.cleaned_data["rodape_links"]
 
     def clean_endereco(self):
         endereco = self.cleaned_data["endereco"]

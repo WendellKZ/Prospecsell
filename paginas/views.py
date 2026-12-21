@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from identidade.servicos import RegraQuebrada
 from nucleo.acesso import exige_perfil
 
-from . import aprovacao, assistente, cores, enviada, estudio, imagens, politica, revisor, servicos
+from . import ancoras, aprovacao, assistente, barras, cores, enviada, estudio, imagens, politica, revisor, servicos
 from . import blocos as regras
 from .acesso import PERFIS
 from .forms import (
@@ -49,6 +49,11 @@ def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, pos
     if posicoes and len(posicoes) == len(prontos):
         for pronto, n in zip(prontos, posicoes):
             pronto["n"] = n
+    # O id de cada seção: é para ele que os links do cabeçalho e do rodapé apontam.
+    for i, ident in ancoras.por_posicao(blocos).items():
+        if i < len(prontos):
+            prontos[i]["ancora"] = ident
+    nomes = ancoras.ids(blocos)
     return {
         "pagina": pagina,
         # As cores viram um arquivo de estilo com endereço próprio (ver views_publicas.cores).
@@ -57,6 +62,8 @@ def _contexto_publico(pagina, blocos, envio=None, exemplo=True, origem=None, pos
         "logo": pagina.logo.caminho if pagina.logo_id else "",
         "conta": pagina.conta if pagina.conta_id else None,
         "blocos": prontos,
+        "cabecalho": barras.do_cabecalho(pagina, nomes),
+        "rodape": barras.do_rodape(pagina, nomes),
         "formulario": formulario,
         "envio": envio or (EnvioForm(formulario, initial=inicial) if formulario else None),
         "exemplo": exemplo,
@@ -266,6 +273,7 @@ def pagina_editar(request, pk):
             "analise": servicos.analise(pagina),
             "imagens": imagens.da_conta(),
             "bases": cores.BASES,
+            "ancoras": ancoras.de(blocos),
         },
     )
 
@@ -288,6 +296,7 @@ def _estudio(request, pagina):
             "modelos": estudio.modelos(pagina),
             "imagens": imagens.da_conta(),
             "bases": cores.BASES,
+            "ancoras": ancoras.de(regras.rascunho(pagina.blocos)),
             "analise": estudio.para_a_tela(servicos.analise(pagina), revisor.revisar(pagina, regras.rascunho(pagina.blocos))),
             "ideias": assistente.ideias_de_titulo(pagina.objetivo, pagina.oferta, pagina.publico, pagina.tom) if pagina.oferta else [],
         },

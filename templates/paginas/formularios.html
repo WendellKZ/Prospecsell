@@ -1,5 +1,5 @@
 {% extends "app.html" %}
-{% block titulo %}Formulários · Páginas · Prospecsell{% endblock %}
+{% block titulo %}Formulários · Landing pages · Prospecsell{% endblock %}
 {% block cabeca %}Formulários{% endblock %}
 {% block sub %}<p>O que cada página pede ao visitante, e o que acontece com quem preenche</p>{% endblock %}
 {% block acoes %}<a class="ps-botao" href="{% url 'paginas:formulario_novo' %}">Novo formulário</a>{% endblock %}
@@ -9,13 +9,13 @@
   {% if formularios %}
   <div class="ps-rolagem">
     <table class="ps-tabela empilha">
-      <thead><tr><th>Formulário</th><th>Campos</th><th>Páginas</th><th>Respostas</th></tr></thead>
+      <thead><tr><th>Formulário</th><th>Campos</th><th>Landing pages</th><th>Respostas</th></tr></thead>
       <tbody>
         {% for f in formularios %}
         <tr>
           <td><a class="ps-link nome" href="{% url 'paginas:formulario' f.pk %}">{{ f.nome }}</a>{% if f.etiqueta %}<span class="menor">Etiqueta: {{ f.etiqueta }}</span>{% endif %}</td>
           <td data-rotulo="Campos">{{ f.quantos_campos }}</td>
-          <td data-rotulo="Páginas">{{ f.usos }}</td>
+          <td data-rotulo="Landing pages">{{ f.usos }}</td>
           <td data-rotulo="Respostas" class="nome">{{ f.quantas }}</td>
         </tr>
         {% endfor %}

@@ -1,0 +1,10 @@
+{% comment %}
+Um link por linha. A lista de âncoras ao lado é só ajuda: quem digita escolhe o destino.
+{% endcomment %}
+<div class="ps-campo">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  {{ campo }}
+  {% if campo.help_text %}<p class="ps-ajuda">{{ campo.help_text }}</p>{% endif %}
+  {% if ancoras %}<p class="ps-ajuda">Seções desta página: {% for a in ancoras %}<code>#{{ a.id }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% for erro in campo.errors %}<p class="ps-erro">{{ erro }}</p>{% endfor %}
+</div>

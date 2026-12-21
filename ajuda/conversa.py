@@ -66,6 +66,8 @@ SINONIMOS = {
     "senha": ("senha", "entrar"), "logar": ("entrar",), "login": ("entrar",),
     "cnpj": ("cnpj", "empresa", "receita"), "receita": ("receita", "cnpj"),
     "lead": ("prospeccao", "contato", "empresa"), "leads": ("prospeccao", "contato", "empresa"),
+    "cabecalho": ("cabecalho", "menu"), "menu": ("cabecalho", "menu"), "topo": ("cabecalho",),
+    "rodape": ("rodape",), "whatsapp": ("rodape", "contato"), "redes": ("rodape",),
     "ie": ("inscricao",), "inscricao": ("inscricao", "estadual"), "estadual": ("inscricao", "estadual"),
     "distribuir": ("distribuir", "carteira"), "repartir": ("distribuir", "carteira"),
     "dividir": ("distribuir", "carteira"), "carteira": ("carteira", "empresa"),
