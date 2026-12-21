@@ -119,7 +119,7 @@ TELAS: tuple[Tela, ...] = (
        "O cadastro de empresas, com busca por nome, CNPJ e cidade.",
        "Empresas", CADASTRO,
        ("cadastrar empresa", "buscar", "distribuir a carteira", "tirar o responsável"),
-       ("clientes", "contas", "cnpj", "carteira", "base de clientes", "distribuir",
+       ("clientes", "contas", "cnpj", "inscricao estadual", "carteira", "base de clientes", "distribuir",
         "repartir", "dividir", "lead", "leads", "dono", "responsavel", "sem dono")),
     _t("comercial:empresa_nova", "Nova empresa",
        "Cadastra uma empresa. O CNPJ vem primeiro: com ele o sistema busca os dados públicos "

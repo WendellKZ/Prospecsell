@@ -116,6 +116,7 @@
       <dl class="ps-dados">
         {% if empresa.razao_social %}<div><dt>Razão social</dt><dd>{{ empresa.razao_social }}</dd></div>{% endif %}
         <div><dt>CNPJ</dt><dd>{{ empresa.cnpj|cnpj|default:"—" }}</dd></div>
+        {% if empresa.inscricao_estadual %}<div><dt>Inscrição estadual</dt><dd>{{ empresa.inscricao_estadual }}</dd></div>{% endif %}
         <div><dt>Porte</dt><dd>{{ empresa.get_porte_display|default:"—" }}</dd></div>
         <div><dt>Setor</dt><dd>{{ empresa.setor|default:"—" }}</dd></div>
         {% if empresa.funcionarios %}<div><dt>Funcionários</dt><dd>{{ empresa.get_funcionarios_display }}</dd></div>{% endif %}

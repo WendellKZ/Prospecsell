@@ -62,12 +62,13 @@ class EmpresaForm(Estilo, forms.ModelForm):
     class Meta:
         model = Empresa
         fields = [
-            "cnpj", "nome", "razao_social", "situacao", "porte", "funcionarios", "setor",
+            "cnpj", "inscricao_estadual", "nome", "razao_social", "situacao", "porte", "funcionarios", "setor",
             "cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf",
             "telefone", "email", "site", "observacoes",
         ]  # fmt: skip
         widgets = {
             "cnpj": forms.TextInput(attrs={"maxlength": 18, "placeholder": "00.000.000/0000-00", "autocomplete": "off", "inputmode": "text"}),
+            "inscricao_estadual": forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
             "cep": forms.TextInput(attrs={"maxlength": 9, "placeholder": "00000-000", "inputmode": "numeric"}),
             "telefone": forms.TextInput(attrs={"inputmode": "tel"}),
             "observacoes": forms.Textarea(attrs={"rows": 3}),

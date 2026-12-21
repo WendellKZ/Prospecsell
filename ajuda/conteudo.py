@@ -136,6 +136,7 @@ SECOES: tuple[Secao, ...] = (
                 "Clique em **Nova empresa**.",
                 "Digite o CNPJ no primeiro campo e espere a busca.",
                 "Confira razão social, endereço e porte. O que veio da Receita fica marcado.",
+                "A inscrição estadual vem quando a consulta acha: empresa isenta fica sem, e dá para digitar.",
                 "Complete o que a Receita não tem: contato, telefone e responsável.",
                 "O que é obrigatório sai de **Configurações › Cadastro**, e cada conta escolhe o seu.",
             ),
@@ -275,6 +276,9 @@ PERGUNTAS: tuple[Pergunta, ...] = (
     Pergunta("De onde vêm os dados da empresa quando digito o CNPJ?",
              "De fontes públicas da Receita Federal. Elas trazem razão social, endereço, porte e "
              "situação. Telefone, e-mail e responsável você preenche."),
+    Pergunta("Por que a inscrição estadual veio em branco?",
+             "Ela é das Fazendas estaduais, não do cadastro federal, então nem toda consulta acha. "
+             "Empresa isenta também não tem. Nesses casos, o campo fica livre para digitar."),
     Pergunta("Por que não vejo uma empresa que o meu colega vê?",
              "Empresa tem dono. O vendedor vê as de que é responsável e aquelas em que tem "
              "negócio aberto. Peça ao gerente para passar a empresa para você."),

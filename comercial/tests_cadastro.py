@@ -60,6 +60,7 @@ def da_cnpjws(numero, **trocas):
             "atividade_principal": {"id": "4530703", "descricao": "Comércio a varejo de peças"},
             "atividades_secundarias": [{"id": "4520001", "descricao": "Manutenção mecânica"}],
             "estado": {"sigla": "SP"}, "cidade": {"nome": "São Paulo"},
+            "inscricoes_estaduais": [{"inscricao_estadual": "114.606.919.117", "ativo": True, "estado": {"sigla": "SP"}}],
         },
     }  # fmt: skip
     dados.update(trocas)
@@ -189,7 +190,8 @@ class ConsultaTests(BaseCadastro):
         self.assertIsNone(receita.guardada(self.c1))
         receita.consultar(self.c1)
         receita.consultar(regras_cnpj.formatar(self.c1))
-        self.assertEqual(len(self.fontes.chamadas), 1)
+        # Duas chamadas na primeira vez: a BrasilAPI respondeu e o CNPJ.ws deu a inscrição estadual.
+        self.assertEqual(self.fontes.chamadas, [("brasilapi", self.c1), ("cnpjws", self.c1)])
         self.assertEqual(receita.guardada(self.c1)["cnpj"], self.c1)
 
     def test_nao_achou_fica_guardado_por_pouco_tempo(self):
@@ -275,7 +277,8 @@ class TelaDaConsultaTests(BaseCadastro):
         resposta = self.pedir(self.c1)
         self.assertEqual(resposta.status_code, 409)
         self.assertIsNone(resposta.json()["existe"])
-        self.assertEqual(self.fontes.chamadas, [("brasilapi", self.c1)])  # só a consulta de quem editava
+        # Só a consulta de quem editava: a BrasilAPI respondeu e o CNPJ.ws deu a inscrição estadual.
+        self.assertEqual(self.fontes.chamadas, [("brasilapi", self.c1), ("cnpjws", self.c1)])
 
     def test_quem_pode_e_limite_de_consultas(self):
         for pessoa, codigo in ((self.fin, 403), (self.mel, 200), (self.ana, 200)):
@@ -382,14 +385,18 @@ class SalvarComAReceitaTests(BaseCadastro):
         self.assertEqual(empresa.receita["fonte"], "BrasilAPI")
         self.assertEqual(len(empresa.receita["socios"]), 2)
         self.assertIsNotNone(empresa.receita_em)
-        self.assertEqual(len(self.fontes.chamadas), 1)
+        # A tela preenche a inscrição estadual; o envio veio sem ela, e o formulário é a palavra final.
+        self.assertEqual(empresa.inscricao_estadual, "")
+        self.assertEqual(len(self.fontes.chamadas), 2)  # a inscrição estadual custa a segunda fonte
 
     def test_sem_a_busca_na_tela_o_salvar_busca_e_completa_o_vazio(self):
         self.como(self.carla)
+        self.fontes.cnpjws[self.c1] = da_cnpjws(self.c1)  # é dele que vem a inscrição estadual
         self.client.post(reverse("comercial:empresa_nova"), self.envio(self.c1, cidade="Santo André"))
         empresa = self.empresa(cnpj=self.c1)
         self.assertEqual((empresa.cidade, empresa.telefone, empresa.email, empresa.cep, empresa.porte), ("Santo André", "(11) 4220-1234", "contato@acme.test", "09521300", "pequena"))
         self.assertEqual(empresa.na_receita, "ativa")
+        self.assertEqual(empresa.inscricao_estadual, "114606919117")  # a BrasilAPI não tem: veio do CNPJ.ws
 
     def test_fonte_fora_do_ar_ou_busca_desligada_nao_impedem_o_cadastro(self):
         self.como(self.carla)
@@ -487,3 +494,88 @@ class SalvarComAReceitaTests(BaseCadastro):
         self.assertEqual((linha["na_receita"], linha["cnae"], linha["email"], linha["cep"], linha["abertura"]), ("Ativa", "4530703", "contato@acme.test", "09521300", "2015-03-10"))
         self.assertEqual(len(linha["socios"]), 2)
         json.dumps(linha)  # tudo o que sai é texto, número ou lista
+
+
+@override_settings(PS_CNPJ_FONTES=["brasilapi", "cnpjws"])
+class InscricaoEstadualTests(Base):
+    """A inscrição estadual vem da consulta: é das Fazendas estaduais, não do cadastro federal."""
+
+    def _local(self, inscricoes, uf="SP"):
+        return {"estado": {"sigla": uf}, "inscricoes_estaduais": inscricoes}
+
+    def test_pega_a_ativa_do_estado_da_empresa(self):
+        local = self._local([
+            {"inscricao_estadual": "283242809", "ativo": True, "estado": {"sigla": "MS"}},
+            {"inscricao_estadual": "111222333", "ativo": True, "estado": {"sigla": "SP"}},
+        ])
+        self.assertEqual(receita._inscricao_estadual(local), "111222333")
+
+    def test_sem_a_do_estado_fica_com_outra_ativa(self):
+        local = self._local([{"inscricao_estadual": "283242809", "ativo": True, "estado": {"sigla": "MS"}}])
+        self.assertEqual(receita._inscricao_estadual(local), "283242809")
+
+    def test_a_do_estado_vale_mesmo_inativa_antes_da_de_fora(self):
+        local = self._local([
+            {"inscricao_estadual": "999", "ativo": True, "estado": {"sigla": "MS"}},
+            {"inscricao_estadual": "777", "ativo": False, "estado": {"sigla": "SP"}},
+        ])
+        self.assertEqual(receita._inscricao_estadual(local), "777")
+
+    def test_empresa_isenta_fica_sem_inscricao(self):
+        self.assertEqual(receita._inscricao_estadual(self._local([])), "")
+
+    def test_a_pontuacao_sai_e_o_tamanho_e_cortado(self):
+        local = self._local([{"inscricao_estadual": "111.222.333.444", "ativo": True, "estado": {"sigla": "SP"}}])
+        self.assertEqual(receita._inscricao_estadual(local), "111222333444")
+
+    def test_lixo_no_lugar_da_lista_nao_derruba(self):
+        self.assertEqual(receita._inscricao_estadual({"estado": {"sigla": "SP"}, "inscricoes_estaduais": "x"}), "")
+        self.assertEqual(receita._inscricao_estadual({}), "")
+
+    def test_a_fonte_sem_inscricao_e_completada_pela_que_tem(self):
+        """A primeira fonte responde o resto; a inscrição vem de uma segunda chamada."""
+        pedidos = []
+
+        def falso(nome, cnpj, espera):
+            pedidos.append(nome)
+            if nome == "brasilapi":
+                return receita._montar(cnpj=cnpj, razao_social="Empresa Exemplo", fonte="BrasilAPI")
+            return receita._montar(cnpj=cnpj, razao_social="Empresa Exemplo", inscricao_estadual="111222333", fonte="CNPJ.ws")
+
+        with mock.patch.object(receita, "_pedir", falso):
+            lido = receita.consultar("19131243000197")
+        self.assertEqual(lido["inscricao_estadual"], "111222333")
+        self.assertEqual(pedidos, ["brasilapi", "cnpjws"])
+
+    def test_quem_ja_trouxe_a_inscricao_nao_leva_outra_chamada(self):
+        pedidos = []
+
+        def falso(nome, cnpj, espera):
+            pedidos.append(nome)
+            return receita._montar(cnpj=cnpj, razao_social="Empresa Exemplo", inscricao_estadual="999", fonte="CNPJ.ws")
+
+        with mock.patch.object(receita, "_pedir", falso), override_settings(PS_CNPJ_FONTES=["cnpjws", "brasilapi"]):
+            lido = receita.consultar("19131243000197")
+        self.assertEqual((lido["inscricao_estadual"], pedidos), ("999", ["cnpjws"]))
+
+    def test_a_segunda_fonte_fora_do_ar_nao_derruba_a_consulta(self):
+        def falso(nome, cnpj, espera):
+            if nome == "cnpjws":
+                raise receita.ForaDoAr("sem resposta")
+            return receita._montar(cnpj=cnpj, razao_social="Empresa Exemplo", fonte="BrasilAPI")
+
+        with mock.patch.object(receita, "_pedir", falso):
+            lido = receita.consultar("19131243000197")
+        self.assertEqual((lido["razao_social"], lido["inscricao_estadual"]), ("Empresa Exemplo", ""))
+
+    def test_entra_no_formulario_e_na_empresa(self):
+        lido = receita._montar(cnpj="19131243000197", razao_social="Empresa Exemplo", inscricao_estadual="111222333")
+        self.assertEqual(receita.para_o_formulario(lido)["inscricao_estadual"], "111222333")
+        empresa = Empresa(nome="Exemplo")
+        receita.aplicar(empresa, lido)
+        self.assertEqual(empresa.inscricao_estadual, "111222333")
+
+    def test_o_que_a_pessoa_digitou_nao_e_trocado(self):
+        empresa = Empresa(nome="Exemplo", inscricao_estadual="000111222")
+        receita.aplicar(empresa, receita._montar(cnpj="1", razao_social="X", inscricao_estadual="111222333"))
+        self.assertEqual(empresa.inscricao_estadual, "000111222")

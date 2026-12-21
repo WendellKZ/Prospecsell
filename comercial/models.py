@@ -44,6 +44,10 @@ class Empresa(DaConta):
     nome = models.CharField("nome", max_length=160, help_text="Como a empresa é conhecida.")
     razao_social = models.CharField("razão social", max_length=200, blank=True)
     cnpj = models.CharField("CNPJ", max_length=14, blank=True)
+    inscricao_estadual = models.CharField(
+        "inscrição estadual", max_length=20, blank=True,
+        help_text="Do estado onde a empresa fica. Vazio quando é isenta ou quando a consulta não traz.",
+    )
     porte = models.CharField("porte", max_length=10, choices=Porte.choices, blank=True)
     funcionarios = models.CharField("funcionários", max_length=10, choices=Funcionarios.choices, blank=True)
     setor = models.CharField("setor", max_length=120, blank=True, help_text="A atividade principal. Vem da Receita, e pode ser trocada.")
@@ -115,6 +119,7 @@ class Empresa(DaConta):
 CAMPOS_EXIGIVEIS = [
     ("cnpj", "CNPJ"),
     ("razao_social", "Razão social"),
+    ("inscricao_estadual", "Inscrição estadual"),
     ("porte", "Porte"),
     ("funcionarios", "Funcionários"),
     ("setor", "Setor"),

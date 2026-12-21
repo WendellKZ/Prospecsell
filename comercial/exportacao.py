@@ -27,6 +27,7 @@ def dados_da_conta(conta):
                 "nome": e.nome,
                 "razao_social": e.razao_social,
                 "cnpj": formatar(e.cnpj),
+                "inscricao_estadual": e.inscricao_estadual,
                 "porte": e.get_porte_display() if e.porte else "",
                 "setor": e.setor,
                 "funcionarios": e.get_funcionarios_display() if e.funcionarios else "",

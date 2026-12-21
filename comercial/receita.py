@@ -172,7 +172,7 @@ def _inteiro(valor):
 def _montar(**partes):
     """O dicionário comum às fontes, com os mesmos nomes e sempre com todas as chaves."""
     lido = {
-        "cnpj": "", "razao_social": "", "fantasia": "", "matriz": None, "na_receita": "", "na_receita_desde": "",
+        "cnpj": "", "razao_social": "", "fantasia": "", "inscricao_estadual": "", "matriz": None, "na_receita": "", "na_receita_desde": "",
         "abertura": "", "natureza_juridica": "", "porte": "", "porte_texto": "", "cnae": "", "setor": "",
         "atividades": [], "capital_social": "", "simples": None, "mei": None, "cep": "", "logradouro": "",
         "numero": "", "complemento": "", "bairro": "", "cidade": "", "uf": "", "telefone": "", "telefone_2": "",
@@ -189,6 +189,22 @@ def _montar(**partes):
 
 
 # ----------------------------------------------------------------------------- fontes
+
+
+def _inscricao_estadual(local):
+    """A inscrição estadual que vale para o cadastro.
+
+    Uma empresa pode ter inscrição em vários estados; a do cadastro é a do estado onde o
+    estabelecimento fica. Entre as desse estado, a ativa. Sem nenhuma, fica vazio: isenta ou
+    fonte que não informa.
+    """
+    uf = _t(_d(local.get("estado")).get("sigla"), 2).upper()
+    todas = _lista(local.get("inscricoes_estaduais"))
+    daqui = [i for i in todas if _t(_d(i.get("estado")).get("sigla"), 2).upper() == uf]
+    for grupo in ([i for i in daqui if i.get("ativo")], daqui, [i for i in todas if i.get("ativo")]):
+        if grupo:
+            return _digitos(grupo[0].get("inscricao_estadual"))[:20]
+    return ""
 
 
 def _ler_brasilapi(dados):
@@ -242,7 +258,7 @@ def _ler_brasilapi(dados):
         telefone_2=_telefone(dados.get("ddd_telefone_2")),
         email=_email(dados.get("email")),
         socios=socios,
-        fonte="BrasilAPI",
+        fonte="BrasilAPI",  # o cadastro federal não tem inscrição estadual
     )
 
 
@@ -273,6 +289,7 @@ def _ler_cnpjws(dados):
         cnpj=regras_cnpj.limpar(_t(local.get("cnpj"), 30)),
         razao_social=_t(dados.get("razao_social")),
         fantasia=_t(local.get("nome_fantasia"), 160),
+        inscricao_estadual=_inscricao_estadual(local),
         matriz={"matriz": True, "filial": False}.get(tipo),
         na_receita=_NA_RECEITA.get(_t(local.get("situacao_cadastral"), 20).lower(), ""),
         na_receita_desde=_data(local.get("data_situacao_cadastral")),
@@ -305,6 +322,11 @@ FONTES = {
     "brasilapi": ("PS_CNPJ_BRASILAPI_URL", "https://brasilapi.com.br/api/cnpj/v1/{cnpj}", _ler_brasilapi),
     "cnpjws": ("PS_CNPJ_CNPJWS_URL", "https://publica.cnpj.ws/cnpj/{cnpj}", _ler_cnpjws),
 }
+
+
+# A inscrição estadual é das Fazendas estaduais: o cadastro federal não a tem, então só a
+# fonte que enriquece com os estados informa. Quem responder primeiro sem ela é completado.
+FONTES_COM_IE = ("cnpjws",)
 
 
 def _ordem():
@@ -346,6 +368,27 @@ def _pedir(nome, cnpj, espera):
     return lido
 
 
+def _completar_inscricao(lido, cnpj, espera, ja_tentadas):
+    """Busca só a inscrição estadual numa fonte que a tenha, quando a que respondeu não trouxe.
+
+    Uma chamada a mais por CNPJ novo, e só nesse caso: o resultado inteiro fica guardado
+    depois. Falha aqui não muda nada — o campo continua vazio e a pessoa digita.
+    """
+    if lido.get("inscricao_estadual"):
+        return
+    for nome in _ordem():
+        if nome in ja_tentadas or nome not in FONTES_COM_IE:
+            continue
+        try:
+            outra = _pedir(nome, cnpj, espera)
+        except (NaoAchou, ForaDoAr) as erro:
+            registro.info("Inscrição estadual não veio: %s", erro)
+            continue
+        if outra.get("inscricao_estadual"):
+            lido["inscricao_estadual"] = outra["inscricao_estadual"]
+            return
+
+
 def _chave(cnpj):
     return f"receita:{cnpj}"
 
@@ -379,6 +422,7 @@ def consultar(cnpj, espera=ESPERA):
         except ForaDoAr as erro:
             registro.warning("Consulta de CNPJ: %s", erro)
             continue
+        _completar_inscricao(lido, cnpj, espera, ja_tentadas=_ordem()[: _ordem().index(nome) + 1])
         cache.set(_chave(cnpj), lido, GUARDA)
         return lido
     if achou_em_alguma:
@@ -391,7 +435,7 @@ def consultar(cnpj, espera=ESPERA):
 
 # O que o cadastro deixa a pessoa trocar: a consulta só preenche o que estiver vazio.
 CAMPOS_DO_FORMULARIO = (
-    "nome", "razao_social", "porte", "setor", "cep", "logradouro", "numero", "complemento", "bairro", "cidade",
+    "nome", "razao_social", "inscricao_estadual", "porte", "setor", "cep", "logradouro", "numero", "complemento", "bairro", "cidade",
     "uf", "telefone", "email",
 )  # fmt: skip
 
