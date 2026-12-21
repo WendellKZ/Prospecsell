@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ps %}
 {% block corpo %}
 <div class="ps-casca">
   <aside class="ps-lado">
     <div class="ps-lado-topo">
-      <a class="ps-marca" href="{% if nav.na_plataforma %}{% url 'bastidores:contas' %}{% else %}{% url 'inicio:inicio' %}{% endif %}">Prospecsell<span>.</span></a>
+      <a class="ps-marca" href="{% if nav.na_plataforma %}{% url 'bastidores:contas' %}{% else %}{% url 'inicio:inicio' %}{% endif %}">{% include "_marca.html" %}<span class="ps-marca-nome">Prospecsell<i>.</i></span></a>
       <button class="ps-menu-botao" type="button" data-menu aria-expanded="false" aria-controls="ps-menu">Menu</button>
     </div>
 
@@ -12,7 +13,7 @@
       <nav class="ps-nav" aria-label="Plataforma">
         <p class="ps-nav-titulo">Plataforma</p>
         {% for item in nav.plataforma %}
-        <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+        <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{% icone item.icone %}<span>{{ item.rotulo }}</span></a>
         {% endfor %}
       </nav>
       {% endif %}
@@ -20,10 +21,10 @@
       {% if nav.principal %}
       <nav class="ps-nav" aria-label="Principal">
         {% for item in nav.principal %}
-        <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+        <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{% icone item.icone %}<span>{{ item.rotulo }}</span></a>
         {% endfor %}
         {% for rotulo in nav.em_breve %}
-        <span class="ps-nav-breve">{{ rotulo }} <small>em breve</small></span>
+        <span class="ps-nav-breve"><span>{{ rotulo }}</span> <small>em breve</small></span>
         {% endfor %}
       </nav>
       {% endif %}
@@ -32,7 +33,7 @@
       <nav class="ps-nav" aria-label="Conta">
         <p class="ps-nav-titulo">Conta</p>
         {% for item in nav.conta %}
-        <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+        <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{% icone item.icone %}<span>{{ item.rotulo }}</span></a>
         {% endfor %}
       </nav>
       {% endif %}

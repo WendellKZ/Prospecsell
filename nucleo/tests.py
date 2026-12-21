@@ -92,3 +92,38 @@ class TelaDoRegistroTests(TestCase):
     def test_sem_login_vai_para_o_entrar(self):
         resposta = self.client.get(reverse("nucleo:registro"))
         self.assertRedirects(resposta, "/entrar/?next=/registro/")
+
+
+class IconesTests(TestCase):
+    """Os ícones da barra lateral: desenhados aqui, sempre no mesmo formato."""
+
+    def setUp(self):
+        self.aurora = criar_conta("aurora")
+        self.ana = criar_pessoa("ana@aurora.test", self.aurora, Vinculo.Perfil.ADMIN)
+
+    def test_cada_item_do_menu_tem_o_icone_dele(self):
+        from nucleo import icones
+
+        entrar_em(self.client, self.ana, self.aurora)
+        tela = self.client.get(reverse("inicio:inicio"))
+        itens = tela.context["nav"]["principal"] + tela.context["nav"]["conta"]
+        self.assertTrue(itens)
+        for item in itens:
+            self.assertTrue(item["icone"], item["rotulo"])
+            self.assertTrue(icones.desenho(item["icone"]), item["icone"])
+        self.assertEqual(tela.content.decode().count('class="ps-icone"'), len(itens))
+
+    def test_icone_desconhecido_nao_desenha_nada(self):
+        from nucleo import icones
+
+        self.assertEqual(icones.desenho("inventado"), "")
+        self.assertEqual(icones.desenho(""), "")
+
+    def test_a_marca_entra_com_o_simbolo_nas_telas_de_dentro_e_na_de_entrada(self):
+        entrar_em(self.client, self.ana, self.aurora)
+        dentro = self.client.get(reverse("inicio:inicio"))
+        self.assertContains(dentro, "ps-marca-simbolo")
+        self.assertContains(dentro, "Prospecsell")
+        self.client.logout()
+        fora = self.client.get(reverse("identidade:entrar"))
+        self.assertContains(fora, "ps-marca-simbolo")

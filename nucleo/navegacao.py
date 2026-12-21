@@ -6,9 +6,9 @@ from django.urls import reverse
 EM_BREVE = []
 
 
-def _item(rotulo, rota, atual, prefixos=()):
+def _item(rotulo, rota, atual, prefixos=(), icone=""):
     ativo = atual == rota or any(atual.startswith(p) for p in prefixos)
-    return {"rotulo": rotulo, "url": reverse(rota), "ativo": ativo}
+    return {"rotulo": rotulo, "url": reverse(rota), "ativo": ativo, "icone": icone}
 
 
 def contexto(request):
@@ -25,35 +25,35 @@ def contexto(request):
 
     if na_plataforma and usuario.is_staff:
         plataforma = [
-            _item("Contas", "bastidores:contas", atual, ("bastidores:conta",)),
-            _item("Nova conta", "bastidores:nova", atual),
+            _item("Contas", "bastidores:contas", atual, ("bastidores:conta",), "contas"),
+            _item("Nova conta", "bastidores:nova", atual, (), "nova"),
         ]
     elif vinculo is not None:
         from identidade.models import Vinculo
 
-        principal = [_item("Início", "inicio:inicio", atual)]
+        principal = [_item("Início", "inicio:inicio", atual, (), "inicio")]
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR, Vinculo.Perfil.VENDEDOR):
             principal.append(
-                _item("Funil", "comercial:funil", atual, ("comercial:negocio",))
+                _item("Funil", "comercial:funil", atual, ("comercial:negocio",), "funil")
             )
             principal.append(
-                _item("Atividades", "comercial:atividades", atual, ("comercial:atividade",))
+                _item("Atividades", "comercial:atividades", atual, ("comercial:atividade",), "atividades")
             )
         if vinculo.perfil != Vinculo.Perfil.FINANCEIRO:
             principal.append(
-                _item("Empresas", "comercial:empresas", atual, ("comercial:empresa", "comercial:pessoa"))
+                _item("Empresas", "comercial:empresas", atual, ("comercial:empresa", "comercial:pessoa"), "empresas")
             )
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
-            principal.append(_item("Prospecção", "prospeccao:painel", atual, ("prospeccao:",)))
+            principal.append(_item("Prospecção", "prospeccao:painel", atual, ("prospeccao:",), "prospeccao"))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR, Vinculo.Perfil.MARKETING):
-            principal.append(_item("Marketing", "marketing:painel", atual, ("marketing:",)))
-            principal.append(_item("Páginas", "paginas:paginas", atual, ("paginas:",)))
+            principal.append(_item("Marketing", "marketing:painel", atual, ("marketing:",), "marketing"))
+            principal.append(_item("Páginas", "paginas:paginas", atual, ("paginas:",), "paginas"))
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
-            conta.append(_item("Equipe", "identidade:equipe", atual))
-            conta.append(_item("Registro", "nucleo:registro", atual))
+            conta.append(_item("Equipe", "identidade:equipe", atual, (), "equipe"))
+            conta.append(_item("Registro", "nucleo:registro", atual, (), "registro"))
         if vinculo.perfil == Vinculo.Perfil.ADMIN:
             conta.append(
-                _item("Configurações", "identidade:configuracoes", atual, ("comercial:config_", "prospeccao:conexao"))
+                _item("Configurações", "identidade:configuracoes", atual, ("comercial:config_", "prospeccao:conexao"), "configuracoes")
             )
 
     return {
@@ -63,6 +63,6 @@ def contexto(request):
             "conta": conta,
             "plataforma": plataforma,
             "na_plataforma": na_plataforma,
-            "minha_conta": _item("Minha conta", "identidade:minha_conta", atual),
+            "minha_conta": _item("Minha conta", "identidade:minha_conta", atual, (), "pessoa"),
         }
     }

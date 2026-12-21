@@ -15,6 +15,36 @@ Produto próprio, escrito do zero a partir da especificação do projeto.
 - **Painel da plataforma** (`/bastidores/`), só para a equipe do Prospecsell: criar, ajustar, suspender e excluir contas.
 - **Identidade visual própria** ("Bloco de cor"): índigo, girassol e coral, fonte Plus Jakarta Sans.
 
+## Identidade e front
+
+- **Bloco de cor**: índigo (#1A1440), girassol (#FFC53D) e coral (#FF6B4A) em campos chapados.
+  O resto da tela é tinta e papel: a cor marca o que importa, nunca enfeita.
+- **Símbolo**: o funil de blocos, em `templates/_marca.html`. As outras duas opções desenhadas
+  ficam em `static/ps/img/marcas/`, com o passo a passo para trocar no `LEIA-ME.md` de lá.
+  O desenho usa `currentColor`: fica índigo nas telas claras e branco na barra escura.
+  A marca em PNG para uso fora do sistema está na mesma pasta.
+- **Ícones** (`nucleo/icones.py`, tag `{% icone "nome" %}`): geometria simples de 24 px, traço de
+  2 px, desenhados aqui — nenhum vem de biblioteca de terceiros. A barra lateral usa um por item.
+- **Tipografia**: Instrument Sans, uma família só, servida pelo próprio servidor, com algarismo
+  tabular em toda a aplicação (`font-variant-numeric: tabular-nums`) para coluna de valor alinhar.
+  Pesos 400 corpo, 500 rótulo, 600 título. A Plus Jakarta Sans ficou só nas landing pages
+  publicadas (`static/ps/css/pagina.css`), que são do cliente, não da aplicação.
+- **Escala**: corpo de 15 px, título da tela 27 px, título de cartão 16 px, rótulos 13 px,
+  botões e campos de 42 px (32 px os pequenos).
+- **Canto**: diz a hierarquia, não é um valor só para tudo — 10 px painel (`--raio-g`),
+  8 px controle (`--raio-m`), 6 px etiqueta (`--raio-p`).
+- **Profundidade**: sombra só no que flutua de verdade (diálogo, menu, cartão em arraste,
+  caixa do Entrar). O que está assentado na página se separa por régua de 1 px.
+- **Movimento**: responde ao clique e não entra sozinho. O botão encolhe 3% ao ser pressionado
+  (`:active`), e o efeito de passar o mouse só existe onde há mouse
+  (`@media (hover: hover) and (pointer: fine)`).
+- **O que não entra**: degradê, trama de fundo, disco de canto, barra de cor antes de cada
+  título, rótulo em caixa-alta rastreada e trecho colorido no meio de uma frase. São os tiques
+  que fazem uma tela parecer gerada, e cada um foi retirado de propósito.
+- **Acessibilidade**: com `prefers-contrast: more` as réguas escurecem; com
+  `prefers-reduced-motion` saem as transições; com `forced-colors` as telas ficam só com as
+  bordas do sistema. Nada de estilo inline: a política de conteúdo só aceita o arquivo de CSS.
+
 ## Fase 2: empresas, pessoas, negócios e funis
 
 - **Empresas e pessoas**: cadastro com busca, CNPJ validado (numérico e alfanumérico) e único dentro da conta.

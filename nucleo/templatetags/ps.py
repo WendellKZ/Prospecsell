@@ -1,6 +1,14 @@
 from django import template
 
+from nucleo import icones
+
 register = template.Library()
+
+
+@register.simple_tag
+def icone(nome):
+    """O ícone do Prospecsell, desenhado em nucleo/icones.py."""
+    return icones.desenho(nome)
 
 
 @register.simple_tag(takes_context=True)
