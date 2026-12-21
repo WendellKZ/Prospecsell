@@ -7,7 +7,7 @@
 {% include "prospeccao/_abas.html" with aba_pro="painel" %}
 {% if not con.ativa %}{% include "prospeccao/_desligada.html" %}{% endif %}
 
-<section class="ps-blocos" aria-label="Uso do mês">
+<section class="ps-blocos" data-tino="prospeccao-painel" aria-label="Uso do mês">
   <div class="ps-bloco indigo"><span>Consultas no mês</span><strong>{{ uso.usadas }}</strong><small>de {{ uso.teto }} do teto</small></div>
   <div class="ps-bloco girassol"><span>Ainda cabem</span><strong>{{ uso.restam }}</strong><small>consultas por CNPJ neste mês</small></div>
   <div class="ps-bloco branco"><span>Na fila</span><strong>{{ fila }}</strong><small>{% if fila == 1 %}empresa esperando{% else %}empresas esperando{% endif %}</small></div>

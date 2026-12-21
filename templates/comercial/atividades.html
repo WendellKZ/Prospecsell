@@ -5,7 +5,7 @@
 {% block sub %}<p>Ligações, reuniões, visitas e tarefas{% if not quem %} que estão com você{% elif quem == "todos" %} de toda a equipe{% endif %}</p>{% endblock %}
 {% block acoes %}
   {% if gere %}<a class="ps-botao secundario" href="{% url 'comercial:atividades_relatorio' %}">Feitas por vendedor</a>{% endif %}
-  <a class="ps-botao" href="{% url 'comercial:atividade_nova' %}{% if vista == 'dia' %}?data={{ dia|date:'Y-m-d' }}{% endif %}">Nova atividade</a>
+  <a class="ps-botao" data-tino="atividade-nova" href="{% url 'comercial:atividade_nova' %}{% if vista == 'dia' %}?data={{ dia|date:'Y-m-d' }}{% endif %}">Nova atividade</a>
 {% endblock %}
 {% block conteudo %}
 <nav class="ps-abas" aria-label="Visão">
@@ -31,7 +31,7 @@
 {% endif %}
 
 {% if vista == "lista" %}
-<div class="ps-colunas iguais">
+<div class="ps-colunas iguais" data-tino="atividades-lista">
   <div class="ps-pilha">
     <section class="ps-cartao" aria-labelledby="hoje-titulo">
       <h2 id="hoje-titulo">Para hoje · {{ hoje|length }}</h2>

@@ -3,7 +3,7 @@
 {% block titulo %}Editar {{ pagina.nome }} · Páginas · Prospecsell{% endblock %}
 {% block scripts %}<script src="{% static 'ps/js/paginas_cores.js' %}" defer></script><script src="{% static 'ps/js/paginas_estudio.js' %}" defer></script>{% endblock %}
 {% block corpo %}
-<div class="ps-estudio" data-estudio
+<div class="ps-estudio" data-tino="pagina-editor" data-estudio
      data-canvas="{% url 'paginas:estudio_canvas' pagina.pk %}"
      data-rascunho="{% url 'paginas:estudio_rascunho' pagina.pk %}"
      data-conselho="{% url 'paginas:pagina_conselho' pagina.pk %}"

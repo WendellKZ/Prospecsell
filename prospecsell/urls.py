@@ -10,5 +10,6 @@ urlpatterns = [
     path("paginas/", include("paginas.urls")),
     path("m/", include("marketing.urls_publicas")),
     path("p/", include("paginas.urls_publicas")),
+    path("", include("ajuda.urls")),
     path("bastidores/", include("bastidores.urls")),
 ]

@@ -187,6 +187,10 @@ class NegocioForm(Estilo, forms.ModelForm):
         self.fields["pessoa"].queryset = pessoas.select_related("empresa")
         self.fields["pessoa"].label_from_instance = lambda p: f"{p.nome} ({p.empresa.nome})"
         self.fields["valor"].initial = negocio.valor
+        # O vazio do select de escolhas vem em inglês do Django.
+        self.fields["origem"].choices = [("", "Sem origem")] + [
+            (v, r) for v, r in self.fields["origem"].choices if v
+        ]
 
         if negocio.pk:
             del self.fields["etapa"]

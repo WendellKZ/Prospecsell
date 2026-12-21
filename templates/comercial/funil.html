@@ -6,7 +6,7 @@
 {% block sub %}{% if funil %}<p>{{ funil.nome }} · {{ resumo.quantos }} {% if resumo.quantos == 1 %}negócio aberto{% else %}negócios abertos{% endif %}</p>{% endif %}{% endblock %}
 {% block acoes %}
   <a class="ps-botao secundario" href="{% url 'comercial:negocios' %}">Ver em lista</a>
-  {% if funil %}<a class="ps-botao" href="{% url 'comercial:negocio_novo' %}?funil={{ funil.pk }}">Novo negócio</a>{% endif %}
+  {% if funil %}<a class="ps-botao" data-tino="negocio-novo" href="{% url 'comercial:negocio_novo' %}?funil={{ funil.pk }}">Novo negócio</a>{% endif %}
 {% endblock %}
 {% block conteudo %}
 {% if sem_funil %}
@@ -66,7 +66,7 @@
 
 <p class="ps-aviso error" data-quadro-aviso role="alert" hidden></p>
 
-<div class="ps-quadro" data-quadro data-csrf="{{ csrf_token }}">
+<div class="ps-quadro" data-tino="funil-colunas" data-quadro data-csrf="{{ csrf_token }}">
   {% for coluna in colunas %}
   <section class="ps-coluna" data-etapa="{{ coluna.etapa.pk }}" aria-labelledby="etapa-{{ coluna.etapa.pk }}">
     <div class="ps-coluna-cabeca">

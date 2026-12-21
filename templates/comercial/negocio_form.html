@@ -13,18 +13,18 @@
   <form class="ps-form" method="post" novalidate>
     {% csrf_token %}
     {% include "_erros.html" %}
-    {% include "_campo.html" with campo=form.titulo %}
+    <div data-tino="negocio-titulo">{% include "_campo.html" with campo=form.titulo %}</div>
     <div class="ps-grade-2">
-      {% include "_campo.html" with campo=form.empresa %}
+      <div data-tino="negocio-empresa">{% include "_campo.html" with campo=form.empresa %}</div>
       {% include "_campo.html" with campo=form.pessoa %}
       {% if form.etapa %}{% include "_campo.html" with campo=form.etapa %}{% endif %}
       {% if form.responsavel %}{% include "_campo.html" with campo=form.responsavel %}{% endif %}
-      {% include "_campo.html" with campo=form.valor %}
+      <div data-tino="negocio-valor">{% include "_campo.html" with campo=form.valor %}</div>
       {% include "_campo.html" with campo=form.fechamento_previsto %}
       {% include "_campo.html" with campo=form.origem %}
     </div>
     {% include "_campo.html" with campo=form.observacoes %}
-    <div class="ps-form-pe"><button class="ps-botao" type="submit">{% if negocio %}Salvar{% else %}Criar negócio{% endif %}</button></div>
+    <div class="ps-form-pe"><button class="ps-botao" data-tino="negocio-salvar" type="submit">{% if negocio %}Salvar{% else %}Criar negócio{% endif %}</button></div>
   </form>
   {{ pessoas_por_empresa|json_script:"ps-pessoas" }}
 </section>

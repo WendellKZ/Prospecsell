@@ -3,10 +3,10 @@
 {% block titulo %}E-mails · Marketing · Prospecsell{% endblock %}
 {% block cabeca %}E-mails{% endblock %}
 {% block sub %}<p>E-mail marketing: do rascunho ao que cada envio trouxe de negócio</p>{% endblock %}
-{% block acoes %}<a class="ps-botao" href="{% url 'marketing:email_novo' %}">Novo e-mail</a>{% endblock %}
+{% block acoes %}<a class="ps-botao" data-tino="email-novo" href="{% url 'marketing:email_novo' %}">Novo e-mail</a>{% endblock %}
 {% block conteudo %}
 {% include "marketing/_abas.html" with aba_mkt="emails" %}
-<section class="ps-cartao">
+<section class="ps-cartao" data-tino="emails-lista">
   <nav class="ps-abas" aria-label="Situação">
     {% for a in abas %}
     <a href="{% consulta aba=a.chave pagina='' %}"{% if a.ativa %} aria-current="page"{% endif %}>{{ a.rotulo }} <span>{{ a.quantos }}</span></a>

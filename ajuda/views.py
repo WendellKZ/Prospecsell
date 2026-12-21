@@ -1,0 +1,101 @@
+"""A tela da ajuda e os três gravadores do Tino."""
+
+import unicodedata
+
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.http import require_POST
+
+from . import conteudo, guias
+from .models import GuiaConcluido, PreferenciaAjuda
+
+
+def sem_acento(texto):
+    cru = unicodedata.normalize("NFD", texto or "")
+    return "".join(c for c in cru if unicodedata.category(c) != "Mn").casefold()
+
+
+def perfil_de(request):
+    vinculo = getattr(request, "vinculo", None)
+    return vinculo.perfil if vinculo else ""
+
+
+def _casa(busca, *partes):
+    if not busca:
+        return True
+    alvo = sem_acento(" ".join(p for p in partes if p))
+    return all(termo in alvo for termo in sem_acento(busca).split())
+
+
+@login_required
+def ajuda(request):
+    perfil = perfil_de(request)
+    busca = request.GET.get("q", "").strip()
+    aba = request.GET.get("aba", "manual")
+    if aba not in ("manual", "perguntas", "passo-a-passo"):
+        aba = "manual"
+
+    secoes = []
+    for secao, topicos in conteudo.secoes_para(perfil):
+        achados = [t for t in topicos if _casa(busca, t.titulo, t.resumo, *t.passos)]
+        if achados:
+            secoes.append({"secao": secao, "topicos": achados})
+
+    perguntas = [
+        p for p in conteudo.perguntas_para(perfil) if _casa(busca, p.pergunta, p.resposta)
+    ]
+
+    concluidos = dict(
+        GuiaConcluido.objects.filter(usuario=request.user).values_list("guia", "em")
+    )
+    lista = []
+    for g in guias.guias_para(perfil):
+        if _casa(busca, g.titulo, g.resumo, g.grupo):
+            lista.append({"guia": g, "concluido": concluidos.get(g.id)})
+
+    return render(request, "ajuda/ajuda.html", {
+        "aba": aba,
+        "busca": busca,
+        "secoes": secoes,
+        "perguntas": perguntas,
+        "guias": lista,
+        "quantos": {"manual": sum(len(s["topicos"]) for s in secoes),
+                    "perguntas": len(perguntas), "passos": len(lista)},
+    })
+
+
+@login_required
+def guias_json(request):
+    """Os passos dos guias que este perfil alcança. Buscado só quando o Tino precisa."""
+    perfil = perfil_de(request)
+    return JsonResponse(
+        {"guias": [guias.como_dicionario(g) for g in guias.guias_para(perfil)]}
+    )
+
+
+@require_POST
+@login_required
+def voz(request):
+    preferencia = PreferenciaAjuda.de(request.user)
+    preferencia.voz = request.POST.get("voz") == "1"
+    preferencia.save(update_fields=["voz"])
+    return JsonResponse({"voz": preferencia.voz})
+
+
+@require_POST
+@login_required
+def canto(request):
+    preferencia = PreferenciaAjuda.de(request.user)
+    preferencia.canto_fechado = request.POST.get("fechado") == "1"
+    preferencia.save(update_fields=["canto_fechado"])
+    return JsonResponse({"fechado": preferencia.canto_fechado})
+
+
+@require_POST
+@login_required
+def concluir(request, ident):
+    if guias.guia(ident, perfil_de(request)) is None:
+        return JsonResponse({"erro": "Guia desconhecido."}, status=404)
+    GuiaConcluido.objects.update_or_create(usuario=request.user, guia=ident)
+    return JsonResponse({"concluido": True})

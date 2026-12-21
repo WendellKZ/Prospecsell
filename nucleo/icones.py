@@ -10,6 +10,9 @@ então o mesmo ícone serve na barra escura e nas telas claras.
 from django.utils.safestring import mark_safe
 
 _DESENHOS = {
+    # Balão com a pergunta dentro: a ajuda.
+    "ajuda": '<path d="M20.5 12.3a8.2 8.2 0 1 1-4.3-7.2"/><path d="M20.5 4.5v4.3h-4.3"/>'
+    '<path d="M9.8 9.6a2.3 2.3 0 1 1 3.1 2.2c-.6.2-.9.8-.9 1.4v.6"/><circle cx="12" cy="16.8" r="1"/>',
     # Quatro blocos: a visão geral.
     "inicio": '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>'
     '<rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',

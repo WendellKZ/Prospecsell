@@ -7,7 +7,7 @@
 {% block acoes %}<a class="ps-botao secundario" href="{% if campanha %}{% url 'marketing:email' campanha.pk %}{% else %}{% url 'marketing:emails' %}{% endif %}">Cancelar</a>{% endblock %}
 {% block conteudo %}
 <div class="ps-editor">
-  <section class="ps-cartao">
+  <section class="ps-cartao" data-tino="email-campos">
     <form class="ps-form" method="post" novalidate data-email id="ps-email-form">
       {% csrf_token %}
       {% include "_erros.html" %}

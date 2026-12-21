@@ -10,7 +10,7 @@
 {% endblock %}
 {% block conteudo %}
 <div class="ps-colunas">
-  <section class="ps-cartao">
+  <section class="ps-cartao" data-tino="atividade-campos">
     <form class="ps-form" method="post" novalidate>
       {% csrf_token %}
       {% include "_erros.html" %}

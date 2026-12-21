@@ -3,7 +3,7 @@
 {% block titulo %}Empresas · Prospecsell{% endblock %}
 {% block cabeca %}Empresas{% endblock %}
 {% block sub %}<p>Quem compra: prospects, clientes e ex-clientes</p>{% endblock %}
-{% block acoes %}<a class="ps-botao" href="{% url 'comercial:empresa_nova' %}">Nova empresa</a>{% endblock %}
+{% block acoes %}<a class="ps-botao" data-tino="empresa-nova" href="{% url 'comercial:empresa_nova' %}">Nova empresa</a>{% endblock %}
 {% block conteudo %}
 {% include "comercial/_abas_cadastro.html" with aba_cadastro="empresas" %}
 

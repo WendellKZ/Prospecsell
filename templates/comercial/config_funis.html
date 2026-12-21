@@ -5,7 +5,7 @@
 {% block acoes %}<a class="ps-botao secundario" href="{% url 'identidade:configuracoes' %}">Voltar às configurações</a>{% endblock %}
 {% block conteudo %}
 <div class="ps-colunas">
-  <section class="ps-cartao" aria-labelledby="funis-titulo">
+  <section class="ps-cartao" data-tino="funis-lista" aria-labelledby="funis-titulo">
     <h2 id="funis-titulo">Funis da conta</h2>
     <div class="ps-rolagem">
       <table class="ps-tabela empilha">
@@ -24,7 +24,7 @@
     </div>
   </section>
 
-  <section class="ps-cartao lilas" aria-labelledby="novo-titulo">
+  <section class="ps-cartao lilas" data-tino="funil-novo" aria-labelledby="novo-titulo">
     <h2 id="novo-titulo">Novo funil</h2>
     <p>Nasce com as seis etapas de partida. Depois é só renomear, tirar ou acrescentar.</p>
     <form class="ps-form" method="post" novalidate>

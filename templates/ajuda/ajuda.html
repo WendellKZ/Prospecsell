@@ -1,0 +1,74 @@
+{% extends "app.html" %}
+{% load ps %}
+{% block titulo %}Ajuda · Prospecsell{% endblock %}
+{% block cabeca %}Ajuda{% endblock %}
+{% block sub %}<p>O manual, as perguntas que mais aparecem e o passo a passo guiado pelo Tino.</p>{% endblock %}
+{% block acoes %}
+<form class="aj-busca" method="get" role="search">
+  <input type="hidden" name="aba" value="{{ aba }}">
+  <label class="ps-oculto" for="aj-q">Buscar na ajuda</label>
+  <input class="ps-entrada" type="search" id="aj-q" name="q" value="{{ busca }}" placeholder="Buscar na ajuda">
+  <button class="ps-botao secundario" type="submit">Buscar</button>
+  {% if busca %}<a class="ps-botao secundario" href="{% url 'ajuda:ajuda' %}?aba={{ aba }}">Limpar</a>{% endif %}
+</form>
+{% endblock %}
+{% block conteudo %}
+<nav class="ps-abas" aria-label="Seções da ajuda">
+  <a href="?aba=manual{% if busca %}&q={{ busca|urlencode }}{% endif %}"{% if aba == "manual" %} aria-current="page"{% endif %}>Manual <span>{{ quantos.manual }}</span></a>
+  <a href="?aba=perguntas{% if busca %}&q={{ busca|urlencode }}{% endif %}"{% if aba == "perguntas" %} aria-current="page"{% endif %}>Perguntas frequentes <span>{{ quantos.perguntas }}</span></a>
+  <a href="?aba=passo-a-passo{% if busca %}&q={{ busca|urlencode }}{% endif %}"{% if aba == "passo-a-passo" %} aria-current="page"{% endif %}>Passo a passo <span>{{ quantos.passos }}</span></a>
+</nav>
+
+{% if aba == "manual" %}
+  {% for bloco in secoes %}
+  <section class="ps-cartao" id="secao-{{ bloco.secao.id }}">
+    <h2>{{ bloco.secao.nome }}</h2>
+    <div class="aj-topicos-grade">
+      {% for t in bloco.topicos %}
+      <article class="aj-topico" id="ajuda-{{ t.id }}">
+        <h3>{{ t.titulo }}</h3>
+        <p>{{ t.resumo }}</p>
+        {% if t.passos %}<ol>{% for p in t.passos %}<li>{{ p|negrito }}</li>{% endfor %}</ol>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% empty %}
+  <p class="ps-vazio">Nada no manual para “{{ busca }}”. Tente outra palavra.</p>
+  {% endfor %}
+
+{% elif aba == "perguntas" %}
+  <section class="ps-cartao">
+    <h2>Perguntas frequentes</h2>
+    <div class="aj-perguntas">
+      {% for p in perguntas %}
+      <details><summary>{{ p.pergunta }}</summary><p>{{ p.resposta }}</p></details>
+      {% empty %}
+      <p class="ps-vazio">Nenhuma pergunta para “{{ busca }}”.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+{% else %}
+  <section class="ps-cartao">
+    <h2>Passo a passo guiado</h2>
+    <p>O Tino abre a tela, aponta onde clicar e espera você. Dá para sair a qualquer momento.</p>
+    <div class="aj-guias">
+      {% for item in guias %}
+      <article class="aj-guia-ficha">
+        <span class="ps-selo">{{ item.guia.grupo }}</span>
+        <h3>{{ item.guia.titulo }}</h3>
+        <p>{{ item.guia.resumo }}</p>
+        <div class="aj-guia-pe">
+          <a class="ps-botao pequeno" href="{% url item.guia.pagina %}?guia={{ item.guia.id }}">{% if item.concluido %}Refazer{% else %}Começar{% endif %}</a>
+          {% if item.concluido %}<span class="aj-feito">Concluído em {{ item.concluido|date:"d/m/Y" }}</span>
+          {% else %}<span class="aj-passos">{{ item.guia.passos|length }} passos</span>{% endif %}
+        </div>
+      </article>
+      {% empty %}
+      <p class="ps-vazio">Nenhum passo a passo para “{{ busca }}”.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

@@ -12,7 +12,7 @@
 
   <section class="ps-cartao lilas" aria-labelledby="cnpj-titulo">
     <h2 id="cnpj-titulo"><span class="ps-passo">1</span> CNPJ</h2>
-    <div class="ps-cnpj-linha">
+    <div class="ps-cnpj-linha" data-tino="empresa-cnpj">
       {% include "comercial/_campo_empresa.html" with campo=form.cnpj %}
       {% if regras.consultar_receita %}<button class="ps-botao secundario" type="submit" name="acao" value="buscar" formnovalidate data-cnpj-buscar>Buscar dados</button>{% endif %}
     </div>
@@ -28,7 +28,7 @@
     </div>
   </section>
 
-  <section class="ps-cartao" aria-labelledby="identificacao-titulo">
+  <section class="ps-cartao" data-tino="empresa-dados" aria-labelledby="identificacao-titulo">
     <h2 id="identificacao-titulo"><span class="ps-passo">2</span> Identificação</h2>
     <div class="ps-grade-2">
       {% include "comercial/_campo_empresa.html" with campo=form.nome %}
@@ -53,7 +53,7 @@
     </div>
   </section>
 
-  <section class="ps-cartao" aria-labelledby="contato-titulo">
+  <section class="ps-cartao" data-tino="empresa-contato" aria-labelledby="contato-titulo">
     <h2 id="contato-titulo"><span class="ps-passo">4</span> Contato</h2>
     {% if regras.contato_exigido %}<p class="ps-ajuda">Esta conta exige o telefone ou o e-mail.</p>{% endif %}
     <div class="ps-grade-2">
@@ -71,7 +71,7 @@
 
   <div class="ps-form-pe">
     <p class="ps-ajuda">Os campos com <span class="ps-exigido">*</span> são exigidos nesta conta.</p>
-    <button class="ps-botao" type="submit">{% if empresa %}Salvar{% else %}Cadastrar empresa{% endif %}</button>
+    <button class="ps-botao" data-tino="empresa-salvar" type="submit">{% if empresa %}Salvar{% else %}Cadastrar empresa{% endif %}</button>
   </div>
 </form>
 {% endblock %}

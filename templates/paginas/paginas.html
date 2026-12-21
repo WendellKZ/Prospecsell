@@ -2,7 +2,7 @@
 {% block titulo %}Páginas · Prospecsell{% endblock %}
 {% block cabeca %}Páginas{% endblock %}
 {% block sub %}<p>Landing pages montadas com o assistente ou enviadas prontas, do rascunho ao número de contatos que cada uma traz</p>{% endblock %}
-{% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina_enviar' %}">Enviar página pronta</a><a class="ps-botao" href="{% url 'paginas:pagina_nova' %}">Nova página</a>{% endblock %}
+{% block acoes %}<a class="ps-botao secundario" href="{% url 'paginas:pagina_enviar' %}">Enviar página pronta</a><a class="ps-botao" data-tino="pagina-nova" href="{% url 'paginas:pagina_nova' %}">Nova página</a>{% endblock %}
 {% block conteudo %}
 {% include "paginas/_abas.html" with aba_pg="paginas" %}
 <section class="ps-blocos" aria-label="Resumo das páginas">
@@ -14,7 +14,7 @@
 <section class="ps-cartao">
   {% if paginas %}
   <div class="ps-rolagem">
-    <table class="ps-tabela empilha">
+    <table class="ps-tabela empilha" data-tino="paginas-lista">
       <thead><tr><th>Página</th><th>Situação</th><th>Visitas</th><th>Envios</th><th>Conversão</th><th>Nota</th></tr></thead>
       <tbody>
         {% for pagina in paginas %}

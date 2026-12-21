@@ -1,4 +1,4 @@
 <nav class="ps-abas" aria-label="Prospecção">
   <a href="{% url 'prospeccao:painel' %}"{% if aba_pro == "painel" %} aria-current="page"{% endif %}>Por CNPJ</a>
-  <a href="{% url 'prospeccao:listas' %}"{% if aba_pro == "listas" %} aria-current="page"{% endif %}>Listas da Speedio</a>
+  <a href="{% url 'prospeccao:listas' %}" data-tino="prospeccao-listas"{% if aba_pro == "listas" %} aria-current="page"{% endif %}>Listas da Speedio</a>
 </nav>

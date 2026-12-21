@@ -1,4 +1,6 @@
 from django import template
+from django.utils.html import conditional_escape
+from django.utils.safestring import mark_safe
 
 from nucleo import icones
 
@@ -22,3 +24,13 @@ def consulta(context, **trocas):
             parametros[chave] = valor
     texto = parametros.urlencode()
     return f"?{texto}" if texto else "?"
+
+
+@register.filter
+def negrito(texto):
+    """Transforma **assim** em negrito. O resto do texto é escapado antes."""
+    partes = conditional_escape(texto).split("**")
+    saida = "".join(
+        p if i % 2 == 0 else f"<strong>{p}</strong>" for i, p in enumerate(partes)
+    )
+    return mark_safe(saida)

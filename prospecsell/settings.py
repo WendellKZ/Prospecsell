@@ -102,6 +102,7 @@ INSTALLED_APPS = [
     "prospeccao",
     "paginas",
     "inicio",
+    "ajuda",
 ]
 
 MIDDLEWARE = [
@@ -130,6 +131,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "nucleo.navegacao.contexto",
+                "ajuda.contexto.contexto",
             ],
         },
     },

@@ -7,7 +7,7 @@
 
 <div class="ps-colunas">
   <div class="ps-pilha">
-    <section class="ps-cartao" aria-labelledby="pessoas-titulo">
+    <section class="ps-cartao" data-tino="equipe-lista" aria-labelledby="pessoas-titulo">
       <h2 id="pessoas-titulo">Pessoas</h2>
       <div class="ps-rolagem">
         <table class="ps-tabela empilha">
@@ -101,7 +101,7 @@
 
   <div class="ps-pilha">
     {% if eh_admin %}
-    <section class="ps-cartao lilas" aria-labelledby="convidar-titulo">
+    <section class="ps-cartao lilas" data-tino="equipe-convite" aria-labelledby="convidar-titulo">
       <h2 id="convidar-titulo">Convidar alguém</h2>
       {% if lugares.livres %}
       <p>{{ lugares.livres }} {% if lugares.livres == 1 %}lugar livre{% else %}lugares livres{% endif %} no plano.</p>

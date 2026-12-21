@@ -1,0 +1,69 @@
+{% comment %}O Tino no canto inferior direito, com o painel e o balão do passo a passo.{% endcomment %}
+{% if tino %}
+<div class="aj-canto{% if tino.fechado %} is-recolhido{% endif %}" data-aj-canto data-voz="{{ tino.voz|yesno:'1,0' }}"
+     data-url-voz="{% url 'ajuda:voz' %}" data-url-canto="{% url 'ajuda:canto' %}"
+     data-url-ajuda="{{ tino.url_ajuda }}" data-url-guias="{{ tino.url_guias }}" data-rota="{{ tino.rota }}" data-url-concluir="/ajuda/guias/ID/concluir/">
+  <form class="aj-ficha" hidden>{% csrf_token %}</form>
+  <div class="aj-painel" id="aj-painel" data-aj-painel hidden>
+    <header>
+      <span class="aj-painel-marca">{% include "ajuda/_tino.html" %}<strong>Tino</strong></span>
+      <button type="button" class="aj-voz" data-aj-voz aria-pressed="{{ tino.voz|yesno:'true,false' }}">
+        <span class="aj-voz-ligada">Voz ligada</span><span class="aj-voz-desligada">Voz desligada</span>
+      </button>
+      <button type="button" class="aj-fechar" data-aj-fechar aria-label="Fechar a ajuda">Fechar</button>
+    </header>
+    <div class="aj-painel-corpo">
+      {% if tino.guias %}
+      <section>
+        <h3>Passo a passo nesta tela</h3>
+        {% for g in tino.guias %}
+        <button type="button" class="aj-guia" data-aj-comecar="{{ g.id }}">
+          <strong>{{ g.titulo }}</strong><span>{{ g.resumo }}</span>
+        </button>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% if tino.topicos %}
+      <section>
+        <h3>Sobre esta tela</h3>
+        <ul class="aj-topicos">
+          {% for t in tino.topicos %}
+          <li><a href="{{ tino.url_ajuda }}#ajuda-{{ t.id }}">{{ t.titulo }}</a><span>{{ t.resumo }}</span></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      {% if not tino.guias and not tino.topicos %}
+      <p class="aj-nada">Ainda não escrevi nada sobre esta tela. O manual inteiro está logo abaixo.</p>
+      {% endif %}
+    </div>
+    <footer><a href="{{ tino.url_ajuda }}">Abrir o manual completo</a></footer>
+  </div>
+
+  <button type="button" class="aj-botao" data-aj-botao aria-expanded="false" aria-controls="aj-painel">
+    {% include "ajuda/_tino.html" %}
+    <span class="aj-chamada">Ajuda</span>
+  </button>
+</div>
+
+<div class="aj-balao" data-aj-balao hidden role="dialog" aria-live="polite" aria-label="Passo a passo">
+  <div class="aj-balao-topo">
+    {% include "ajuda/_tino.html" %}
+    <div>
+      <p class="aj-balao-conta" data-aj-conta></p>
+      <h2 data-aj-titulo></h2>
+    </div>
+    <button type="button" class="aj-voz pequena" data-aj-voz aria-pressed="{{ tino.voz|yesno:'true,false' }}">
+      <span class="aj-voz-ligada">Voz ligada</span><span class="aj-voz-desligada">Voz desligada</span>
+    </button>
+  </div>
+  <p class="aj-balao-texto" data-aj-texto></p>
+  <p class="aj-balao-espera" data-aj-espera hidden></p>
+  <div class="aj-balao-pe">
+    <button type="button" class="ps-botao pequeno" data-aj-proximo>Próximo</button>
+    <button type="button" class="ps-botao secundario pequeno" data-aj-voltar>Voltar</button>
+    <button type="button" class="ps-botao secundario pequeno" data-aj-sair>Sair</button>
+  </div>
+</div>
+<div class="aj-anel" data-aj-anel hidden aria-hidden="true"></div>
+{% endif %}

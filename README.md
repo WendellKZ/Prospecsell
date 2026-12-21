@@ -45,6 +45,34 @@ Produto próprio, escrito do zero a partir da especificação do projeto.
   `prefers-reduced-motion` saem as transições; com `forced-colors` as telas ficam só com as
   bordas do sistema. Nada de estilo inline: a política de conteúdo só aceita o arquivo de CSS.
 
+## Ajuda e o Tino
+
+- **O Tino** é o personagem da ajuda: cabeça de bloco sobre o funil do logo, nas três cores
+  da marca. Fica no canto inferior direito de toda tela da aplicação (fora do Entrar e das
+  páginas públicas). O desenho é inline em `templates/ajuda/_tino.html`, porque o JS precisa
+  alcançar as partes para animar: `tn-olho` pisca sozinho, `tn-boca` mexe enquanto ele fala.
+  As outras versões desenhadas e o passo a passo para trocar estão em `static/ps/img/tino/`.
+- **O painel do canto** mostra o que serve para a tela em que a pessoa está: os guias que
+  começam ali e os tópicos do manual que falam dela.
+- **A tela `/ajuda/`** tem três abas — Manual, Perguntas frequentes e Passo a passo — com
+  busca que ignora acento e caixa. O conteúdo é filtrado pelo perfil: vendedor não vê o que
+  é de administrador.
+- **Passo a passo guiado** (`ajuda/guias.py`): o Tino destaca o alvo com um anel, escurece o
+  resto sem bloquear o clique e anda de passo em passo, **inclusive entre telas** — o estado
+  fica na sessionStorage, então clicar num botão que muda de página não interrompe o guia.
+  Cada passo tem uma ação: `ver` (só mostra), `clicar` (anda quando a pessoa clica no alvo)
+  ou `preencher` (o Próximo só libera com o campo cheio).
+- **A voz** usa a fala do próprio navegador, em português. Vem desligada e a escolha fica na
+  conta da pessoa, não na conta da empresa.
+- **Os ganchos**: cada passo mira um `data-tino="..."` no template. **Mudou uma tela, mantenha
+  o gancho**: `ajuda/tests.py` abre a página de cada passo e falha se ele sumiu. O atributo da
+  raiz do widget é `data-aj-canto`, de propósito diferente do gancho, senão o JS pega o
+  elemento errado numa tela que tenha gancho antes dele.
+- **Conteúdo novo**: tela nova pede tópico novo em `ajuda/conteudo.py`. Nos textos dos tópicos,
+  `**assim**` vira negrito (filtro `negrito` em `nucleo/templatetags/ps.py`).
+- Os passos dos guias **não** vão inline em toda página: o JS busca em `/ajuda/guias.json`
+  quando precisa. A política de conteúdo não aceita script inline, nem de dados.
+
 ## Fase 2: empresas, pessoas, negócios e funis
 
 - **Empresas e pessoas**: cadastro com busca, CNPJ validado (numérico e alfanumérico) e único dentro da conta.

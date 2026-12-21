@@ -51,6 +51,7 @@ def contexto(request):
         if vinculo.perfil in (Vinculo.Perfil.ADMIN, Vinculo.Perfil.GESTOR):
             conta.append(_item("Equipe", "identidade:equipe", atual, (), "equipe"))
             conta.append(_item("Registro", "nucleo:registro", atual, (), "registro"))
+        conta.append(_item("Ajuda", "ajuda:ajuda", atual, (), "ajuda"))
         if vinculo.perfil == Vinculo.Perfil.ADMIN:
             conta.append(
                 _item("Configurações", "identidade:configuracoes", atual, ("comercial:config_", "prospeccao:conexao"), "configuracoes")
