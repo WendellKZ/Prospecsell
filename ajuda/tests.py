@@ -274,3 +274,166 @@ class GanchosTests(Base):
         for g in guias.GUIAS:
             for p in g.passos:
                 self.assertIn(p.acao, ("ver", "clicar", "preencher"))
+
+
+class MapaTests(Base):
+    """O mapa é o que o suporte lê. Rota fora dele é ponto cego."""
+
+    def test_toda_rota_do_sistema_esta_no_mapa(self):
+        from . import mapa
+        fora = sorted(rotas_conhecidas() - set(mapa.POR_ROTA))
+        self.assertEqual(fora, [], "Rotas que faltam em ajuda/mapa.py:\n" + "\n".join(fora))
+
+    def test_o_mapa_nao_tem_rota_inventada(self):
+        from . import mapa
+        sobrando = sorted(set(mapa.POR_ROTA) - rotas_conhecidas())
+        self.assertEqual(sobrando, [], "Rotas no mapa que não existem:\n" + "\n".join(sobrando))
+
+    def test_toda_tela_diz_o_que_faz_e_onde_fica(self):
+        from . import mapa
+        for t in mapa.TELAS:
+            if t.tipo != "tela":
+                continue
+            with self.subTest(rota=t.rota):
+                self.assertTrue(t.faz, f"{t.rota} não diz o que faz")
+                self.assertTrue(t.caminho, f"{t.rota} não diz onde fica")
+                self.assertTrue(t.perfis, f"{t.rota} não diz quem alcança")
+
+    def test_o_tipo_e_um_dos_quatro(self):
+        from . import mapa
+        for t in mapa.TELAS:
+            self.assertIn(t.tipo, ("tela", "acao", "publica", "plataforma"))
+
+    def test_o_perfil_filtra_as_telas(self):
+        from . import mapa
+        do_admin = {t.rota for t in mapa.telas_para(P.ADMIN)}
+        do_vendedor = {t.rota for t in mapa.telas_para(P.VENDEDOR)}
+        self.assertIn("comercial:config_funis", do_admin)
+        self.assertNotIn("comercial:config_funis", do_vendedor)
+        self.assertIn("comercial:funil", do_vendedor)
+
+
+class ConversaTests(Base):
+    """A bateria de perguntas de verdade. Mexeu no motor, isto aqui avisa."""
+
+    ACERTOS = [
+        ("como eu crio um negocio?", "admin", "negocio"),
+        ("onde fica o cadastro de empresas?", "admin", "empresa"),
+        ("como cadastrar cliente pelo cnpj", "vendedor", "cnpj"),
+        ("como convidar uma pessoa para a conta", "admin", "conta"),
+        ("meu negocio sumiu do funil", "vendedor", "funil"),
+        ("como faço para mudar a chance de uma etapa", "admin", "etapa"),
+        ("onde vejo quem abriu o e-mail", "marketing", "mail"),
+        ("como criar uma landing page", "marketing", "page"),
+        ("esqueci minha senha", "vendedor", "senha"),
+        ("quero marcar uma ligação para amanhã", "vendedor", "atividade"),
+        ("onde fica o log de alterações", "gestor", "registro"),
+        ("quero tirar um contato da lista de e-mails", "marketing", "lista"),
+        ("onde configuro os motivos de perda", "admin", "motivo"),
+        ("qual a diferença entre gestor e vendedor", "admin", "perfil"),
+        ("onde vejo as páginas publicadas", "marketing", "pagina"),
+        ("como mudar minha senha", "vendedor", "conta"),
+        ("onde vejo as atividades atrasadas", "vendedor", "atividade"),
+        ("posso ter mais de um funil", "admin", "funil"),
+    ]
+    FORA = [
+        ("receita de bolo de cenoura", "admin"),
+        ("qual o melhor time de futebol", "admin"),
+        ("meu computador travou", "vendedor"),
+        ("quanto custa o plano", "admin"),
+        ("", "admin"),
+        ("oi", "admin"),
+    ]
+
+    def test_responde_as_perguntas_de_verdade(self):
+        from . import conversa
+        erros = []
+        for pergunta, perfil, esperado in self.ACERTOS:
+            r = conversa.responder(pergunta, perfil)
+            if not r.achou or conversa.limpar(esperado) not in conversa.limpar(r.titulo):
+                erros.append(f"{pergunta!r} -> {r.titulo or 'nada'} (queria algo com {esperado!r})")
+        self.assertEqual(erros, [], "Perguntas que o Tino errou:\n" + "\n".join(erros))
+
+    def test_nao_inventa_resposta_para_o_que_nao_e_do_sistema(self):
+        from . import conversa
+        erros = []
+        for pergunta, perfil in self.FORA:
+            r = conversa.responder(pergunta, perfil)
+            if r.achou:
+                erros.append(f"{pergunta!r} -> {r.titulo}")
+        self.assertEqual(erros, [], "O Tino respondeu o que não devia:\n" + "\n".join(erros))
+
+    def test_a_resposta_respeita_o_perfil(self):
+        from . import conversa
+        do_admin = conversa.responder("como mudar a chance da etapa", "admin")
+        do_vendedor = conversa.responder("como mudar a chance da etapa", "vendedor")
+        self.assertTrue(do_admin.achou)
+        self.assertNotEqual(do_admin.titulo, do_vendedor.titulo)
+
+    def test_sinonimo_do_cliente_chega_na_palavra_do_sistema(self):
+        from . import conversa
+        self.assertIn("empresa", [t for t, _ in conversa.palavras("meu cliente")])
+        self.assertIn("negocio", [t for t, _ in conversa.palavras("essa oportunidade")])
+        self.assertIn("fluxo", [t for t, _ in conversa.palavras("uma automação")])
+
+    def test_e_mail_escrito_de_qualquer_jeito_e_a_mesma_palavra(self):
+        from . import conversa
+        for jeito in ("e-mail", "email", "e mail", "E-MAILS"):
+            self.assertIn("email", conversa.limpar(jeito))
+
+    def test_intencao_da_frase(self):
+        from . import conversa
+        self.assertEqual(conversa.intencao("como faço para criar"), "como")
+        self.assertEqual(conversa.intencao("onde fica o funil"), "onde")
+        self.assertEqual(conversa.intencao("o que é previsão"), "o_que")
+
+    def test_a_fala_sai_sem_marcacao(self):
+        from . import conversa
+        r = conversa.responder("como cadastrar empresa pelo cnpj", "admin")
+        fala = conversa.em_voz(r)
+        self.assertNotIn("**", fala)
+        self.assertIn("Receita", fala)
+
+
+class PerguntarTests(Base):
+    def test_a_pergunta_volta_com_texto_fala_e_guia(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        r = self.client.post(reverse("ajuda:perguntar"),
+                             {"pergunta": "como cadastrar empresa pelo cnpj", "rota": "comercial:empresas"})
+        d = r.json()
+        self.assertTrue(d["achou"])
+        self.assertIn("CNPJ", d["titulo"])
+        self.assertTrue(d["fala"])
+        self.assertEqual(d["guia"]["id"], "empresa-cadastrar")
+
+    def test_pergunta_vazia_e_recusada(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        r = self.client.post(reverse("ajuda:perguntar"), {"pergunta": "   "})
+        self.assertEqual(r.status_code, 400)
+
+    def test_toda_pergunta_fica_registrada_para_o_suporte(self):
+        from .models import PerguntaDoCliente
+        entrar_em(self.client, self.carla, self.aurora)
+        self.client.post(reverse("ajuda:perguntar"), {"pergunta": "receita de bolo"})
+        linha = PerguntaDoCliente.objects.get()
+        self.assertEqual(linha.conta, self.aurora)
+        self.assertFalse(linha.achou)
+        self.assertEqual(linha.pergunta, "receita de bolo")
+
+    def test_o_teto_segura_a_enxurrada(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        for _ in range(12):
+            self.client.post(reverse("ajuda:perguntar"), {"pergunta": "como criar negocio"})
+        r = self.client.post(reverse("ajuda:perguntar"), {"pergunta": "como criar negocio"})
+        self.assertEqual(r.status_code, 429)
+
+    def test_so_por_post_e_so_logado(self):
+        self.assertEqual(self.client.post(reverse("ajuda:perguntar")).status_code, 302)
+        entrar_em(self.client, self.carla, self.aurora)
+        self.assertEqual(self.client.get(reverse("ajuda:perguntar")).status_code, 405)
+
+    def test_a_tela_traz_o_campo_de_escrever(self):
+        entrar_em(self.client, self.carla, self.aurora)
+        r = self.client.get(reverse("inicio:inicio"))
+        self.assertContains(r, "data-aj-pergunta")
+        self.assertContains(r, 'data-url-perguntar="/ajuda/perguntar/"')

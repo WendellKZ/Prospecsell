@@ -80,6 +80,43 @@
 .aj-voz[aria-pressed="true"] .aj-voz-desligada,
 .aj-voz[aria-pressed="false"] .aj-voz-ligada { display: none; }
 
+/* ---------- 02b. A conversa ---------- */
+.aj-painel-corpo[data-aj-conversa] { display: flex; flex-direction: column; gap: 10px; }
+.aj-fala { max-width: 92%; font-size: 14.5px; line-height: 1.5; }
+.aj-fala strong { display: block; font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+.aj-fala p + p { margin-top: 6px; }
+/* A pessoa à direita, o Tino à esquerda: dá para ler a conversa de relance. */
+.aj-minha {
+  align-self: flex-end; background: var(--indigo); color: var(--branco);
+  padding: 9px 12px; border-radius: var(--raio-m) var(--raio-m) var(--raio-p) var(--raio-m);
+}
+.aj-dele {
+  align-self: flex-start; background: var(--lilas);
+  padding: 10px 12px; border-radius: var(--raio-m) var(--raio-m) var(--raio-m) var(--raio-p);
+}
+.aj-pensando { color: var(--suave); }
+.aj-menor { font-size: 13px; color: var(--suave); }
+.aj-passos { margin: 8px 0 0 17px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+.aj-perto { margin: 5px 0 0 17px; font-size: 13.5px; }
+.aj-fala-pe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+.aj-escrever {
+  display: flex; gap: 7px; padding: 11px 14px; border-top: 1px solid var(--borda);
+}
+.aj-campo {
+  flex: 1; min-width: 0; height: 38px; padding: 0 11px; font: inherit; font-size: 14.5px;
+  border: 1.5px solid var(--lilas-2); border-radius: var(--raio-m); background: var(--branco);
+  color: var(--indigo);
+}
+.aj-campo:focus { border-color: var(--indigo); outline: 2px solid var(--girassol); outline-offset: 1px; }
+.aj-enviar {
+  flex: none; height: 38px; padding: 0 13px; font: inherit; font-size: 14px; font-weight: 600;
+  border: 0; border-radius: var(--raio-m); background: var(--coral); color: var(--indigo);
+  cursor: pointer; transition: transform 140ms var(--saida), background-color 140ms ease;
+}
+.aj-enviar:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .aj-enviar:hover { background: var(--coral-2); } }
+
 /* ---------- 03. O balão do passo a passo ---------- */
 .aj-balao {
   position: fixed; z-index: 90; left: 24px; top: 24px;
@@ -155,7 +192,7 @@ body.aj-guiando { overflow-x: hidden; }
   .tn-olho, .aj-falando .tn-boca { animation: none; }
   .aj-painel, .aj-balao { animation: none; }
   .aj-anel { transition: none; }
-  .aj-botao:active, .aj-guia:active { transform: none; }
+  .aj-botao:active, .aj-guia:active, .aj-enviar:active { transform: none; }
 }
 @media (prefers-contrast: more) {
   .aj-painel, .aj-balao, .aj-guia-ficha { border-color: var(--suave); }
@@ -164,4 +201,7 @@ body.aj-guiando { overflow-x: hidden; }
 @media (forced-colors: active) {
   .aj-anel { border: 3px solid Highlight; box-shadow: none; }
   .aj-botao, .aj-painel, .aj-balao { border: 1px solid CanvasText; }
+  /* Sem cor de fundo, a bolha some: o contorno mantém quem falou o quê. */
+  .aj-minha, .aj-dele { border: 1px solid CanvasText; }
+  .aj-minha { margin-left: 18%; }
 }

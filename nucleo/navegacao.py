@@ -27,6 +27,7 @@ def contexto(request):
         plataforma = [
             _item("Contas", "bastidores:contas", atual, ("bastidores:conta",), "contas"),
             _item("Nova conta", "bastidores:nova", atual, (), "nova"),
+            _item("Perguntas ao Tino", "bastidores:perguntas", atual, (), "ajuda"),
         ]
     elif vinculo is not None:
         from identidade.models import Vinculo

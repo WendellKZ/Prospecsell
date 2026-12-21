@@ -73,6 +73,52 @@ Produto próprio, escrito do zero a partir da especificação do projeto.
 - Os passos dos guias **não** vão inline em toda página: o JS busca em `/ajuda/guias.json`
   quando precisa. A política de conteúdo não aceita script inline, nem de dados.
 
+## O mapa do sistema
+
+`ajuda/mapa.py` tem **toda rota do sistema**: o que a tela é, o que se faz nela, onde ela fica
+na navegação, quem alcança e as palavras que o cliente usa para falar dela ("cliente" quando
+pensa em empresa, "oportunidade" quando pensa em negócio).
+
+É a base de duas coisas: a resposta do Tino sobre "onde fica" e a consulta do suporte, que
+olha o mapa em vez de abrir o código. Cada rota tem um `tipo`: `tela` (página de visitar),
+`acao` (só envio ou chamada do JS), `publica` (fora do login) e `plataforma` (painel de vocês).
+
+**Rota nova entra no mapa.** `ajuda/tests.py` percorre o resolver do Django e falha quando
+acha rota fora do mapa — e também quando o mapa cita rota que não existe mais.
+
+## Conversa com o Tino
+
+O cliente escreve a dúvida no canto e recebe a resposta **escrita, falada e, quando cabe, com
+o botão de fazer junto** — que começa o passo a passo guiado na própria tela.
+
+A resposta sai de `ajuda/conversa.py`, **sem serviço de fora e sem custo por pergunta**: o que
+já está escrito no manual, nas perguntas frequentes, nos guias e no mapa. Quatro passos:
+
+1. **Limpar** — tira acento e pontuação, junta `e-mail`/`e mail`/`email` numa palavra só e
+   descarta o que não ajuda a achar nada ("como", "preciso", "ajuda").
+2. **Traduzir** — `SINONIMOS` liga a palavra do cliente à do sistema, nos dois sentidos.
+3. **Pontuar** — cada candidato ganha pontos por palavra encontrada, com peso maior no título.
+   A intenção inclina: "como faço" puxa guia, "onde fica" puxa tela, "o que é" puxa tópico.
+4. **Decidir** — duas regras evitam resposta inventada: a pontuação tem de vir de **duas
+   palavras diferentes da frase** (um sinônimo que o sistema acrescentou não conta como
+   segunda palavra), e, quando só uma bate, ela precisa estar **no nome** do que foi achado.
+   É o que separa "páginas publicadas", que acha a tela Páginas, de "receita de bolo", que não
+   acha a Receita Federal.
+
+Abaixo do piso o Tino diz que não sabe e mostra o que chegou perto. **Palavra nova que os
+clientes usarem entra no `SINONIMOS`; assunto novo entra no `conteudo.py`** e a resposta
+aparece sozinha.
+
+`ajuda/tests.py` guarda a bateria: 18 perguntas de verdade que precisam ser respondidas e 6
+que precisam **não** ser. Mexeu no motor, ela avisa.
+
+## Perguntas ao Tino (suporte)
+
+`/bastidores/perguntas/`, só para a equipe do Prospecsell. Toda pergunta escrita fica
+registrada com a conta, o perfil, a tela e se o Tino soube responder — **só isso: nada do
+negócio do cliente**. A aba "Sem resposta", e o quadro das que mais se repetem, é a pauta do
+que escrever no manual a seguir. Teto de 12 perguntas por minuto por pessoa.
+
 ## Fase 2: empresas, pessoas, negócios e funis
 
 - **Empresas e pessoas**: cadastro com busca, CNPJ validado (numérico e alfanumérico) e único dentro da conta.

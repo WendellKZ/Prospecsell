@@ -41,8 +41,9 @@
     if (falante) falante.cancel();
     document.querySelectorAll(".aj-falando").forEach(function (e) { e.classList.remove("aj-falando"); });
   }
-  function falar(texto) {
-    if (!voz || !falante || !texto) return;
+  function falar(texto, forcar) {
+    // O botão Ouvir fala mesmo com a voz desligada: ali a pessoa pediu.
+    if ((!voz && !forcar) || !falante || !texto) return;
     calar();
     var fala = new SpeechSynthesisUtterance(texto);
     var escolhida = vozEmPortugues();
@@ -87,6 +88,163 @@
   document.addEventListener("click", function (e) {
     if (!painel.hidden && !canto.contains(e.target)) abrirPainel(false);
   });
+
+  /* ---------- A conversa ---------- */
+  var conversa = canto.querySelector("[data-aj-conversa]");
+  var formulario = canto.querySelector("[data-aj-form]");
+  var campo = canto.querySelector("[data-aj-pergunta]");
+  var CHAVE_CONVERSA = "ps-tino-conversa";
+
+  function bolha(classe) {
+    var d = document.createElement("div");
+    d.className = "aj-fala " + classe;
+    conversa.appendChild(d);
+    conversa.scrollTop = conversa.scrollHeight;
+    return d;
+  }
+  function paragrafo(pai, texto, classe) {
+    var p = document.createElement("p");
+    if (classe) p.className = classe;
+    p.textContent = texto;
+    pai.appendChild(p);
+    return p;
+  }
+  function guardarConversa() {
+    try {
+      var falas = [];
+      conversa.querySelectorAll(".aj-fala[data-guardar]").forEach(function (f) {
+        falas.push(f.getAttribute("data-guardar"));
+      });
+      sessionStorage.setItem(CHAVE_CONVERSA, JSON.stringify(falas.slice(-12)));
+    } catch (e) { /* sem espaço: a conversa só não sobrevive à troca de tela */ }
+  }
+
+  function mostrarResposta(d) {
+    var caixa = bolha("aj-dele");
+    caixa.setAttribute("data-guardar", JSON.stringify({ tipo: "dele", dados: d }));
+    if (!d.achou) {
+      paragrafo(caixa, "Essa eu ainda não sei responder. Já anotei para quem cuida da ajuda.");
+      if (d.relacionados && d.relacionados.length) {
+        paragrafo(caixa, "Talvez seja um destes:", "aj-menor");
+        var lista = document.createElement("ul");
+        lista.className = "aj-perto";
+        d.relacionados.forEach(function (r) {
+          var li = document.createElement("li");
+          li.textContent = r.titulo;
+          lista.appendChild(li);
+        });
+        caixa.appendChild(lista);
+      }
+      conversa.scrollTop = conversa.scrollHeight;
+      falar("Essa eu ainda não sei responder.");
+      return;
+    }
+
+    var titulo = document.createElement("strong");
+    titulo.textContent = d.titulo;
+    caixa.appendChild(titulo);
+    if (d.texto) paragrafo(caixa, d.texto);
+    if (d.caminho) paragrafo(caixa, "Fica em " + d.caminho + ".", "aj-menor");
+    if (d.passos && d.passos.length) {
+      var ol = document.createElement("ol");
+      ol.className = "aj-passos";
+      d.passos.forEach(function (html) {
+        var li = document.createElement("li");
+        li.innerHTML = html;     // vem escapado do servidor, só com <strong>
+        ol.appendChild(li);
+      });
+      caixa.appendChild(ol);
+    }
+    if (!d.certo) paragrafo(caixa, "Se não era isso, escreva de outro jeito.", "aj-menor");
+
+    var pe = document.createElement("div");
+    pe.className = "aj-fala-pe";
+    if (d.fala) {
+      var ouvir = document.createElement("button");
+      ouvir.type = "button";
+      ouvir.className = "ps-botao secundario pequeno";
+      ouvir.textContent = "Ouvir";
+      ouvir.addEventListener("click", function () { falar(d.fala, true); });
+      pe.appendChild(ouvir);
+    }
+    if (d.guia) {
+      var junto = document.createElement("button");
+      junto.type = "button";
+      junto.className = "ps-botao pequeno";
+      junto.textContent = "Fazer junto comigo";
+      junto.addEventListener("click", function () { comecar(d.guia.id); });
+      pe.appendChild(junto);
+    }
+    if (d.url) {
+      var ir = document.createElement("a");
+      ir.className = "ps-botao secundario pequeno";
+      ir.href = d.url;
+      ir.textContent = "Abrir a tela";
+      pe.appendChild(ir);
+    }
+    if (pe.children.length) caixa.appendChild(pe);
+    conversa.scrollTop = conversa.scrollHeight;
+    falar(d.fala);
+  }
+
+  function perguntar(texto) {
+    var minha = bolha("aj-minha");
+    minha.setAttribute("data-guardar", JSON.stringify({ tipo: "minha", texto: texto }));
+    paragrafo(minha, texto);
+    var esperando = bolha("aj-dele aj-pensando");
+    paragrafo(esperando, "Deixa eu ver…");
+
+    var dados = new FormData();
+    dados.append("pergunta", texto);
+    dados.append("rota", rota);
+    dados.append("csrfmiddlewaretoken", ficha());
+    fetch(canto.getAttribute("data-url-perguntar"),
+          { method: "POST", body: dados, headers: { "X-CSRFToken": ficha() } })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (volta) {
+        esperando.remove();
+        if (!volta.ok) {
+          var erro = bolha("aj-dele");
+          paragrafo(erro, volta.d.erro || "Não consegui responder agora. Tente de novo.");
+          return;
+        }
+        mostrarResposta(volta.d);
+        guardarConversa();
+      })
+      .catch(function () {
+        esperando.remove();
+        paragrafo(bolha("aj-dele"), "Não consegui responder agora. Tente de novo.");
+      });
+  }
+
+  if (formulario) {
+    formulario.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var texto = (campo.value || "").trim();
+      if (!texto) return;
+      campo.value = "";
+      perguntar(texto);
+      guardarConversa();
+    });
+  }
+  // A conversa volta depois de trocar de tela.
+  (function retomar() {
+    var falas = [];
+    try { falas = JSON.parse(sessionStorage.getItem(CHAVE_CONVERSA) || "[]"); } catch (e) { return; }
+    if (!falas.length) return;
+    var calado = voz; voz = false;        // retomar não é motivo para falar de novo
+    falas.forEach(function (cru) {
+      var f = JSON.parse(cru);
+      if (f.tipo === "minha") {
+        var m = bolha("aj-minha");
+        m.setAttribute("data-guardar", cru);
+        paragrafo(m, f.texto);
+      } else {
+        mostrarResposta(f.dados);
+      }
+    });
+    voz = calado;
+  })();
 
   /* ---------- O passo a passo ---------- */
   function guardar() {

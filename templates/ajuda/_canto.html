@@ -2,7 +2,8 @@
 {% if tino %}
 <div class="aj-canto{% if tino.fechado %} is-recolhido{% endif %}" data-aj-canto data-voz="{{ tino.voz|yesno:'1,0' }}"
      data-url-voz="{% url 'ajuda:voz' %}" data-url-canto="{% url 'ajuda:canto' %}"
-     data-url-ajuda="{{ tino.url_ajuda }}" data-url-guias="{{ tino.url_guias }}" data-rota="{{ tino.rota }}" data-url-concluir="/ajuda/guias/ID/concluir/">
+     data-url-ajuda="{{ tino.url_ajuda }}" data-url-guias="{{ tino.url_guias }}"
+     data-url-perguntar="{% url 'ajuda:perguntar' %}" data-rota="{{ tino.rota }}" data-url-concluir="/ajuda/guias/ID/concluir/">
   <form class="aj-ficha" hidden>{% csrf_token %}</form>
   <div class="aj-painel" id="aj-painel" data-aj-painel hidden>
     <header>
@@ -12,7 +13,10 @@
       </button>
       <button type="button" class="aj-fechar" data-aj-fechar aria-label="Fechar a ajuda">Fechar</button>
     </header>
-    <div class="aj-painel-corpo">
+    <div class="aj-painel-corpo" data-aj-conversa>
+      <div class="aj-fala aj-dele">
+        <p>Oi! Escreva a sua dúvida que eu respondo. Se der, eu faço junto com você.</p>
+      </div>
       {% if tino.guias %}
       <section>
         <h3>Passo a passo nesta tela</h3>
@@ -33,10 +37,15 @@
         </ul>
       </section>
       {% endif %}
-      {% if not tino.guias and not tino.topicos %}
-      <p class="aj-nada">Ainda não escrevi nada sobre esta tela. O manual inteiro está logo abaixo.</p>
-      {% endif %}
     </div>
+
+    <form class="aj-escrever" data-aj-form>
+      <label class="ps-so-leitor" for="aj-pergunta">Escreva a sua dúvida</label>
+      <input class="aj-campo" id="aj-pergunta" name="pergunta" type="text" autocomplete="off"
+             placeholder="Como faço para…" maxlength="300" data-aj-pergunta>
+      <button class="aj-enviar" type="submit" data-aj-enviar aria-label="Perguntar">Perguntar</button>
+    </form>
+
     <footer><a href="{{ tino.url_ajuda }}">Abrir o manual completo</a></footer>
   </div>
 

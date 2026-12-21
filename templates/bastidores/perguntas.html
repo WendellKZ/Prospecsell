@@ -1,0 +1,61 @@
+{% extends "app.html" %}
+{% block titulo %}Perguntas ao Tino · Plataforma Prospecsell{% endblock %}
+{% block cabeca %}Perguntas ao Tino{% endblock %}
+{% block sub %}<p>O que os clientes escreveram na ajuda. Pergunta sem resposta é pauta: alguém precisa escrever sobre aquilo.</p>{% endblock %}
+{% block acoes %}
+<form class="aj-busca" method="get" role="search">
+  <input type="hidden" name="aba" value="{{ aba }}">
+  <label class="ps-so-leitor" for="q">Buscar na pergunta</label>
+  <input class="ps-entrada" type="search" id="q" name="q" value="{{ busca }}" placeholder="Buscar na pergunta">
+  <button class="ps-botao secundario" type="submit">Buscar</button>
+</form>
+{% endblock %}
+{% block conteudo %}
+<section class="ps-blocos" aria-label="Últimos 30 dias">
+  <div class="ps-bloco indigo"><span>Perguntas</span><strong>{{ total }}</strong><small>nos últimos 30 dias</small></div>
+  <div class="ps-bloco branco"><span>Respondidas</span><strong>{{ acerto }}%</strong><small>sem precisar de gente</small></div>
+  <div class="ps-bloco coral"><span>Sem resposta</span><strong>{{ sem }}</strong><small>o Tino não soube</small></div>
+</section>
+
+{% if repetidas %}
+<section class="ps-cartao">
+  <h2>As que mais se repetem sem resposta</h2>
+  <p>Escrever um tópico sobre estas é o que mais tira trabalho do suporte.</p>
+  <ul class="ps-lista">
+    {% for r in repetidas %}
+    <li><strong>{{ r.pergunta }}</strong><span>{{ r.quantas }} vez{{ r.quantas|pluralize:"es" }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="ps-cartao">
+  <nav class="ps-abas" aria-label="Situação">
+    <a href="?aba=sem-resposta{% if busca %}&q={{ busca|urlencode }}{% endif %}"{% if aba == "sem-resposta" %} aria-current="page"{% endif %}>Sem resposta</a>
+    <a href="?aba=respondidas{% if busca %}&q={{ busca|urlencode }}{% endif %}"{% if aba == "respondidas" %} aria-current="page"{% endif %}>Respondidas</a>
+    <a href="?aba=todas{% if busca %}&q={{ busca|urlencode }}{% endif %}"{% if aba == "todas" %} aria-current="page"{% endif %}>Todas</a>
+  </nav>
+  <div class="ps-rolagem">
+    <table class="ps-tabela empilha">
+      <thead><tr><th>Pergunta</th><th>Conta</th><th>Perfil</th><th>Tela</th><th>O Tino respondeu</th><th>Quando</th></tr></thead>
+      <tbody>
+        {% for p in linhas %}
+        <tr>
+          <td><span class="nome">{{ p.pergunta }}</span></td>
+          <td data-rotulo="Conta">{{ p.conta.nome }}</td>
+          <td data-rotulo="Perfil">{{ p.perfil|default:"—" }}</td>
+          <td data-rotulo="Tela"><span class="menor">{{ p.rota|default:"—" }}</span></td>
+          <td data-rotulo="O Tino respondeu">
+            {% if p.achou %}<span class="ps-selo certo">{{ p.resposta }}</span>
+            {% else %}<span class="ps-selo">não soube</span>{% endif %}
+          </td>
+          <td data-rotulo="Quando">{{ p.em|date:"d/m/Y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><p class="ps-vazio">Nenhuma pergunta aqui.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

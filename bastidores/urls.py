@@ -6,6 +6,7 @@ app_name = "bastidores"
 
 urlpatterns = [
     path("", views.contas, name="contas"),
+    path("perguntas/", views.perguntas, name="perguntas"),
     path("contas/nova/", views.nova, name="nova"),
     path("contas/<int:pk>/", views.conta, name="conta"),
     path("contas/<int:pk>/situacao/", views.situacao, name="conta_situacao"),

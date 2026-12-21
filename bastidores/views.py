@@ -172,3 +172,45 @@ def excluir(request, pk):
         Usuario.objects.filter(pk__in=pessoas, vinculos__isnull=True).delete()
     messages.success(request, f"Conta {nome} excluída com todos os dados.")
     return redirect("bastidores:contas")
+
+
+@exige_plataforma
+def perguntas(request):
+    """O que os clientes perguntaram ao Tino.
+
+    A lista das sem resposta é a pauta do suporte: cada linha ali é um buraco
+    no manual. Só a pergunta e a tela aparecem — nada do negócio do cliente.
+    """
+    from ajuda.models import PerguntaDoCliente
+
+    aba = request.GET.get("aba", "sem-resposta")
+    if aba not in ("sem-resposta", "respondidas", "todas"):
+        aba = "sem-resposta"
+    busca = (request.GET.get("q") or "").strip()
+
+    linhas = PerguntaDoCliente.objects.select_related("conta", "usuario")
+    if aba == "sem-resposta":
+        linhas = linhas.filter(achou=False)
+    elif aba == "respondidas":
+        linhas = linhas.filter(achou=True)
+    if busca:
+        linhas = linhas.filter(pergunta__icontains=busca)
+
+    desde = timezone.now() - timezone.timedelta(days=30)
+    do_mes = PerguntaDoCliente.objects.filter(em__gte=desde)
+    total = do_mes.count()
+    sem = do_mes.filter(achou=False).count()
+
+    repetidas = (
+        PerguntaDoCliente.objects.filter(achou=False, em__gte=desde)
+        .values("pergunta")
+        .annotate(quantas=Count("pk"))
+        .order_by("-quantas", "pergunta")[:10]
+    )
+
+    return render(request, "bastidores/perguntas.html", {
+        "aba": aba, "busca": busca, "linhas": linhas[:300],
+        "total": total, "sem": sem,
+        "acerto": round(100 * (total - sem) / total) if total else 0,
+        "repetidas": repetidas,
+    })

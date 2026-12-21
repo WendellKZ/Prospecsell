@@ -5,10 +5,17 @@ import unicodedata
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import NoReverseMatch, reverse
 from django.views.decorators.http import require_POST
 
-from . import conteudo, guias
-from .models import GuiaConcluido, PreferenciaAjuda
+from django.core.cache import cache
+from django.utils.html import conditional_escape
+from django.utils.safestring import mark_safe
+
+from . import conteudo, conversa, guias, mapa
+from .models import GuiaConcluido, PerguntaDoCliente, PreferenciaAjuda
+
+TETO_POR_MINUTO = 12
 
 
 def sem_acento(texto):
@@ -72,6 +79,60 @@ def guias_json(request):
     return JsonResponse(
         {"guias": [guias.como_dicionario(g) for g in guias.guias_para(perfil)]}
     )
+
+
+def _negrito(texto):
+    partes = conditional_escape(texto).split("**")
+    return mark_safe("".join(p if i % 2 == 0 else f"<strong>{p}</strong>"
+                             for i, p in enumerate(partes)))
+
+
+@require_POST
+@login_required
+def perguntar(request):
+    """A pergunta escrita do cliente. Devolve o texto, a fala e o guia, se houver."""
+    pergunta = (request.POST.get("pergunta") or "").strip()[:300]
+    if not pergunta:
+        return JsonResponse({"erro": "Escreva a sua dúvida."}, status=400)
+
+    chave = f"ajuda-perguntas-{request.user.pk}"
+    quantas = cache.get(chave, 0)
+    if quantas >= TETO_POR_MINUTO:
+        return JsonResponse(
+            {"erro": "Muita pergunta de uma vez. Espere um minuto e tente de novo."}, status=429
+        )
+    cache.set(chave, quantas + 1, 60)
+
+    perfil = perfil_de(request)
+    r = conversa.responder(pergunta, perfil)
+    casamento = getattr(request, "resolver_match", None)
+
+    PerguntaDoCliente.objects.create(
+        conta=request.conta, usuario=request.user, pergunta=pergunta, perfil=perfil,
+        rota=request.POST.get("rota", "")[:80], achou=r.achou,
+        resposta=r.titulo[:200], pontos=r.pontos,
+    )
+
+    dados = {
+        "achou": r.achou,
+        "titulo": r.titulo,
+        "texto": r.texto,
+        "passos": [_negrito(p) for p in r.passos],
+        "caminho": r.caminho,
+        "certo": r.certo,
+        "fala": conversa.em_voz(r),
+        "relacionados": r.relacionados,
+    }
+    if r.rota:
+        tela = mapa.tela(r.rota)
+        if tela and tela.tipo == "tela":
+            try:
+                dados["url"] = reverse(r.rota)
+            except NoReverseMatch:
+                dados["url"] = ""
+    if r.guia:
+        dados["guia"] = {"id": r.guia, "titulo": r.guia_titulo}
+    return JsonResponse(dados)
 
 
 @require_POST

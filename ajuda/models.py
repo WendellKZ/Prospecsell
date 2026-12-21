@@ -43,3 +43,34 @@ class GuiaConcluido(models.Model):
 
     def __str__(self):
         return self.guia
+
+
+class PerguntaDoCliente(models.Model):
+    """Toda pergunta escrita ao Tino, respondida ou não.
+
+    É o que diz ao suporte de vocês onde o manual está furado: a lista das
+    perguntas sem resposta é a pauta do que escrever a seguir.
+    Guarda o texto da pergunta, a conta e a tela. Não guarda resposta nenhuma
+    do cliente nem dado de negócio dele.
+    """
+
+    conta = models.ForeignKey("identidade.Conta", on_delete=models.CASCADE,
+                              related_name="perguntas_ajuda")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                null=True, related_name="perguntas_ajuda")
+    pergunta = models.CharField(max_length=300)
+    perfil = models.CharField(max_length=20, blank=True)
+    rota = models.CharField("tela de onde perguntou", max_length=80, blank=True)
+    achou = models.BooleanField(default=False)
+    resposta = models.CharField("o que o Tino respondeu", max_length=200, blank=True)
+    pontos = models.FloatField(default=0)
+    em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "pergunta ao Tino"
+        verbose_name_plural = "perguntas ao Tino"
+        ordering = ["-em"]
+        indexes = [models.Index(fields=["achou", "-em"])]
+
+    def __str__(self):
+        return self.pergunta
