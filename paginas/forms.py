@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 
 from nucleo.formularios import Estilo
 
-from . import ancoras, barras
+from . import ancoras, barras, layouts
 from . import blocos as regras
 from . import cores
 from .models import CAMPOS, Formulario, Imagem, Pagina
@@ -113,7 +113,7 @@ class PaginaForm(_ComCores, Estilo, forms.ModelForm):
     class Meta:
         model = Pagina
         fields = [
-            "nome", "endereco", "cor", "cor_botao", "titulo_busca", "descricao_busca",
+            "nome", "endereco", "layout", "cor", "cor_botao", "titulo_busca", "descricao_busca",
             "cabecalho", "cabecalho_logo", "cabecalho_links", "cabecalho_botao",
             "rodape", "rodape_texto", "rodape_telefone", "rodape_whatsapp", "rodape_email",
             "rodape_endereco", "rodape_links", "rodape_instagram", "rodape_linkedin",
@@ -135,6 +135,10 @@ class PaginaForm(_ComCores, Estilo, forms.ModelForm):
         self.fields["logo"].initial = self.instance.logo_id
         # Tela antiga ou envio sem o campo: vale o padrão do modelo, não um erro.
         self.fields["cabecalho_logo"].required = False
+        self.fields["layout"].required = False
+
+    def clean_layout(self):
+        return layouts.normalizar(self.cleaned_data.get("layout"))
 
     def clean_cabecalho_logo(self):
         return self.cleaned_data.get("cabecalho_logo") or "esquerda"

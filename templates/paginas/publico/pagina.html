@@ -16,7 +16,7 @@
   <script src="{% static 'ps/js/paginas_canvas.js' %}" defer></script>{% endif %}
   <link rel="icon" href="data:,">
 </head>
-<body class="pg{% if canvas %} pc{% endif %}">
+<body class="pg lay-{{ layout|default:"classico" }}{% if canvas %} pc{% endif %}">
 {% if exemplo and not canvas %}<p class="pg-aviso">{{ aviso|default:"Prévia do rascunho. Só a equipe vê esta tela, e o envio fica desligado." }}</p>{% endif %}
 {% if cabecalho %}
 <header class="pg-barra l-{{ cabecalho.logo }}">
@@ -42,7 +42,9 @@
         {% if canvas %}<p class="pg-sub pg-area"{% editavel bloco "subtitulo" %}>{{ bloco.subtitulo }}</p>{% else %}{% for p in bloco.subtitulo_paragrafos %}<p class="pg-sub">{{ p|linebreaksbr }}</p>{% endfor %}{% endif %}
         {% if bloco.botao or canvas %}<a class="pg-botao" href="#formulario"{% editavel bloco "botao" %}>{{ bloco.botao }}</a>{% endif %}
       </div>
-      {% if bloco.imagem %}<img class="pg-topo-imagem f-{{ bloco.formato }} o-{{ bloco.foco }}" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}"{% if canvas %} data-imagem="imagem"{% endif %}>{% endif %}
+      {% if form_no_topo %}
+      <div class="pg-topo-form" id="formulario">{% include "paginas/publico/_formulario.html" with bloco=form_no_topo %}</div>
+      {% elif bloco.imagem %}<img class="pg-topo-imagem f-{{ bloco.formato }} o-{{ bloco.foco }}" src="{{ bloco.imagem }}" alt="{{ bloco.alt }}"{% if canvas %} data-imagem="imagem"{% endif %}>{% endif %}
     </div>
   </header>
 
@@ -113,42 +115,7 @@
 
   {% elif bloco.tipo == "formulario" %}
   <section{% do_bloco bloco %} class="pg-secao pg-secao-form" id="formulario"><div class="pg-largura estreita">
-    <div class="pg-cartao">
-      {% if enviado %}
-      <div class="pg-sucesso" role="status">
-        <h2>Pronto</h2>
-        <p>{{ formulario.mensagem_sucesso }}</p>
-        {% if formulario.sucesso_link %}<a class="pg-botao" href="{{ formulario.sucesso_link }}" rel="noopener">{{ formulario.sucesso_botao }}</a>{% endif %}
-      </div>
-      {% elif formulario and envio %}
-      {% if bloco.titulo or canvas %}<h2{% editavel bloco "titulo" %}>{{ bloco.titulo }}</h2>{% endif %}
-      {% if canvas %}<p class="pg-area"{% editavel bloco "texto" %}>{{ bloco.texto }}</p>{% else %}{% for p in bloco.texto_paragrafos %}<p>{{ p|linebreaksbr }}</p>{% endfor %}{% endif %}
-      <form class="pg-form" method="post"{% if not exemplo %} action="{% url 'paginas_publico:enviar' conta.identificador pagina.endereco %}"{% endif %}{% if canvas %} inert{% endif %}>
-        {% if not exemplo %}{% csrf_token %}{% endif %}
-        {% if envio.non_field_errors %}<div class="pg-erro-geral" role="alert">{% for erro in envio.non_field_errors %}<p>{{ erro }}</p>{% endfor %}</div>{% endif %}
-        {% for campo in envio.visiveis %}
-        <div class="pg-campo">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</label>
-          {{ campo }}
-          {% for erro in campo.errors %}<p class="pg-erro">{{ erro }}</p>{% endfor %}
-        </div>
-        {% endfor %}
-        <div class="pg-isca" aria-hidden="true"><label for="{{ envio.site.id_for_label }}">Deixe em branco</label>{{ envio.site }}</div>
-        {{ envio.ficha }}{% for campo in envio.ocultos %}{{ campo }}{% endfor %}
-        <div class="pg-aceite">
-          {{ envio.consentimento }}
-          <label for="{{ envio.consentimento.id_for_label }}">{{ envio.consentimento.label }}</label>
-          {% for erro in envio.consentimento.errors %}<p class="pg-erro">{{ erro }}</p>{% endfor %}
-        </div>
-        <button class="pg-botao largo" type="{% if exemplo %}button{% else %}submit{% endif %}">{{ formulario.texto_botao }}</button>
-        {% if conta %}<p class="pg-nota">Seus dados ficam com {{ conta.nome }} e são usados para responder a este pedido.</p>{% endif %}
-      </form>
-      {% elif canvas %}
-      <p class="pg-nota">Escolha o formulário na aba "Página", ao lado, para ele aparecer aqui.</p>
-      {% elif exemplo and not aviso %}
-      <p class="pg-nota">Escolha o formulário em "Ajustes da página" para ele aparecer aqui.</p>
-      {% endif %}
-    </div>
+    {% include "paginas/publico/_formulario.html" %}
   </div></section>
   {% endif %}
 {% empty %}

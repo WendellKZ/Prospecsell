@@ -959,3 +959,15 @@ input[type="color"].ps-entrada { width: 96px; padding: 4px; cursor: pointer; }
 .ps-grupo > .ps-campo, .ps-grupo > .ps-caixa { padding: 0 14px; }
 .ps-grupo > .ps-campo:first-of-type, .ps-grupo > .ps-caixa:first-of-type { padding-top: 12px; }
 .ps-grupo > *:last-child { padding-bottom: 14px; }
+
+/* ---------- 31. Escolha do layout da landing page ---------- */
+.ps-layouts { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.ps-layouts legend { font-size: 13.5px; color: var(--suave); margin-bottom: 8px; }
+.ps-layout {
+  display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; cursor: pointer;
+  padding: 11px 13px; border: 1px solid var(--borda); border-radius: var(--raio-m); background: var(--branco);
+}
+.ps-layout:has(input:checked) { border-color: var(--indigo); background: var(--selo); }
+.ps-layout input { grid-row: span 2; align-self: center; accent-color: var(--indigo); }
+.ps-layout-nome { font-weight: 600; font-size: 14.5px; }
+.ps-layout-sobre { grid-column: 2; font-size: 13px; color: var(--suave); line-height: 1.45; }

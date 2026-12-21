@@ -170,7 +170,7 @@ body.pg {
 .pg-recado h1 { font-size: 30px; margin: 0 0 12px; }
 .pg-recado .pg-erro-geral { margin: 0 0 20px; }
 .pg-recado .pg-nota { margin: 20px 0 0; }
-.pg-cartao { background: var(--fundo); border-radius: 20px; padding: 32px; box-shadow: 0 1px 0 var(--linha); }
+.pg-cartao { background: var(--fundo); color: var(--tinta); border-radius: 20px; padding: 32px; box-shadow: 0 1px 0 var(--linha); }
 .pg-cartao > p { color: var(--suave); margin-bottom: 8px; }
 .pg-form { display: flex; flex-direction: column; gap: 18px; margin-top: 20px; }
 .pg-campo { display: flex; flex-direction: column; gap: 6px; }
@@ -277,3 +277,61 @@ textarea.pg-entrada { min-height: 120px; resize: vertical; }
 /* As larguras e posições que o mouse pode gravar (ver .l-livre e .a-livre). */
 .pg .w-10{--w:10}.pg .w-11{--w:11}.pg .w-12{--w:12}.pg .w-13{--w:13}.pg .w-14{--w:14}.pg .w-15{--w:15}.pg .w-16{--w:16}.pg .w-17{--w:17}.pg .w-18{--w:18}.pg .w-19{--w:19}.pg .w-20{--w:20}.pg .w-21{--w:21}.pg .w-22{--w:22}.pg .w-23{--w:23}.pg .w-24{--w:24}.pg .w-25{--w:25}.pg .w-26{--w:26}.pg .w-27{--w:27}.pg .w-28{--w:28}.pg .w-29{--w:29}.pg .w-30{--w:30}.pg .w-31{--w:31}.pg .w-32{--w:32}.pg .w-33{--w:33}.pg .w-34{--w:34}.pg .w-35{--w:35}.pg .w-36{--w:36}.pg .w-37{--w:37}.pg .w-38{--w:38}.pg .w-39{--w:39}.pg .w-40{--w:40}.pg .w-41{--w:41}.pg .w-42{--w:42}.pg .w-43{--w:43}.pg .w-44{--w:44}.pg .w-45{--w:45}.pg .w-46{--w:46}.pg .w-47{--w:47}.pg .w-48{--w:48}.pg .w-49{--w:49}.pg .w-50{--w:50}.pg .w-51{--w:51}.pg .w-52{--w:52}.pg .w-53{--w:53}.pg .w-54{--w:54}.pg .w-55{--w:55}.pg .w-56{--w:56}.pg .w-57{--w:57}.pg .w-58{--w:58}.pg .w-59{--w:59}.pg .w-60{--w:60}.pg .w-61{--w:61}.pg .w-62{--w:62}.pg .w-63{--w:63}.pg .w-64{--w:64}.pg .w-65{--w:65}.pg .w-66{--w:66}.pg .w-67{--w:67}.pg .w-68{--w:68}.pg .w-69{--w:69}.pg .w-70{--w:70}.pg .w-71{--w:71}.pg .w-72{--w:72}.pg .w-73{--w:73}.pg .w-74{--w:74}.pg .w-75{--w:75}.pg .w-76{--w:76}.pg .w-77{--w:77}.pg .w-78{--w:78}.pg .w-79{--w:79}.pg .w-80{--w:80}.pg .w-81{--w:81}.pg .w-82{--w:82}.pg .w-83{--w:83}.pg .w-84{--w:84}.pg .w-85{--w:85}.pg .w-86{--w:86}.pg .w-87{--w:87}.pg .w-88{--w:88}.pg .w-89{--w:89}.pg .w-90{--w:90}.pg .w-91{--w:91}.pg .w-92{--w:92}.pg .w-93{--w:93}.pg .w-94{--w:94}.pg .w-95{--w:95}.pg .w-96{--w:96}.pg .w-97{--w:97}.pg .w-98{--w:98}.pg .w-99{--w:99}.pg .w-100{--w:100}
 .pg .x-0{--x:0}.pg .x-1{--x:1}.pg .x-2{--x:2}.pg .x-3{--x:3}.pg .x-4{--x:4}.pg .x-5{--x:5}.pg .x-6{--x:6}.pg .x-7{--x:7}.pg .x-8{--x:8}.pg .x-9{--x:9}.pg .x-10{--x:10}.pg .x-11{--x:11}.pg .x-12{--x:12}.pg .x-13{--x:13}.pg .x-14{--x:14}.pg .x-15{--x:15}.pg .x-16{--x:16}.pg .x-17{--x:17}.pg .x-18{--x:18}.pg .x-19{--x:19}.pg .x-20{--x:20}.pg .x-21{--x:21}.pg .x-22{--x:22}.pg .x-23{--x:23}.pg .x-24{--x:24}.pg .x-25{--x:25}.pg .x-26{--x:26}.pg .x-27{--x:27}.pg .x-28{--x:28}.pg .x-29{--x:29}.pg .x-30{--x:30}.pg .x-31{--x:31}.pg .x-32{--x:32}.pg .x-33{--x:33}.pg .x-34{--x:34}.pg .x-35{--x:35}.pg .x-36{--x:36}.pg .x-37{--x:37}.pg .x-38{--x:38}.pg .x-39{--x:39}.pg .x-40{--x:40}.pg .x-41{--x:41}.pg .x-42{--x:42}.pg .x-43{--x:43}.pg .x-44{--x:44}.pg .x-45{--x:45}.pg .x-46{--x:46}.pg .x-47{--x:47}.pg .x-48{--x:48}.pg .x-49{--x:49}.pg .x-50{--x:50}.pg .x-51{--x:51}.pg .x-52{--x:52}.pg .x-53{--x:53}.pg .x-54{--x:54}.pg .x-55{--x:55}.pg .x-56{--x:56}.pg .x-57{--x:57}.pg .x-58{--x:58}.pg .x-59{--x:59}.pg .x-60{--x:60}.pg .x-61{--x:61}.pg .x-62{--x:62}.pg .x-63{--x:63}.pg .x-64{--x:64}.pg .x-65{--x:65}.pg .x-66{--x:66}.pg .x-67{--x:67}.pg .x-68{--x:68}.pg .x-69{--x:69}.pg .x-70{--x:70}.pg .x-71{--x:71}.pg .x-72{--x:72}.pg .x-73{--x:73}.pg .x-74{--x:74}.pg .x-75{--x:75}.pg .x-76{--x:76}.pg .x-77{--x:77}.pg .x-78{--x:78}.pg .x-79{--x:79}.pg .x-80{--x:80}.pg .x-81{--x:81}.pg .x-82{--x:82}.pg .x-83{--x:83}.pg .x-84{--x:84}.pg .x-85{--x:85}.pg .x-86{--x:86}.pg .x-87{--x:87}.pg .x-88{--x:88}.pg .x-89{--x:89}.pg .x-90{--x:90}.pg .x-91{--x:91}.pg .x-92{--x:92}.pg .x-93{--x:93}.pg .x-94{--x:94}.pg .x-95{--x:95}.pg .x-96{--x:96}.pg .x-97{--x:97}.pg .x-98{--x:98}.pg .x-99{--x:99}.pg .x-100{--x:100}
+
+/* ======================================================================
+   Layouts. Cada um é uma moldura: os blocos e os textos são os mesmos.
+   ====================================================================== */
+
+/* ---------- Formulário ao lado ---------- */
+/* O formulário sobe para o topo e acompanha a rolagem: quem chega já vê onde preencher. */
+.lay-form_lado .pg-topo .pg-largura {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 56px; align-items: start;
+}
+.lay-form_lado .pg-topo { padding-bottom: 96px; }
+.lay-form_lado .pg-topo-texto { padding-top: 12px; }
+.lay-form_lado .pg-topo h1 { max-width: 16ch; }
+.lay-form_lado .pg-topo-form { position: sticky; top: 92px; }
+.lay-form_lado .pg-topo-form .pg-cartao { box-shadow: 0 22px 50px rgba(0, 0, 0, 0.18); }
+.lay-form_lado .pg-topo-texto .pg-botao { display: none; }  /* o formulário está ao lado: o botão levaria a ele mesmo */
+
+/* ---------- Imagem em tela cheia ---------- */
+/* A própria <img> do topo vira o fundo: nada de estilo embutido, que a política bloqueia. */
+.lay-imagem_cheia .pg-topo.com-imagem { position: relative; isolation: isolate; min-height: 86vh; display: grid; align-items: end; }
+.lay-imagem_cheia .pg-topo.com-imagem .pg-largura { display: block; padding-bottom: 24px; }
+/* Mais específico que .pg-topo.t-grande .pg-topo-imagem, que limita a altura. */
+.lay-imagem_cheia .pg-topo.com-imagem img.pg-topo-imagem {
+  position: absolute; inset: 0; z-index: -2;
+  width: 100%; height: 100%; max-height: none; border-radius: 0; object-fit: cover;
+}
+/* O véu garante o contraste do texto sobre qualquer foto. */
+.lay-imagem_cheia .pg-topo.com-imagem::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to top, var(--cor) 10%, color-mix(in srgb, var(--cor) 86%, transparent) 55%, color-mix(in srgb, var(--cor) 55%, transparent));
+}
+.lay-imagem_cheia .pg-topo h1 { max-width: 24ch; }
+.lay-imagem_cheia .pg-topo-texto { max-width: 760px; }
+
+/* ---------- Minimalista ---------- */
+/* Coluna estreita, sem faixas de fundo, texto maior: a página é a leitura. */
+.lay-minimalista { font-size: 18px; }
+.lay-minimalista .pg-largura { max-width: 720px; }
+/* A barra do topo não encolhe junto: espremida, o logo e os links quebram em duas linhas. */
+.lay-minimalista .pg-barra .pg-largura, .lay-minimalista .pg-rodape .pg-largura { max-width: 960px; }
+.lay-minimalista .pg-topo { background: var(--fundo); color: var(--tinta); padding: 72px 0 40px; }
+.lay-minimalista .pg-topo .pg-sub { color: var(--suave); }
+.lay-minimalista .pg-marca { color: var(--suave); }
+.lay-minimalista .pg-topo.com-imagem .pg-largura { display: flex; }
+.lay-minimalista .pg-topo-imagem { max-height: 320px; }
+.lay-minimalista .pg-secao.clara, .lay-minimalista .pg-secao-form { background: var(--fundo); }
+.lay-minimalista .pg-secao, .lay-minimalista .pg-chamada { padding: 40px 0; }
+.lay-minimalista .pg-cartao { border: 1px solid var(--linha); box-shadow: none; }
+.lay-minimalista .pg-beneficios li, .lay-minimalista .pg-numeros > div { background: transparent; border: 1px solid var(--linha); }
+.lay-minimalista .pg-rodape { background: var(--fundo); border-top: 1px solid var(--linha); }
+
+@media (max-width: 880px) {
+  .lay-form_lado .pg-topo .pg-largura { grid-template-columns: 1fr; gap: 36px; }
+  .lay-form_lado .pg-topo-form { position: static; }
+  .lay-form_lado .pg-topo-texto .pg-botao { display: inline-flex; }
+  .lay-imagem_cheia .pg-topo.com-imagem { min-height: 72vh; }
+}

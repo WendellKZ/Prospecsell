@@ -232,6 +232,21 @@ SECOES: tuple[Secao, ...] = (
             rotas=("paginas:paginas", "paginas:pagina", "paginas:pagina_editar"),
         ),
         Topico(
+            "pagina-layout", "Trocar o layout da landing page",
+            "A mesma página, montada de outro jeito. Trocar não mexe em um texto sequer.",
+            (
+                "No editor, em **Layout**, escolha um dos quatro. A prévia ao lado muda na hora.",
+                "**Clássico**: texto à esquerda, imagem à direita, seções uma embaixo da outra.",
+                "**Formulário ao lado**: o formulário sobe para o topo e acompanha a rolagem. "
+                "Costuma converter mais, porque quem chega já vê onde preencher.",
+                "**Imagem em tela cheia**: a imagem do topo ocupa a tela, com o texto por cima.",
+                "**Minimalista**: coluna estreita, sem faixas de fundo, texto maior.",
+                "No celular, os quatro viram uma coluna só: o layout é para a tela grande.",
+            ),
+            perfis=("admin", "gestor", "marketing"),
+            rotas=("paginas:pagina_editar",),
+        ),
+        Topico(
             "pagina-barras", "Cabeçalho e rodapé da landing page",
             "A barra do topo leva ao formulário; o rodapé dá à empresa um lugar de contato.",
             (
@@ -291,6 +306,12 @@ PERGUNTAS: tuple[Pergunta, ...] = (
     Pergunta("De onde vêm os dados da empresa quando digito o CNPJ?",
              "De fontes públicas da Receita Federal. Elas trazem razão social, endereço, porte e "
              "situação. Telefone, e-mail e responsável você preenche."),
+    Pergunta("Trocar o layout apaga o que eu escrevi?",
+             "Não. O layout é só a moldura: os blocos e os textos ficam como estão, e dá para "
+             "voltar ao anterior quando quiser."),
+    Pergunta("Escolhi Formulário ao lado e ele não subiu. Por quê?",
+             "Esse layout precisa do bloco do topo e do bloco do formulário na mesma página. "
+             "Faltando um dos dois, a página fica no clássico."),
     Pergunta("O link do cabeçalho não vai para a seção. Por quê?",
              "O destino precisa ser # mais o nome da seção, e a seção precisa existir na página. "
              "O editor lista embaixo do campo as seções que a página tem; o título do bloco é "

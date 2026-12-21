@@ -5,6 +5,8 @@ from django.urls import reverse
 
 from nucleo.modelos import DaConta
 
+from . import layouts
+
 # Campos que um formulário pode pedir. O e-mail entra sempre.
 CAMPOS = {
     "nome": "Nome",
@@ -144,6 +146,10 @@ class Pagina(DaConta):
     problema = models.CharField(
         "que problema resolve", max_length=200, blank=True,
         help_text="Complete a frase \"Para quem...\". Ex.: perde venda por falta de acompanhamento.",
+    )
+    layout = models.CharField(
+        "layout", max_length=12, choices=layouts.ESCOLHAS, default=layouts.CLASSICO,
+        help_text="A moldura da página. Trocar não mexe nos textos.",
     )
     cor = models.CharField("cor da página", max_length=7, default="#1e1548")
     cor_botao = models.CharField("cor do botão", max_length=7, default="#ffc53d")

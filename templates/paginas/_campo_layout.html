@@ -1,0 +1,15 @@
+{% comment %}
+O layout como uma lista de escolhas com a explicação de cada uma: quem escolhe precisa saber
+o que muda antes de trocar.
+{% endcomment %}
+<fieldset class="ps-layouts">
+  <legend>{{ campo.label }}</legend>
+  {% for opcao in layouts %}
+  <label class="ps-layout">
+    <input type="radio" name="layout" value="{{ opcao.chave }}"{% if campo.value == opcao.chave %} checked{% endif %}>
+    <span class="ps-layout-nome">{{ opcao.nome }}</span>
+    <span class="ps-layout-sobre">{{ opcao.descricao }}</span>
+  </label>
+  {% endfor %}
+  {% for erro in campo.errors %}<p class="ps-erro">{{ erro }}</p>{% endfor %}
+</fieldset>
